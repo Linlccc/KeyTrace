@@ -1,26 +1,26 @@
 <div class="kt-stat">
-    <div class="flex items-start justify-between gap-3">
+    <div class="flex items-start justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
-            <text class="kt-stat-index font-mono text-[10px] font-semibold">@Index</text>
-            <text class="kt-stat-label truncate text-xs font-medium">@Label</text>
+            <div class="kt-stat-index"><text>@Index</text></div>
+            <text class="kt-stat-label truncate">@Label</text>
         </div>
         @if (Icon is not null)
         {
-            <div class="kt-stat-mark">
-                <Icon Document="@Icon" Size="14px" />
+            <div class="kt-tile">
+                <Icon Document="@Icon" Size="16px" />
             </div>
         }
     </div>
-    <text class="kt-stat-value mt-3 truncate text-[27px] font-bold leading-none tracking-tight tabular-nums">@Value</text>
+    <text class="kt-stat-value truncate">@Value</text>
     @if (ShowDelta)
     {
-        <div class="mt-2.5 flex items-center">
+        <div class="flex items-center">
             <div class="@DeltaClass()"><text>@Delta</text></div>
         </div>
     }
     @if (!string.IsNullOrEmpty(Subtext))
     {
-        <text class="kt-stat-sub mt-2 text-xs leading-relaxed">@Subtext</text>
+        <text class="kt-stat-sub">@Subtext</text>
     }
     @if (Footer is not null)
     {

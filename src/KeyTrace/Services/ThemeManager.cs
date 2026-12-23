@@ -1,13 +1,11 @@
 using System;
-using AwA.Arc;
 using AwAUI.Platform;
 using AwAUI.UI;
-using AwA.Arc.Fonts;
 using Microsoft.Win32;
 
 namespace KeyTrace.Services;
 
-/// <summary>应用主题：基于 AwA.Arc 主题系统（跟随系统 / 浅色 / 深色），原生窗口外观由 AwAUI 跨平台同步。</summary>
+/// <summary>应用主题：在根元素上切换像素风浅色 / 深色调色板（跟随系统 / 浅色 / 深色），原生窗口外观由 AwAUI 跨平台同步。</summary>
 public static class ThemeManager
 {
     static IAppearancePreference? s_appearance;
@@ -42,17 +40,10 @@ public static class ThemeManager
     {
         if (root is null) return;
         bool dark = IsDark(mode);
-        root.UseArcFonts();
-        ArcTheme.Attach(root);
-        ArcTheme.Apply(t =>
-        {
-            t.Dark(dark)
-                .Accent(ArcAccentPreset.Blue)
-                .Density(ArcDensity.Comfortable)
-                .Motion(ArcMotionLevel.Full)
-                .UseArcFonts(root.TextEngine?.Fonts);
-        });
-        root.RootElement.SetStyleOverride("font-family", ArcFonts.GeistFontStack);
+        root.RootElement.SetAttributeOverride("data-kt-theme", dark ? "dark" : "light");
+        root.RootElement.SetAttributeOverride("data-aw-theme", null);
+        root.RootElement.SetStyleOverride("font-family", AppFonts.Stack);
+        root.RootElement.SetStyleOverride("color-scheme", dark ? "dark" : "light");
     }
 
     /// <summary>同步原生标题栏与窗口边框的浅色 / 深色（AwAUI 跨平台 Window.Theme：Win10/11 DWM、macOS NSWindow.appearance 等）。</summary>

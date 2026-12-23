@@ -1,80 +1,80 @@
 <div class="@RootClass()">
     <div class="@PanelClass()">
         <div class="@HeroClass()">
-            <div class="relative flex flex-col gap-3 px-3.5 pb-3.5 pt-3.5">
-                <div class="flex items-center gap-2.5">
+            <div class="flex flex-col gap-3 px-3 pb-3 pt-3">
+                <div class="flex items-center gap-2">
                     <div class="kt-tray-brand">
-                        <Icon Document="@AppIcons.LogoMark" Size="19px" />
+                        <Icon Document="@AppIcons.LogoMark" Size="16px" />
                     </div>
-                    <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                        <text class="truncate text-[14px] font-semibold leading-none tracking-tight">KeyTrace</text>
+                    <div class="flex min-w-0 flex-1 flex-col items-start gap-1">
+                        <text class="kt-tray-title truncate">KeyTrace</text>
                         <div class="@StatusTagClass()">
                             <div class="@HeroDotClass()"></div>
                             <text>@StatusText</text>
                         </div>
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1">
-                        <text class="font-mono text-[19px] font-semibold leading-none tabular-nums">@ClockText</text>
-                        <text class="kt-ink-muted font-mono text-[10px] leading-none">@DateText</text>
+                        <text class="kt-tray-clock">@ClockText</text>
+                        <text class="kt-tray-date">@DateText</text>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
                     <div class="kt-tray-stat" title="@KeysTitle">
-                        <div class="kt-ink-muted flex items-center gap-1.5">
-                            <Icon Document="@AppIcons.Keyboard" Size="12px" />
-                            <text class="text-[10.5px] font-medium leading-none">今日按键</text>
+                        <div class="kt-tray-stat-label flex items-center gap-1">
+                            <Icon Document="@AppIcons.Keyboard" Size="16px" />
+                            <text>今日按键</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@KeysText</text>
-                            <text class="kt-ink-muted text-[10px] font-medium leading-none">次</text>
+                            <text class="kt-tray-stat-value">@KeysText</text>
+                            <text class="kt-tray-stat-unit">次</text>
                         </div>
                     </div>
                     <div class="kt-tray-stat" title="@ClicksTitle">
-                        <div class="kt-ink-muted flex items-center gap-1.5">
-                            <Icon Document="@AppIcons.PointerClick" Size="12px" />
-                            <text class="text-[10.5px] font-medium leading-none">今日点击</text>
+                        <div class="kt-tray-stat-label flex items-center gap-1">
+                            <Icon Document="@AppIcons.PointerClick" Size="16px" />
+                            <text>今日点击</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@ClicksText</text>
-                            <text class="kt-ink-muted text-[10px] font-medium leading-none">次</text>
+                            <text class="kt-tray-stat-value">@ClicksText</text>
+                            <text class="kt-tray-stat-unit">次</text>
                         </div>
                     </div>
                     <div class="kt-tray-stat" title="@WheelTitle">
-                        <div class="kt-ink-muted flex items-center gap-1.5">
-                            <Icon Document="@AppIcons.Mouse" Size="12px" />
-                            <text class="text-[10.5px] font-medium leading-none">今日滚轮</text>
+                        <div class="kt-tray-stat-label flex items-center gap-1">
+                            <Icon Document="@AppIcons.Mouse" Size="16px" />
+                            <text>今日滚轮</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@WheelText</text>
-                            <text class="kt-ink-muted text-[10px] font-medium leading-none">格</text>
+                            <text class="kt-tray-stat-value">@WheelText</text>
+                            <text class="kt-tray-stat-unit">格</text>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="flex flex-1 flex-col gap-0.5 p-2">
+        <div class="flex flex-1 flex-col gap-1 p-2">
             <div class="kt-tray-item" role="button" tabindex="0" title="打开主面板" @onclick="OnOpen">
                 <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Dashboard" Size="15px" />
+                    <Icon Document="@AppIcons.Dashboard" Size="16px" />
                 </div>
-                <text class="flex-1 text-[13px] font-medium text-foreground">打开主面板</text>
-                <div class="flex shrink-0 items-center text-muted">
-                    <Icon Document="@AppIcons.ChevronRight" Size="12px" />
+                <text class="kt-tray-item-label flex-1">打开主面板</text>
+                <div class="kt-tray-item-mark">
+                    <Icon Document="@AppIcons.ChevronRight" Size="16px" />
                 </div>
             </div>
             <div class="kt-tray-item" role="button" tabindex="0" title="打开设置" @onclick="OnSettings">
                 <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Settings" Size="15px" />
+                    <Icon Document="@AppIcons.Settings" Size="16px" />
                 </div>
-                <text class="flex-1 text-[13px] font-medium text-foreground">设置</text>
+                <text class="kt-tray-item-label flex-1">设置</text>
             </div>
             <div class="@PauseItemClass()" role="button" tabindex="0" title="@PauseTip" @onclick="OnTogglePause">
                 <div class="@PauseTileClass()">
-                    <Icon Document="@PauseIcon" Size="15px" />
+                    <Icon Document="@PauseIcon" Size="16px" />
                 </div>
-                <text class="flex-1 text-[13px] font-medium text-foreground">@PauseLabel</text>
+                <text class="kt-tray-item-label flex-1">@PauseLabel</text>
                 @if (HotkeyParts() is { Count: > 0 } parts)
                 {
                     <div class="flex shrink-0 items-center gap-1">
@@ -87,16 +87,16 @@
             </div>
             <div class="kt-tray-item" role="button" tabindex="0" title="打开数据目录" @onclick="OnDataDir">
                 <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.FolderOpen" Size="15px" />
+                    <Icon Document="@AppIcons.FolderOpen" Size="16px" />
                 </div>
-                <text class="flex-1 text-[13px] font-medium text-foreground">打开数据目录</text>
+                <text class="kt-tray-item-label flex-1">打开数据目录</text>
             </div>
             <div class="kt-tray-divider"></div>
             <div class="kt-tray-item kt-tray-item-danger" role="button" tabindex="0" title="退出 KeyTrace" @onclick="OnExit">
                 <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Power" Size="15px" />
+                    <Icon Document="@AppIcons.Power" Size="16px" />
                 </div>
-                <text class="flex-1 text-[13px] font-medium">退出 KeyTrace</text>
+                <text class="kt-tray-item-label flex-1">退出 KeyTrace</text>
             </div>
         </div>
 

@@ -1,10 +1,10 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Models;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views.Components;
 using SharpHook.Data;
 using UIText = AwAUI.UI.Text;
 
@@ -29,7 +29,6 @@ public partial class DashboardPage
     }
 
     static readonly string[] s_hourLabels = BuildHourLabels();
-    static readonly string[] s_hourPointLabels = BuildHourPointLabels();
 
     public StatsSnapshot? Snapshot { get; set; }
 
@@ -55,13 +54,6 @@ public partial class DashboardPage
         return labels;
     }
 
-    static string[] BuildHourPointLabels()
-    {
-        string[] labels = new string[24];
-        for (int i = 0; i < labels.Length; i++) labels[i] = i.ToString("00", CultureInfo.InvariantCulture) + ":00";
-        return labels;
-    }
-
     internal static string RankBadgeClass(int rank) => rank switch
     {
         1 => "kt-rank kt-rank-1",
@@ -77,12 +69,6 @@ public partial class DashboardPage
     }
 
     internal static string FormatCompact(double value) => Fmt.Compact((long)Math.Round(value));
-
-    static string FormatCountPoint(double value) => Fmt.Num((long)Math.Round(value)) + " 次";
-
-    static string FormatStepsPoint(double value) => Fmt.Num((long)Math.Round(value)) + " 格";
-
-    static string FormatDistancePoint(double value) => Fmt.DistanceText(value);
 
     static double[] HourlyValues(StatsSnapshot snap, bool clicks)
     {
@@ -111,84 +97,57 @@ public partial class DashboardPage
         return values;
     }
 
-    static IReadOnlyList<string> DailyPointLabels(StatsSnapshot snap)
-    {
-        string[] labels = new string[snap.Daily.Count];
-        for (int i = 0; i < labels.Length; i++)
-        {
-            DateOnly date = snap.Daily[i].Date;
-            labels[i] = Fmt.ShortDate(date) + " " + Fmt.Weekday(date);
-        }
-        return labels;
-    }
-
     static Node FooterNote(string text)
     {
         var children = new NodeList();
-        children.Add(new UIText(text) { Class = "text-xs text-muted" });
-        return new Div { Class = "flex h-[34px] items-center", Children = children };
+        children.Add(new UIText(text) { Class = "kt-foot-note" });
+        return new Div { Class = "flex h-[32px] items-center", Children = children };
     }
 
-    static Node Spark(IReadOnlyList<double> values, IReadOnlyList<string> labels, ChartTone tone, Func<double, string> formatValue)
+    static Node Spark(IReadOnlyList<double> values, KtSeriesColor color)
     {
         double max = 0;
         for (int i = 0; i < values.Count; i++)
             if (values[i] > max) max = values[i];
         if (max <= 0) return FooterNote("暂无趋势数据");
-        return new Sparkline
-        {
-            Values = values,
-            Width = 0,
-            Height = 34,
-            Tone = tone,
-            Curve = ChartCurve.Smooth,
-            StrokeWidth = 2f,
-            ShowArea = true,
-            ShowEndDot = true,
-            ShowBaseline = false,
-            IsInteractive = true,
-            ShowTooltip = true,
-            AnimateOnMount = true,
-            PointLabels = labels,
-            FormatValue = formatValue,
-        };
+        return new KtSparkline { Values = values, Height = 32, Color = color };
     }
 
     static Node KeySparkNode(StatsSnapshot snap) => snap.SpanDays > 1
-        ? Spark(DailyValues(snap, DailyMetric.Keys), DailyPointLabels(snap), ChartTone.Accent, FormatCountPoint)
-        : Spark(HourlyValues(snap, false), s_hourPointLabels, ChartTone.Accent, FormatCountPoint);
+        ? Spark(DailyValues(snap, DailyMetric.Keys), KtSeriesColor.Coral)
+        : Spark(HourlyValues(snap, false), KtSeriesColor.Coral);
 
     static Node ClickSparkNode(StatsSnapshot snap) => snap.SpanDays > 1
-        ? Spark(DailyValues(snap, DailyMetric.Clicks), DailyPointLabels(snap), ChartTone.Accent, FormatCountPoint)
-        : Spark(HourlyValues(snap, true), s_hourPointLabels, ChartTone.Accent, FormatCountPoint);
+        ? Spark(DailyValues(snap, DailyMetric.Clicks), KtSeriesColor.Gold)
+        : Spark(HourlyValues(snap, true), KtSeriesColor.Gold);
 
     static Node WheelLegend(string dotClass, string text)
     {
         var children = new NodeList();
-        children.Add(new Div { Class = "size-2 shrink-0 rounded-full " + dotClass });
-        children.Add(new UIText(text) { Class = "text-[11px] tabular-nums text-muted" });
-        return new Div { Class = "flex items-center gap-1.5", Children = children };
+        children.Add(new Div { Class = "kt-swatch kt-swatch-sm " + dotClass });
+        children.Add(new UIText(text) { Class = "kt-legend-text" });
+        return new Div { Class = "flex items-center gap-2", Children = children };
     }
 
     static Node WheelSplit(StatsSnapshot snap)
     {
         var bar = new NodeList();
-        bar.Add(new Div { Class = "kt-bar-fill h-full rounded-full", Style = WidthStyle(snap.WheelUp, snap.WheelSteps) });
-        bar.Add(new Div { Class = "kt-bar-fill-alt h-full rounded-full", Style = WidthStyle(snap.WheelDown, snap.WheelSteps) });
+        bar.Add(new Div { Class = "kt-bar-fill", Style = WidthStyle(snap.WheelUp, snap.WheelSteps) });
+        bar.Add(new Div { Class = "kt-bar-fill-alt", Style = WidthStyle(snap.WheelDown, snap.WheelSteps) });
         var legend = new NodeList();
-        legend.Add(WheelLegend("kt-bar-fill", "向上 " + Fmt.Pct(snap.WheelUp, snap.WheelSteps)));
-        legend.Add(WheelLegend("kt-bar-fill-alt", "向下 " + Fmt.Pct(snap.WheelDown, snap.WheelSteps)));
+        legend.Add(WheelLegend("kt-fill-coral", "向上 " + Fmt.Pct(snap.WheelUp, snap.WheelSteps)));
+        legend.Add(WheelLegend("kt-fill-sea", "向下 " + Fmt.Pct(snap.WheelDown, snap.WheelSteps)));
         var children = new NodeList();
-        children.Add(new Div { Class = "flex h-2 w-full overflow-hidden rounded-full bg-surface-muted", Children = bar });
+        children.Add(new Div { Class = "kt-bar-track w-full", Children = bar });
         children.Add(new Div { Class = "flex items-center justify-between", Children = legend });
-        return new Div { Class = "flex h-[34px] flex-col justify-center gap-1.5", Children = children };
+        return new Div { Class = "flex h-[32px] flex-col justify-center gap-1", Children = children };
     }
 
     static Node WheelFootNode(StatsSnapshot snap)
     {
         if (snap.WheelSteps <= 0) return FooterNote("暂无滚轮记录");
         if (snap.SpanDays > 1)
-            return Spark(DailyValues(snap, DailyMetric.Wheel), DailyPointLabels(snap), ChartTone.Accent, FormatStepsPoint);
+            return Spark(DailyValues(snap, DailyMetric.Wheel), KtSeriesColor.Sea);
         return WheelSplit(snap);
     }
 
@@ -197,23 +156,18 @@ public partial class DashboardPage
         double fields = Fmt.PxToMeters(snap.MoveDistancePx) / 105.0;
         string headline = fields < 0.1 ? "≈ 不到 0.1 个足球场" : "≈ " + Fmt.FootballFields(snap.MoveDistancePx) + " 个足球场";
         var children = new NodeList();
-        children.Add(new Div
-        {
-            Class = "kt-tile flex size-7 shrink-0 items-center justify-center",
-            Children = [new Icon { Document = AppIcons.Move, Size = "14px" }],
-        });
         var col = new NodeList();
-        col.Add(new UIText(headline) { Class = "text-xs font-semibold text-foreground" });
-        col.Add(new UIText("按轨迹累计距离折算") { Class = "text-[11px] text-muted" });
-        children.Add(new Div { Class = "flex min-w-0 flex-col gap-0.5", Children = col });
-        return new Div { Class = "flex h-[34px] items-center gap-2.5", Children = children };
+        col.Add(new UIText(headline) { Class = "kt-text-strong" });
+        col.Add(new UIText("按轨迹累计距离折算") { Class = "kt-text-muted" });
+        children.Add(new Div { Class = "flex min-w-0 flex-col gap-1", Children = col });
+        return new Div { Class = "flex h-[32px] items-center gap-2", Children = children };
     }
 
     static Node MoveFootNode(StatsSnapshot snap)
     {
         if (snap.MoveDistancePx <= 0) return FooterNote("暂无移动记录");
         if (snap.SpanDays > 1)
-            return Spark(DailyValues(snap, DailyMetric.Move), DailyPointLabels(snap), ChartTone.Accent, FormatDistancePoint);
+            return Spark(DailyValues(snap, DailyMetric.Move), KtSeriesColor.Sea);
         return MoveFields(snap);
     }
 
@@ -310,7 +264,7 @@ public partial class DashboardPage
 
     internal static IReadOnlyList<string> HourLabels => s_hourLabels;
 
-    static IReadOnlyList<BarSeries> HourSeries(StatsSnapshot snap)
+    static IReadOnlyList<KtBarSeries> HourSeries(StatsSnapshot snap)
     {
         int n = snap.Hourly.Count;
         double[] keys = new double[n];
@@ -322,8 +276,8 @@ public partial class DashboardPage
         }
         return
         [
-            new BarSeries("keys", "按键", keys, ChartPalette.Accent),
-            new BarSeries("clicks", "点击", clicks, ChartPalette.Muted),
+            new KtBarSeries("按键", keys, KtSeriesColor.Coral),
+            new KtBarSeries("点击", clicks, KtSeriesColor.Sea),
         ];
     }
 
@@ -352,7 +306,7 @@ public partial class DashboardPage
         return labels;
     }
 
-    static IReadOnlyList<BarSeries> DaySeries(StatsSnapshot snap)
+    static IReadOnlyList<KtBarSeries> DaySeries(StatsSnapshot snap)
     {
         int n = snap.Daily.Count;
         double[] keys = new double[n];
@@ -364,8 +318,8 @@ public partial class DashboardPage
         }
         return
         [
-            new BarSeries("keys", "按键", keys, ChartPalette.Accent),
-            new BarSeries("clicks", "点击", clicks, ChartPalette.Muted),
+            new KtBarSeries("按键", keys, KtSeriesColor.Coral),
+            new KtBarSeries("点击", clicks, KtSeriesColor.Sea),
         ];
     }
 
@@ -379,17 +333,17 @@ public partial class DashboardPage
 
     static string AvgPerDayText(StatsSnapshot snap) => snap.SpanDays > 0 ? $"日均 {Fmt.Num(AvgPerDay(snap))} 次" : "日均 —";
 
-    static IReadOnlyList<ChartDatum> MouseDonut(StatsSnapshot snap)
+    static IReadOnlyList<KtDonutDatum> MouseDonut(StatsSnapshot snap)
     {
-        List<ChartDatum> data = [];
+        List<KtDonutDatum> data = [];
         long left = snap.ButtonClicks(MouseButton.Button1);
         long right = snap.ButtonClicks(MouseButton.Button2);
         long middle = snap.ButtonClicks(MouseButton.Button3);
         long side = snap.ButtonClicks(MouseButton.Button4) + snap.ButtonClicks(MouseButton.Button5);
-        if (left > 0) data.Add(new("左键", left, ChartPalette.Accent));
-        if (right > 0) data.Add(new("右键", right, ChartPalette.Muted));
-        if (middle > 0) data.Add(new("中键", middle, ChartPalette.AccentLight));
-        if (side > 0) data.Add(new("侧键", side, ChartPalette.MutedLight));
+        if (left > 0) data.Add(new("左键", left, KtSeriesColor.Coral));
+        if (right > 0) data.Add(new("右键", right, KtSeriesColor.Sea));
+        if (middle > 0) data.Add(new("中键", middle, KtSeriesColor.Gold));
+        if (side > 0) data.Add(new("侧键", side, KtSeriesColor.Leaf));
         return data;
     }
 

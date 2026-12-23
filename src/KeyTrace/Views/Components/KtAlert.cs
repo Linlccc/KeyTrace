@@ -1,0 +1,86 @@
+using AwAUI.Svg;
+using AwAUI.UI;
+using KeyTrace.Native;
+
+namespace KeyTrace.Views.Components;
+
+/// <summary>像素提示条：亮色底 + 2px 墨框 + 硬投影，可选关闭方块。</summary>
+public sealed class KtAlert : Component
+{
+    public KtTone Tone { get; set; } = KtTone.Info;
+
+    public string Title { get; set; } = "";
+
+    public string? Description { get; set; }
+
+    public bool Dismissible { get; set; }
+
+    public Action? OnDismiss { get; set; }
+
+    protected override Node Build()
+    {
+        var box = new Div { Class = "kt-alert " + ToneClass(Tone) };
+        SvgDocument icon = Tone switch
+        {
+            KtTone.Success => AppIcons.CircleCheck,
+            KtTone.Warning or KtTone.Danger => AppIcons.Alert,
+            _ => AppIcons.Info,
+        };
+        box.Children.Add(new Div { Class = "kt-alert-icon", Children = { new Icon(icon) { Size = "16px" } } });
+        var body = new Div { Class = "kt-alert-body" };
+        if (!string.IsNullOrEmpty(Title)) body.Children.Add(new Text(Title) { Class = "kt-alert-title" });
+        if (!string.IsNullOrEmpty(Description)) body.Children.Add(new Text(Description) { Class = "kt-alert-desc" });
+        box.Children.Add(body);
+        if (Dismissible)
+        {
+            var close = new Div { Class = "kt-alert-close", TabIndex = 0 };
+            close.Children.Add(new Icon(AppIcons.X) { Size = "16px" });
+            close.OnClick = _ => OnDismiss?.Invoke();
+            box.Children.Add(close);
+        }
+        return box;
+    }
+
+    static string ToneClass(KtTone tone) => tone switch
+    {
+        KtTone.Success => "kt-alert-success",
+        KtTone.Warning => "kt-alert-warning",
+        KtTone.Danger => "kt-alert-danger",
+        KtTone.Info => "kt-alert-info",
+        _ => "kt-alert-info",
+    };
+}
+
+/// <summary>像素空态面板：32×32 图标砖 + 标题 / 说明 / 动作按钮。</summary>
+public sealed class KtEmptyState : Component
+{
+    public SvgDocument? Icon { get; set; }
+
+    public string Title { get; set; } = "";
+
+    public string Description { get; set; } = "";
+
+    public string? ActionLabel { get; set; }
+
+    public Action? OnAction { get; set; }
+
+    public bool Framed { get; set; } = true;
+
+    protected override Node Build()
+    {
+        var box = new Div { Class = Framed ? "kt-empty kt-panel" : "kt-empty" };
+        var tile = new Div { Class = "kt-tile kt-empty-tile" };
+        tile.Children.Add(new Icon(Icon ?? AppIcons.Info) { Size = "32px" });
+        box.Children.Add(tile);
+        box.Children.Add(new Text(Title) { Class = "kt-empty-title" });
+        if (!string.IsNullOrEmpty(Description)) box.Children.Add(new Text(Description) { Class = "kt-empty-desc" });
+        if (!string.IsNullOrEmpty(ActionLabel))
+        {
+            var btn = new Div { Class = "kt-btn kt-btn-primary", TabIndex = 0 };
+            btn.Children.Add(new Text(ActionLabel));
+            btn.OnClick = _ => OnAction?.Invoke();
+            box.Children.Add(btn);
+        }
+        return box;
+    }
+}

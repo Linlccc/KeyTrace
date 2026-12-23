@@ -1,60 +1,65 @@
 <div class="@HeroClass()">
-    <div class="relative flex flex-col px-6 py-5">
-        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div class="flex min-w-0 flex-col gap-1.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="@HeroDotClass()"></div>
-                    <text class="text-[15px] font-semibold tracking-tight">今日实时</text>
-                    <div class="@StatusTagClass()">
-                        <text>@StatusText</text>
-                    </div>
-                </div>
-                <text class="kt-ink-muted text-xs leading-relaxed">@SubText</text>
+    <div class="kt-hero-chrome">
+        <div class="flex items-center gap-2">
+            <div class="@HeroDotClass()"></div>
+            <text class="kt-hero-chrome-label">今日实时</text>
+            <div class="@StatusTagClass()">
+                <text>@StatusText</text>
             </div>
-            <div class="flex shrink-0 flex-col items-end">
-                <text class="font-mono text-[34px] font-semibold leading-none tabular-nums">@Fmt.EventTime(_now.Value)</text>
-                <text class="kt-ink-muted mt-1.5 font-mono text-[10.5px] leading-none">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
+        </div>
+        <div class="kt-chrome-lights">
+            <div class="kt-chrome-light kt-light-coral"></div>
+            <div class="kt-chrome-light kt-light-gold"></div>
+            <div class="kt-chrome-light kt-light-sea"></div>
+        </div>
+    </div>
+    <div class="kt-hero-body">
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <text class="kt-hero-sub">@SubText</text>
+            <div class="flex shrink-0 flex-col items-end gap-1">
+                <text class="kt-hero-clock">@Fmt.EventTime(_now.Value)</text>
+                <text class="kt-hero-date">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
             </div>
         </div>
 
-        <div class="kt-readouts grid grid-cols-4">
+        <div class="kt-readouts">
             <div class="kt-readout">
-                <div class="kt-ink-muted flex items-center gap-1.5">
-                    <Icon Document="@AppIcons.Keyboard" Size="13px" />
-                    <text class="text-[10.5px] font-medium leading-none">今日按键</text>
+                <div class="kt-readout-label">
+                    <Icon Document="@AppIcons.Keyboard" Size="16px" />
+                    <text>今日按键</text>
                 </div>
-                <div class="mt-2.5 flex items-baseline gap-1">
-                    <AnimatedCounter Value="@KeysValue" Format="N0" AnimateOnView="true" Class="text-[26px] font-bold leading-none tracking-tight tabular-nums" />
-                    <text class="kt-ink-muted text-[11px] font-medium leading-none">次</text>
+                <div class="flex items-baseline gap-1">
+                    <text class="kt-readout-value">@KeysText</text>
+                    <text class="kt-readout-unit">次</text>
                 </div>
             </div>
             <div class="kt-readout">
-                <div class="kt-ink-muted flex items-center gap-1.5">
-                    <Icon Document="@AppIcons.PointerClick" Size="13px" />
-                    <text class="text-[10.5px] font-medium leading-none">今日点击</text>
+                <div class="kt-readout-label">
+                    <Icon Document="@AppIcons.PointerClick" Size="16px" />
+                    <text>今日点击</text>
                 </div>
-                <div class="mt-2.5 flex items-baseline gap-1">
-                    <AnimatedCounter Value="@ClicksValue" Format="N0" AnimateOnView="true" Class="text-[26px] font-bold leading-none tracking-tight tabular-nums" />
-                    <text class="kt-ink-muted text-[11px] font-medium leading-none">次</text>
-                </div>
-            </div>
-            <div class="kt-readout">
-                <div class="kt-ink-muted flex items-center gap-1.5">
-                    <Icon Document="@AppIcons.Mouse" Size="13px" />
-                    <text class="text-[10.5px] font-medium leading-none">滚轮滚动</text>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-1">
-                    <AnimatedCounter Value="@WheelValue" Format="N0" AnimateOnView="true" Class="text-[26px] font-bold leading-none tracking-tight tabular-nums" />
-                    <text class="kt-ink-muted text-[11px] font-medium leading-none">格</text>
+                <div class="flex items-baseline gap-1">
+                    <text class="kt-readout-value">@ClicksText</text>
+                    <text class="kt-readout-unit">次</text>
                 </div>
             </div>
             <div class="kt-readout">
-                <div class="kt-ink-muted flex items-center gap-1.5">
-                    <Icon Document="@AppIcons.Move" Size="13px" />
-                    <text class="text-[10.5px] font-medium leading-none">鼠标旅程</text>
+                <div class="kt-readout-label">
+                    <Icon Document="@AppIcons.Mouse" Size="16px" />
+                    <text>滚轮滚动</text>
                 </div>
-                <div class="mt-2.5 flex items-baseline gap-1">
-                    <AnimatedCounter Value="@MoveMetersValue" UseRollingDigits="false" ValueFormatter="@FormatMeters" AnimateOnView="true" Class="text-[26px] font-bold leading-none tracking-tight tabular-nums" />
+                <div class="flex items-baseline gap-1">
+                    <text class="kt-readout-value">@WheelText</text>
+                    <text class="kt-readout-unit">格</text>
+                </div>
+            </div>
+            <div class="kt-readout">
+                <div class="kt-readout-label">
+                    <Icon Document="@AppIcons.Move" Size="16px" />
+                    <text>鼠标旅程</text>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <text class="kt-readout-value">@MoveText</text>
                 </div>
             </div>
         </div>

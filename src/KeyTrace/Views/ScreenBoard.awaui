@@ -1,130 +1,124 @@
-<Card>
-    <CardHeader Class="kt-card-head flex-row flex-wrap items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+<div class="kt-panel">
+    <div class="kt-panel-head flex-wrap items-start">
+        <div class="flex items-center gap-2">
+            <div class="kt-tile shrink-0">
                 <Icon Document="@AppIcons.Monitor" Size="16px" />
             </div>
-            <div class="flex flex-col gap-0.5">
-                <CardTitle Class="text-base">屏幕与指针</CardTitle>
-                <CardDescription>按实际相对位置绘制全部显示器，实时标记鼠标所在屏幕与位置</CardDescription>
+            <div class="flex flex-col gap-1">
+                <text class="kt-panel-title">屏幕与指针</text>
+                <text class="kt-panel-desc">按实际相对位置绘制全部显示器，实时标记鼠标所在屏幕与位置</text>
             </div>
         </div>
         @if (Map is { } mapHead)
         {
             @if (mapHead.OnScreen)
             {
-                <div class="flex items-center gap-3 pt-1.5">
-                    <div class="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                        <div class="kt-live-dot"></div>
-                        <text>实时定位中</text>
-                    </div>
+                <div class="flex items-center gap-2 kt-text-muted">
+                    <div class="kt-live-dot"></div>
+                    <text>实时定位中</text>
                 </div>
             }
             else
             {
-                <div class="flex items-center gap-3 pt-1.5">
-                    <text class="text-[11px] text-muted">@HeadIdleText(mapHead)</text>
-                </div>
+                <text class="kt-text-muted">@HeadIdleText(mapHead)</text>
             }
         }
-    </CardHeader>
+    </div>
 
-    <CardContent Class="pb-4 pt-1">
-        @if (Map is { } map)
-        {
-            <div class="grid grid-cols-[minmax(0,1fr)_260px] items-stretch gap-6">
-                <div class="kt-screen-stage">
-                    <div class="kt-screen-canvas" style="@CanvasStyle(map)">
-                        @foreach (var cell in map.Cells)
-                        {
-                            <div @key="cell.Id" class="@CellClass(map, cell)" style="@CellStyle(cell)">
-                                <div class="flex items-center gap-1.5">
-                                    <text class="kt-screen-name">@cell.Label</text>
-                                    @if (cell.IsPrimary)
-                                    {
-                                        <div class="kt-screen-tag"><text>主屏</text></div>
-                                    }
-                                </div>
-                                <text class="kt-screen-res">@cell.Resolution</text>
+    @if (Map is { } map)
+    {
+        <div class="grid grid-cols-[minmax(0,1fr)_256px] items-stretch gap-6">
+            <div class="kt-screen-stage">
+                <div class="kt-screen-canvas" style="@CanvasStyle(map)">
+                    @foreach (var cell in map.Cells)
+                    {
+                        <div @key="cell.Id" class="@CellClass(map, cell)" style="@CellStyle(cell)">
+                            <div class="flex items-center gap-1">
+                                <text class="kt-screen-name">@cell.Label</text>
+                                @if (cell.IsPrimary)
+                                {
+                                    <div class="kt-screen-tag"><text>主屏</text></div>
+                                }
                             </div>
-                        }
-                        @if (map.OnScreen && map.Active is { } activeCell)
-                        {
-                            <div class="kt-screen-cross-h" style="@CrossHStyle(activeCell, map)"></div>
-                            <div class="kt-screen-cross-v" style="@CrossVStyle(activeCell, map)"></div>
-                            <div class="kt-pointer-ring" style="@PointerStyle(map)"></div>
-                            <div class="kt-pointer-dot" style="@PointerStyle(map)"></div>
-                        }
+                            <text class="kt-screen-res">@cell.Resolution</text>
+                        </div>
+                    }
+                    @if (map.OnScreen && map.Active is { } activeCell)
+                    {
+                        <div class="kt-screen-cross-h" style="@CrossHStyle(activeCell, map)"></div>
+                        <div class="kt-screen-cross-v" style="@CrossVStyle(activeCell, map)"></div>
+                        <div class="kt-pointer-ring" style="@PointerStyle(map)"></div>
+                        <div class="kt-pointer-dot" style="@PointerStyle(map)"></div>
+                    }
+                </div>
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-3">
+                @if (map.OnScreen && map.Active is { } active)
+                {
+                    <div class="flex items-center gap-3">
+                        <div class="kt-key-preview flex size-[48px] shrink-0 items-center justify-center">
+                            <Icon Document="@AppIcons.Monitor" Size="32px" />
+                        </div>
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <text class="truncate kt-item-title">@active.Label</text>
+                                @if (active.IsPrimary)
+                                {
+                                    <div class="kt-tag kt-tag-accent shrink-0"><text>主屏</text></div>
+                                }
+                            </div>
+                            <text class="truncate kt-text-muted">@ActiveSubtitle(active)</text>
+                        </div>
                     </div>
-                </div>
-
-                <div class="flex min-w-0 flex-col gap-3">
-                    @if (map.OnScreen && map.Active is { } active)
-                    {
-                        <div class="flex items-center gap-3">
-                            <div class="kt-key-preview flex size-[54px] shrink-0 items-center justify-center">
-                                <Icon Document="@AppIcons.Monitor" Size="20px" />
-                            </div>
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <div class="flex min-w-0 items-center gap-2">
-                                    <text class="truncate text-lg font-semibold leading-tight tracking-tight text-foreground">@active.Label</text>
-                                    @if (active.IsPrimary)
-                                    {
-                                        <div class="kt-tag kt-tag-accent shrink-0"><text>主屏</text></div>
-                                    }
-                                </div>
-                                <text class="truncate text-xs text-secondary">@ActiveSubtitle(active)</text>
-                            </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="kt-screen-stat">
+                            <text class="kt-screen-stat-label">指针坐标</text>
+                            <text class="kt-screen-stat-value">@GlobalCoords(map)</text>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div class="kt-screen-stat">
-                                <text class="kt-screen-stat-label">指针坐标</text>
-                                <text class="kt-screen-stat-value">@GlobalCoords(map)</text>
-                            </div>
-                            <div class="kt-screen-stat">
-                                <text class="kt-screen-stat-label">屏内比例</text>
-                                <text class="kt-screen-stat-value">@RatioText(map)</text>
-                            </div>
-                            <div class="kt-screen-stat">
-                                <text class="kt-screen-stat-label">所在区域</text>
-                                <text class="kt-screen-stat-value">@map.Region</text>
-                            </div>
-                            <div class="kt-screen-stat">
-                                <text class="kt-screen-stat-label">显示器数量</text>
-                                <text class="kt-screen-stat-value">@ScreenCountText(map)</text>
-                            </div>
+                        <div class="kt-screen-stat">
+                            <text class="kt-screen-stat-label">屏内比例</text>
+                            <text class="kt-screen-stat-value">@RatioText(map)</text>
                         </div>
-                        <text class="text-xs leading-relaxed text-muted">高亮边框为指针所在显示器，标记点随鼠标移动实时刷新；坐标按全局逻辑像素显示。</text>
-                    }
-                    else
-                    {
-                        <div class="flex items-center gap-3">
-                            <div class="kt-tile flex size-[54px] shrink-0 items-center justify-center">
-                                <Icon Document="@AppIcons.Monitor" Size="20px" />
-                            </div>
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <text class="text-lg font-semibold leading-tight tracking-tight text-foreground">@IdleTitle(map)</text>
-                                <text class="text-xs text-secondary">@IdleHint(map)</text>
-                            </div>
+                        <div class="kt-screen-stat">
+                            <text class="kt-screen-stat-label">所在区域</text>
+                            <text class="kt-screen-stat-value">@map.Region</text>
                         </div>
-                        <text class="text-xs leading-relaxed text-muted">@IdleNote</text>
-                    }
-                </div>
+                        <div class="kt-screen-stat">
+                            <text class="kt-screen-stat-label">显示器数量</text>
+                            <text class="kt-screen-stat-value">@ScreenCountText(map)</text>
+                        </div>
+                    </div>
+                    <text class="kt-text-muted">高亮边框为指针所在显示器，标记点随鼠标移动实时刷新；坐标按全局逻辑像素显示。</text>
+                }
+                else
+                {
+                    <div class="flex items-center gap-3">
+                        <div class="kt-key-preview flex size-[48px] shrink-0 items-center justify-center">
+                            <Icon Document="@AppIcons.Monitor" Size="32px" />
+                        </div>
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                            <text class="kt-item-title">@IdleTitle(map)</text>
+                            <text class="kt-text-muted">@IdleHint(map)</text>
+                        </div>
+                    </div>
+                    <text class="kt-text-muted">@IdleNote</text>
+                }
             </div>
-        }
-        else
-        {
-            <div class="flex h-[180px] items-center justify-center rounded-panel border border-dashed border-border-subtle">
-                <text class="text-sm text-muted">无法获取本机显示器信息</text>
-            </div>
-        }
-    </CardContent>
+        </div>
+    }
+    else
+    {
+        <div class="kt-empty-inline h-[160px]">
+            <text class="kt-text-muted">无法获取本机显示器信息</text>
+        </div>
+    }
 
     @if (Map is { } mapFooter)
     {
-        <CardFooter Class="justify-between text-xs text-muted">
+        <div class="kt-panel-foot">
             <text>@mapFooter.Summary</text>
             <text>@FooterHint(mapFooter)</text>
-        </CardFooter>
+        </div>
     }
-</Card>
+</div>

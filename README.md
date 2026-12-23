@@ -4,9 +4,9 @@
 
 <h1 align="center">KeyTrace · 键鼠使用统计</h1>
 
-<p align="center">基于 <strong>AwAUI + AwA.Arc + .NET 11 + C# 14</strong> 构建的键盘 / 鼠标使用统计桌面工具 · <strong>AwAUI 24 小时 AI 造物赛</strong>参赛作品 <code>#AwAUI24H</code></p>
+<p align="center">基于 <strong>AwAUI + .NET 11 + C# 14</strong> 构建的像素风键盘 / 鼠标使用统计桌面工具 · <strong>AwAUI 24 小时 AI 造物赛</strong>参赛作品 <code>#AwAUI24H</code></p>
 
-KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用「记录仪 / 输入账本」式的视觉语言——暖档案纸底、墨色仪器外壳与单一信号蓝，方正硬朗的几何与等宽读数贯穿浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
+KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI 自绘，采用 4px 网格、1px 墨线、硬投影与阶梯色带的像素风（Pixel Art）设计语言——暖纸底与深海墨底两套主题只共用 25 个十六进制色值，内嵌 Fusion Pixel 像素字体与 16×16 像素图标，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
 
 ## 界面截图
 
@@ -21,15 +21,23 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 | 设置 | ![设置 · 浅色](docs/screenshots/settings-light.png) | ![设置 · 深色](docs/screenshots/settings-dark.png) |
 | 托盘菜单 | ![托盘菜单 · 浅色](docs/screenshots/tray-light.png) | ![托盘菜单 · 深色](docs/screenshots/tray-dark.png) |
 
-## 界面实现（AwA.Arc）
+## 界面实现（AwAUI 像素风）
 
-整个界面直接基于 [AwA.Arc](https://awaui.com/arc) 构建：
+界面不依赖任何第三方设计系统或组件库，全部基于 AwAUI 的布局 / 自绘能力与项目内自绘像素组件实现，视觉遵循 [pixel-art-web-design](https://github.com/CacinieP/pixel-art-web-design) 的像素风 SOP：
 
-- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Blue` 语义 token（浅色 / 深色自动切换），并在 `.kt-shell` 覆盖纸色 / 墨色底色、文字、边框、方正圆角（控件 4px、面板 6px）与图表系列色；字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
-- **Arc 组件**：`Card`、`Button`、`Switch`、`Input`、`SearchField`、`DatePicker`、`ChipGroup`、`Alert`、`EmptyState` 等；索引侧栏、页签顶栏、墨色实时读数条、账本式指标卡（`StatCard`）与状态标签（`KtTags`）为项目自绘；数据可视化使用 Arc Charts 的 `BarChart` / `LineChart` / `DonutChart` 与 `Sparkline`。
-- **Tailwind v4 样式管线**：`Styles/app.css` 通过 `@theme inline` 把 `--arc-*` 语义色映射为 Tailwind 工具类（`bg-surface`、`text-muted`、`border-border-subtle`、`rounded-panel`、`rounded-control` 等），并补充键盘热力图 / 键帽等局部样式。项目文件里通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `.awaui` 标记和 C# 代码中的类名一起编译进 `KeyTraceTailwind` 样式表，因此标记里的任意值写法（如 `w-[236px]`、`grid-cols-4`）都能生效。
-- **视觉设计**：以「记录仪 / 输入账本（Input Ledger）」为概念——暖档案纸底 + 墨色仪器外壳（侧栏、实时读数条、托盘头部）+ 单一信号蓝；扁平、细边框、几乎去阴影，圆角压缩为方正几何（控件 4px、面板 6px、图标砖 3px、标签 2px），颜色只用于强调操作与表达状态（绿 / 琥珀 / 红），不使用渐变、光晕或毛玻璃装饰。侧栏为墨色索引面板，导航以编号 `01`–`05` 索引当前页面并在激活项左侧亮起蓝色刻度；顶栏用编号页签（`01`–`05`）与等宽 sheet code 标明当前页，时间范围切换为反色方块分段控件；「今日实时」为墨色读数条，含方形状态指示、等宽时钟与四格读数（竖分隔线 + 大号等宽数字；暂停 / 异常时左侧状态色条并切换状态标签）；指标卡为自绘账本式卡片（编号 + 标签 + 方框图标、大号读数、涨跌标签、页脚迷你图 / 对比条）；事件流为账本式行列表（序号、等宽时间、方框图标、标题、详情与悬停「定位」标签）；键盘 / 鼠标页采用扁平键帽与实心蓝键帽预览、方形热力色标；设置页提供浅色 / 深色 / 跟随系统三张同步为墨色侧栏 + 墨色读数条的缩略主题预览卡；托盘菜单与主界面共用同一套墨色头部与方正几何；浅色 / 深色各有一套 token 覆盖，随主题整体切换。
-- **图表**：柱状图展示分时 / 每日按键与点击趋势（信号蓝 + 暖石中性色两个系列），折线图展示每日移动距离趋势，环形图以蓝 / 暖石灰阶展示点击构成；指标卡内嵌 `Sparkline` 迷你趋势图（统一使用强调色，带入场绘制与悬浮提示，单日范围下滚轮改为上下方向对比条、移动改为足球场折算），均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
+- **风格配置（四滑块）**：
+  - **archetype family**：像素风（Pixel Art / 复古像素桌面与自绘像素仪器面板），延续「记录仪 / 输入账本（Input Ledger）」的产品概念；
+  - **shading depth — stepped**：不使用渐变，所有明暗由 4 阶中性色与 sea / gold / coral / leaf 四条 3–5 阶色带（如 `#bfe3d0 → #6fb7a5 → #3d8078 → #245055`）分阶表达；
+  - **outline strength — hard**：1px 墨线 `#1a1a2e` 勾边（控件与面板 2px），配 `0 4px 0 0` 硬投影与 1px 内 / 外 bevel（左上亮边、右下暗边）；
+  - **animation budget — none**：无 transition、无 keyframes、无连续补间、无缩放 / 位移过渡，交互反馈全部由即时状态切换表达；
+  - **light source**：左上光源——键帽与面板左上沿为亮边、右下沿为暗边，投影固定落向右下。
+- **网格与几何**：4px 基准单位（间距、投影偏移均为 4px 倍数），1px 像素线，所有容器 / 按钮 / 键帽 / 输入框一律直角（无圆角）；字号只用 12 / 24 / 36px 三档像素字号。
+- **25 色调色板**：`Styles/app.css` 全部规则只使用 25 个 hex 色值（浅 / 深主题共用）。固定色带：墨 `#1a1a2e`、纸 `#f4f1e8`、海绿 `#bfe3d0 / #6fb7a5 / #3d8078 / #245055`、金黄 `#ffe6a3 / #f2c14e / #c98a3a / #7a5230`、珊瑚 `#ffb08a / #e86a5a / #b23a48 / #6e2740`、叶绿 `#d4e39a / #94b86a / #5a8055 / #335043` 与深色中性阶 `#101020 / #24243d / #3a3a55 / #0a0a16 / #8d91a3` 等。浅色主题以暖纸 `#e8e2d0` 为底、`#f4f1e8` 为面板底并铺 4px 网格线；深色主题翻转为 `#101020` 底、`#1a1a2e` 面板与 `#24243d` 次级面板；全界面不使用任何紫色 / 粉紫。状态类通过覆写局部变量切换（暂停 `--kt-hero-bg: #245055`、异常 `#6e2740`），不引入新色。
+- **主题 token 与样式管线**：语义变量（`--kt-bg` / `--kt-panel` / `--kt-panel-2` / `--kt-fg` / `--kt-muted` / `--kt-border` / `--kt-shadow` / `--kt-bevel-hi` / `--kt-bevel-lo` / `--kt-hero-*` / `--kt-heat-0..5` 等）定义在 `.kt-shell` 上，深色主题由 `:root[data-kt-theme="dark"] .kt-shell` 整体覆盖；视觉规则全部手写在 `Styles/app.css` 的 `@layer components` 中（`kt-*` / `kb-*` / `keycap-*` / `mouse-*` / `heat-*` 等）。Tailwind v4 只承担布局（`flex` / `grid` / 4px 倍数间距 / 尺寸 / 任意值），项目通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `app.css`、`.awaui` 标记与 C# 源码中的类名一起编译进 `KeyTraceTailwind`，因此标记里的 `w-[236px]`、`grid-cols-4` 等写法均可生效。
+- **自绘像素组件**：`Views/Components/` 内置 `KtInput`、`KtSwitch`、`KtChipGroup`、`KtDatePicker`（绝对定位弹层）、`KtAlert`、`KtBarChart`、`KtLineChart`、`KtDonutChart`、`KtSparkline` 等；索引侧栏、顶栏编号页签、墨色实时读数条（Hero）、账本式指标卡（`StatCard`）与状态标签由页面模板与代码直接拼装。按钮为 2px 墨框 + 2px 硬投影；焦点态统一 `:focus-visible` 3px 珊瑚色描边并偏移 3px；文本选区为金黄 `#f2c14e` 底 + 墨字；`kbd` 键帽为纸底 1px 墨框 + 2px 硬投影（修饰键为 `#ffe6a3`）；滚动条统一使用 `#3a3a55` 滑块与透明轨道。
+- **16×16 像素图标与字体**：`Native/AppIcons.cs` 以逐行像素字符画拼出 16×16 整像素矩形路径（`shape-rendering="crispEdges"`、单色填充 `currentColor`，随外层颜色与主题着色），在界面中以 16px / 32px 整数倍显示；字体为内嵌的 **Fusion Pixel 12px Proportional（zh-Hans）**（SIL OFL 1.1，5.1 MB OTF，嵌入程序集资源），正文 12px、面板标题 24px、实时时钟 36px，不使用任何抗锯齿的现代无衬线字体。
+- **页面视觉**：总览页为墨色实时读数条（金色时钟 + 三个 8px 方块灯）+ 4 张账本式指标卡 + 像素柱状图 + 数据洞察 + 常用按键排行；键盘页为 36px 高键帽的 104 键热力板（6 阶热力色 `sw-0..5` + 实时点亮）与单键详情；鼠标页为像素双屏示意图 + 方块热力鼠标 + 堆叠条 + 像素环图；记录页为账本式行列表（序号、时间、像素图标、标题、详情与定位）；设置页含三张浅 / 深缩略预览主题卡；托盘菜单叠放在自绘像素桌面与任务栏上，采用与主界面相同的 2px 墨框面板、Hero 与硬投影。
+- **图表**：柱状图展示分时 / 每日按键（珊瑚 `#e86a5a`）与点击（海绿 `#6fb7a5`）趋势，折线图展示每日移动距离趋势（`#3d8078`），环形图以珊瑚 / 海绿 / 金黄 / 叶绿展示点击构成；指标卡内嵌像素柱 `Sparkline` 迷你趋势图，单日范围下滚轮改为上下方向对比条、移动改为足球场折算；长周期（>14 天）自动改用「日」标签避免类目标签被截断。全部图表由 AwAUI 绘图表面直接绘制，无渐变填充与装饰性动画。
 
 ## 功能特性
 
@@ -44,10 +52,10 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
   - 导出原始事件明细 CSV（遵循当前筛选与时间锚点）；
   - 一键备份 / 恢复 SQLite 数据库（备份为单文件，恢复旧版备份时自动重建汇总表）。
 - **时间范围**：今天、昨天、近 7 天、近 30 天、本月、自定义起止日期；跨页面共享，自定义范围显示日期选择器。
-- **主题**：跟随系统 / 浅色 / 深色 三档，在设置页以可视化预览卡片选择，实时切换；侧边栏、滚动条与原生标题栏随主题整体切换。
+- **主题**：跟随系统 / 浅色 / 深色 三档，在设置页以像素风缩略预览卡片选择，实时切换；侧边栏、滚动条与原生标题栏随主题整体切换。
 - **设置**：开机自启动、静默启动、关闭窗口最小化到托盘、暂停 / 继续记录、全局快捷键录制（支持重新录制 / 恢复默认 / 禁用，并显示注册状态，区分平台不支持 / 按键不支持 / 配置无效 / 被占用）、分别开关键盘与鼠标记录、空闲判定阈值（1–120 分钟）、数据保留时长（30 / 90 / 180 / 365 天 / 永久，到期自动清理并回收磁盘空间）、排除应用（仅 Windows：命中时自动暂停记录，支持手动添加或捕获前台应用，附提权窗口 UIPI 限制说明）、macOS 辅助功能权限卡片（打开系统设置 / 重新检测权限）、数据目录打开（AwAUI `Launcher`，不可用时回退系统 Shell）、本地数据概况、两步确认清空全部记录。
-- **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续（目前仅 Windows）；macOS 非静默启动时弹出“辅助功能”授权提示，未授权时持续检测并在授权后自动开始记录，可在设置页打开系统设置或重新检测；Linux 钩子启动失败时提示检查 `/dev/input` 与 `/dev/uinput` 权限或改用 X11 会话，并记录实际加载的钩子后端，Wayland 下通过相对移动事件统计指针距离；托盘图标随记录状态变色（记录中 / 已暂停 / 异常），单击（左键）直接唤出与主界面同风格的自绘托盘菜单，不再有双击行为——头部面板展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为带圆角投影的透明窗口，软件渲染或透明不可用时自动回退为不透明窗口；弹窗位置由 AwAUI `Screens` 工作区计算（Windows / Linux 贴近主显示器右下角，macOS 贴近主显示器右上角），经 AwAUI `Window.Activate()` 激活到前台，点击其他位置或失焦（`Deactivated`）自动关闭；单实例运行，重复启动唤起已有窗口（无托盘环境也可借此重新呼出主窗口）。
-- **其他**：图标全部以代码超采样光栅化生成，无图片资源依赖。
+- **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续（目前仅 Windows）；macOS 非静默启动时弹出“辅助功能”授权提示，未授权时持续检测并在授权后自动开始记录，可在设置页打开系统设置或重新检测；Linux 钩子启动失败时提示检查 `/dev/input` 与 `/dev/uinput` 权限或改用 X11 会话，并记录实际加载的钩子后端，Wayland 下通过相对移动事件统计指针距离；托盘图标随记录状态切换像素配色（记录中珊瑚键帽 + 叶绿角标 / 已暂停海绿键帽 + 金黄角标 / 异常金黄键帽 + 珊瑚角标），单击（左键）直接唤出与主界面同风格的自绘像素托盘菜单，不再有双击行为——头部面板展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为无圆角、2px 墨框 + 硬投影的透明像素面板，软件渲染或透明不可用时自动回退为不透明窗口；弹窗位置由 AwAUI `Screens` 工作区计算（Windows / Linux 贴近主显示器右下角，macOS 贴近主显示器右上角），经 AwAUI `Window.Activate()` 激活到前台，点击其他位置或失焦（`Deactivated`）自动关闭；单实例运行，重复启动唤起已有窗口（无托盘环境也可借此重新呼出主窗口）。
+- **其他**：界面功能图标为内联的 16×16 像素 SVG（整像素矩形路径，无第三方图标库）；应用 / 托盘图标由代码按 16×16 像素网格最近邻放大生成，无图片资源依赖。
 
 ## 运行步骤
 
@@ -99,15 +107,16 @@ KeyTrace/
 ├─ KeyTrace.slnx
 ├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
 ├─ global.json                    # SDK 11.0.100
-├─ docs/logo/                     # 品牌 Logo：矢量母版 logo.svg 与 PNG 导出
+├─ docs/logo/                     # 品牌 Logo：像素风矢量母版 logo.svg（16×16 源网格）与 PNG 导出
 ├─ docs/screenshots/              # README 界面截图
 ├─ src/KeyTrace/
 │  ├─ Program.cs / App.cs         # 入口与 AwAUI 应用生命周期
 │  ├─ Models/                     # 统计模型、偏好、时间范围
-│  ├─ Native/                     # 键位目录、矢量图标、应用/托盘图标光栅化、原生托盘宿主、权限检查
-│  ├─ Services/                   # 记录服务、SQLite 存储、实时状态、托盘服务与菜单宿主、自启动、组合根
-│  ├─ Styles/app.css              # 全局设计系统（含深色主题）
-│  └─ Views/                      # *.awaui 标记页面 + code-behind
+│  ├─ Native/                     # 键位目录、16×16 像素 SVG 图标、应用/托盘图标像素光栅化、原生托盘宿主、权限检查
+│  ├─ Services/                   # 记录服务、SQLite 存储、实时状态、托盘服务与菜单宿主、字体注册、自启动、组合根
+│  ├─ Styles/app.css              # 像素风设计系统（4px 网格、硬投影、bevel、浅 / 深主题 token）
+│  ├─ Assets/Fonts/               # 内嵌 Fusion Pixel 像素字体及其 OFL / 上游许可证
+│  └─ Views/                      # *.awaui 标记页面 + code-behind 与 Components/ 自绘像素组件
 ├─ tests/KeyTrace.Tests/          # xUnit 自动化测试
 └─ tools/KeyTrace.Preview/        # 无头渲染工具：把任意页面渲染为 PNG
 ```
@@ -120,7 +129,7 @@ KeyTrace/
 dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --out preview/dashboard-light.png
 ```
 
-`--page logo` 不走界面渲染，而是直接调用生产渲染器 `AppIconFactory` 导出品牌图标（任意尺寸、支持状态与角标）：
+`--page logo` 不走界面渲染，而是直接调用生产渲染器 `AppIconFactory` 按 16×16 像素网格最近邻放大导出品牌图标（任意尺寸、支持状态与角标）：
 
 ```powershell
 dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs/logo/logo.png
@@ -128,7 +137,7 @@ dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs
 
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `--page` | `dashboard` | `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟桌面与任务栏上）/ `logo`（导出品牌图标） |
+| `--page` | `dashboard` | `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟像素桌面与任务栏上）/ `logo`（导出品牌图标） |
 | `--theme` | `light` | `light` / `dark` |
 | `--range` | `today` | `today` / `yesterday` / `7d` / `30d` / `month` / `custom` |
 | `--width` / `--height` | `1280` / `830` | 窗口尺寸（`tray` 默认 `720` / `560`） |
@@ -137,7 +146,7 @@ dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs
 | `--empty` | - | 使用空数据源展示空状态 |
 | `--paused` | - | 以暂停状态渲染 |
 | `--no-permission` | - | 以缺少辅助功能权限状态渲染（展示权限提示与设置页权限卡片） |
-| `--opaque` | - | 托盘菜单以不透明回退模式渲染（直角贴边、无投影边距） |
+| `--opaque` | - | 托盘菜单以不透明回退模式渲染（无透明边距） |
 | `--switch-theme` | - | 渲染中途切换到相反主题，验证运行时主题切换 |
 | `--size` | `512` | `logo` 模式输出尺寸（16–1024） |
 | `--state` | `active` | `logo` 模式状态配色：`active` / `paused` / `warning` |
@@ -153,7 +162,7 @@ Release 配置默认启用 NativeAOT。Windows 上可直接发布 NativeAOT 原�
 dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-win-x64
 ```
 
-产物约 20 MB：`KeyTrace.exe`（NativeAOT 编译，约 17 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行；压缩包为 `artifacts/KeyTrace-1.0.0-win-x64.zip`（约 8.4 MB）。
+产物约 21.4 MB：`KeyTrace.exe`（NativeAOT 编译并内嵌 5.1 MB 像素字体，约 18.8 MB）、`e_sqlite3.dll`、`uiohook.dll`，以及 `LICENSES/` 内的字体许可证（Fusion Pixel OFL 与上游 ark-pixel / cubic-11 / galmuri 许可文件）；放在同一目录即可运行。压缩包为 `artifacts/KeyTrace-1.0.0-win-x64.zip`（约 8.3 MB）。
 
 **macOS / Linux（托管自包含，目标机器无需安装 .NET）**
 
@@ -164,7 +173,7 @@ dotnet publish src/KeyTrace -c Release -r osx-x64 -p:PublishAot=false --self-con
 dotnet publish src/KeyTrace -c Release -r osx-arm64 -p:PublishAot=false --self-contained true -o artifacts/KeyTrace-1.0.0-osx-arm64
 ```
 
-每个目录约 100 MB / 245（macOS 239）个文件，包含对应平台的 .NET 运行时、`KeyTrace` 启动器与原生库（Linux：`libe_sqlite3.so`、`libuiohook*.so`（x11 / xrecord / wayland）；macOS：`libe_sqlite3.dylib`、`libuiohook.dylib`；按 RID 引用对应的 `AwAUI.Desktop.*` 后端）。归档为 `artifacts/KeyTrace-1.0.0-<rid>.tar.gz`（约 40 MB），已保留可执行权限：
+每个目录约 100 MB，包含对应平台的 .NET 运行时、`KeyTrace` 启动器、原生库（Linux：`libe_sqlite3.so`、`libuiohook*.so`（x11 / xrecord / wayland）；macOS：`libe_sqlite3.dylib`、`libuiohook.dylib`；按 RID 引用对应的 `AwAUI.Desktop.*` 后端）与 `LICENSES/` 字体许可证。归档为 `artifacts/KeyTrace-1.0.0-<rid>.tar.gz`（约 40 MB），已保留可执行权限：
 
 ```bash
 tar -xzf KeyTrace-1.0.0-linux-x64.tar.gz
@@ -176,7 +185,7 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization / InvariantTimezone、移除堆栈符号等体积预设）。
 - 发布托管版本（任意平台）：追加 `-p:PublishAot=false --self-contained true`。
-- 当前 `artifacts/`（已加入 `.gitignore`，不随仓库提交）包含：`KeyTrace-1.0.0-win-x64.zip`、`KeyTrace-1.0.0-linux-x64.tar.gz`、`KeyTrace-1.0.0-linux-arm64.tar.gz`、`KeyTrace-1.0.0-osx-x64.tar.gz`、`KeyTrace-1.0.0-osx-arm64.tar.gz`。
+- 当前 `artifacts/`（已加入 `.gitignore`，不随仓库提交）包含：`KeyTrace-1.0.0-win-x64.zip`（`KeyTrace-1.0.0-win-x64/` 目录与压缩包）。
 
 ## 品牌 Logo
 
@@ -185,12 +194,13 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
   <img src="docs/logo/logo-256.png" width="56" height="56" alt="KeyTrace logo 256" />
 </p>
 
-- **设计概念（Key + Trace）**：圆角「键帽」蓝色底板承载一枚白色 K 形轨迹徽标。底板为扁平纯色 `#0562EF`，底边压一条 `#0452CC` 暗部呼应键帽底沿；徽标由竖干与一条连续折线右臂构成 K（圆头描边），右下端点是一枚「白环蓝芯」的轨迹节点——寓意每一次按键与点击都被连成一条可回看的轨迹。
+- **设计概念（Key + Trace，16×16 像素键帽）**：外圈 1px 墨线 `#1a1a2e` 勾出一枚像素键帽，砖面为珊瑚 `#e86a5a`，左上 1px 亮边 `#ffb08a`、右下 1px 暗边 `#b23a48`（左上光源）；键帽内嵌墨色 K 形轨迹——2px 竖干加阶梯折线右臂，右下端点的 2×2 纸色方块 `#f4f1e8` 是轨迹节点，寓意每一次按键与点击都被连成一条可回看的轨迹。整套图形只用 5 个色块、16×16 源网格，最近邻整数倍放大后保持硬边。
+- **托盘状态配色与角标**：托盘图标在右下叠加 6×6 像素角标（1px 墨框 + 4×4 状态色），键帽同步切换配色——记录中（珊瑚键帽 `#e86a5a` / 亮边 `#ffb08a` / 暗边 `#b23a48` + 叶绿角标 `#94b86a`）、已暂停（海绿键帽 `#6fb7a5` / 亮边 `#bfe3d0` / 暗边 `#3d8078` + 金黄角标 `#f2c14e`）、异常（金黄键帽 `#f2c14e` / 亮边 `#ffe6a3` / 暗边 `#c98a3a` + 珊瑚角标 `#e86a5a`）；带角标时 K 轨迹向左上让位。
 - **应用位置**：
-  - 应用图标 / 任务栏图标：`AppIconFactory` 以解析式 SDF 直接光栅化（任意尺寸无损导出，不依赖图片资源）；
-  - 系统托盘图标：徽标略缩小并向左上让位，右下角叠加状态角标；记录中（蓝色 + 绿点）、已暂停（冷灰 + 琥珀）、异常（深琥珀 + 红点）三套配色，轨迹节点芯色随状态呼应；
-  - 侧边栏、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 矢量内联图标（K 形轨迹 + 实心轨迹节点，随品牌砖前景色着色），随主题与尺寸缩放保持锐利。
-- **资源文件**：矢量母版 `docs/logo/logo.svg`（64×64 设计坐标，默认按 512 导出）；`docs/logo/logo.png`（512×512）与 `docs/logo/logo-256.png`（256×256）由 `tools/KeyTrace.Preview --page logo` 从生产渲染器直接生成，与程序内图标像素级一致。
+  - 应用图标 / 任务栏图标：`AppIconFactory` 按 16×16 像素网格逐像素生成 RGBA 并最近邻放大（任意尺寸硬边无损，不依赖图片资源）；
+  - 系统托盘图标：`AppIconFactory` 带状态角标版本，供托盘窗口与原生托盘 HICON 使用；
+  - 侧边栏、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 16×16 内联像素 SVG（K 形轨迹 + 2×2 轨迹节点，随品牌砖前景色着色），按 32px 整数倍显示。
+- **资源文件**：像素矢量母版 `docs/logo/logo.svg`（`viewBox="0 0 16 16"`，按色合并的整像素路径，`shape-rendering="crispEdges"`，默认按 512 导出）；`docs/logo/logo.png`（512×512）与 `docs/logo/logo-256.png`（256×256）由 `tools/KeyTrace.Preview --page logo` 从生产渲染器直接生成，与程序内图标像素级一致。
 
 ## 第三方库声明
 
@@ -200,20 +210,18 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 | --- | --- | --- | --- |
 | AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`（仅 Debug 构建引用）、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.3.10 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
 | `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.3.10 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
-| AwA.Arc（`AwAUI.Arc`） | 0.3.4 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
-| `AwAUI.Arc.Fonts` | 0.3.4 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
+| Fusion Pixel 12px Proportional（zh-Hans，`fusion-pixel-12px-proportional-zh_hans.otf`） | 2026.11.10 | 界面像素字体（正文 / 标题 / 时钟），嵌入程序集资源并随包分发 | SIL OFL 1.1，TakWolf，<https://github.com/TakWolf/fusion-pixel-font>（内嵌 OFL 文本及上游 ark-pixel / cubic-11 / galmuri 许可证） |
 | `SharpHook.Reactive` | 8.0.3 | 跨平台全局键盘 / 鼠标钩子（运行时随包分发各平台 libuiohook 原生库：`uiohook.dll`、`libuiohook.dylib`、Linux `libuiohook*.so`） | MIT，Tolik Pylypchuk，<https://sharphook.tolik.io/> |
 | `AutoLaunch` | 1.0.1 | 跨平台开机自启动（Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart） | MIT，Linlccc，<https://github.com/Linlccc/AutoLaunch> |
 | `Microsoft.Data.Sqlite` | 11.0.1 | 本地 SQLite 存储（运行时随包分发 `e_sqlite3.dll` / `libe_sqlite3.so` / `libe_sqlite3.dylib`，SQLite 本体为 Public Domain） | MIT，Microsoft |
 | `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 4.0.2 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
 | `Microsoft.NET.Test.Sdk` | 18.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |
-| Lucide 图标路径（内联于 `AppIcons.cs`） | - | 界面内的线性功能图标（键盘、鼠标、设置、日历等，24×24 描边路径） | ISC License，<https://lucide.dev> |
 
 ## 素材与字体说明
 
-- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（键帽蓝色扁平底板 + K 形轨迹徽标）由 `src/KeyTrace/Native/IconFactory.cs` 解析式 SDF 直接光栅化生成，任意尺寸实时渲染；界面内的功能图标为内联 SVG 路径（`src/KeyTrace/Native/AppIcons.cs`，Lucide 风格）；仓库不包含任何外部位图素材作为运行依赖。
-- **字体**：界面字体为 AwA.Arc 自带的 Geist / Geist Mono（SIL OFL 1.1，Vercel），通过 `AwAUI.Arc.Fonts` 包引入。
-- **图形**：图表、键盘热力图、鼠标示意图、托盘菜单背景等全部由 AwAUI / AwA.Arc 实时绘制；未使用外部音乐、视频或其他第三方素材。
+- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（16×16 像素键帽 + K 形轨迹 + 轨迹节点 + 状态角标）由 `src/KeyTrace/Native/IconFactory.cs` 逐像素生成并按整数倍最近邻放大，任意尺寸硬边无损；界面内的功能图标为 `src/KeyTrace/Native/AppIcons.cs` 中自绘的 16×16 像素内联 SVG 路径（无第三方图标库）；供网页 / 文档使用的像素矢量母版位于 `docs/logo/logo.svg`。仓库不包含任何外部位图素材作为运行依赖。
+- **字体**：界面字体为 **Fusion Pixel 12px Proportional（zh-Hans）**（SIL OFL 1.1，Copyright (c) 2022 TakWolf，版本 2026.11.10，来源 <https://github.com/TakWolf/fusion-pixel-font>），以 5.1 MB OTF 形式嵌入 `KeyTrace` 程序集资源；原始许可证 `OFL.txt` 位于 `src/KeyTrace/Assets/Fonts/`，上游 ark-pixel / cubic-11 / galmuri 许可证位于 `src/KeyTrace/Assets/Fonts/LICENSES/`，构建与发布时复制到输出目录 `LICENSES/`。
+- **图形**：像素柱状图 / 折线图 / 环形图 / Sparkline、键盘热力图、鼠标示意图、像素桌面背景与托盘菜单等全部由 AwAUI 绘图表面与自绘像素组件实时绘制；未使用外部音乐、视频或其他第三方素材。
 
 ## AI 工具声明
 

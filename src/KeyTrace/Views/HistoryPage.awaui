@@ -1,111 +1,113 @@
 @if (!HasResult && ErrorText is null)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
-        <text class="text-sm text-secondary">正在加载输入记录…</text>
-    </Card>
+    <div class="kt-panel items-center justify-center py-16">
+        <text class="kt-text-muted">正在加载输入记录…</text>
+    </div>
 }
 else if (!HasResult && ErrorText is { } loadError)
 {
-    <EmptyState Icon="@AppIcons.Alert" Title="加载输入记录失败" Description="@loadError" ActionLabel="重试" OnAction="RequestReload" />
+    <KtEmptyState Icon="@AppIcons.Alert" Title="加载输入记录失败" Description="@loadError" ActionLabel="重试" OnAction="RequestReload" />
 }
 else if (CurrentPage is { } page)
 {
-    <Card>
-        <CardHeader Class="kt-card-head flex-row flex-wrap items-start justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+    <div class="kt-panel">
+        <div class="kt-panel-head flex-wrap">
+            <div class="flex items-center gap-2">
+                <div class="kt-tile shrink-0">
                     <Icon Document="@AppIcons.History" Size="16px" />
                 </div>
-                <div class="flex flex-col gap-0.5">
-                    <CardTitle Class="text-base">事件流</CardTitle>
-                    <CardDescription>按时间倒序浏览所选范围内的键盘与鼠标事件</CardDescription>
+                <div class="flex flex-col gap-1">
+                    <text class="kt-panel-title">事件流</text>
+                    <text class="kt-panel-desc">按时间倒序浏览所选范围内的键盘与鼠标事件</text>
                 </div>
             </div>
-            <ChipGroup Options="@FilterOptions" Value="@FilterValue" ValueChanged="SelectFilter" Class="pt-0.5" />
-        </CardHeader>
+            <KtChipGroup Options="@FilterOptions" Value="@FilterValue" ValueChanged="SelectFilter" />
+        </div>
 
-        <CardContent Class="pb-5 pt-1">
-            <div class="flex flex-wrap items-center gap-2.5">
-                <SearchField Value="@SearchText" ValueChanged="OnSearchChanged" Placeholder="搜索按键名称或按键码（如 A、Space、VcSpace）" Size="@ControlSize.Small" Class="min-w-[280px] max-w-[460px] flex-1" />
+        <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="min-w-[280px] max-w-[460px] flex-1">
+                    <KtSearchInput Value="@SearchText" ValueChanged="OnSearchChanged" Placeholder="搜索按键名称或按键码（如 A、Space、VcSpace）" />
+                </div>
                 @if (AnchorTime is not null)
                 {
-                    <div class="inline-flex items-center gap-1.5 rounded-[3px] border border-border-strong bg-surface py-1 pl-3 pr-1 text-xs text-secondary">
-                        <Icon Document="@AppIcons.Clock" Size="12px" />
+                    <div class="kt-anchor-chip">
+                        <Icon Document="@AppIcons.Clock" Size="16px" />
                         <text>不晚于 @AnchorLabel()</text>
-                        <div class="inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface-muted hover:text-foreground" role="button" title="取消时间定位" @onclick="ClearAnchor">
-                            <Icon Document="@AppIcons.X" Size="10px" />
+                        <div class="kt-anchor-close" role="button" tabindex="0" title="取消时间定位" @onclick="ClearAnchor">
+                            <Icon Document="@AppIcons.X" Size="16px" />
                         </div>
                     </div>
                 }
                 <div class="flex-1"></div>
                 @if (IsBusy && HasResult)
                 {
-                    <text class="text-xs text-muted">正在刷新…</text>
+                    <text class="kt-text-muted">正在刷新…</text>
                 }
                 @if (SearchIgnoredForMouse)
                 {
-                    <text class="text-xs text-muted">关键字仅筛选键盘事件</text>
+                    <text class="kt-text-muted">关键字仅筛选键盘事件</text>
                 }
             </div>
 
             @if (ErrorText is { } error)
             {
-                <Alert Tone="@AlertTone.Danger" Description="@error" Class="mt-3 shadow-none" />
+                <KtAlert Tone="@KtTone.Danger" Description="@error" />
             }
 
             @if (page.Total == 0)
             {
-                <EmptyState Icon="@AppIcons.Info" Title="@EmptyTitle" Description="@EmptyDescription" ActionLabel="@EmptyActionLabel" OnAction="ResetFilters" Class="mt-3" />
+                <KtEmptyState Framed="false" Icon="@AppIcons.Info" Title="@EmptyTitle" Description="@EmptyDescription" ActionLabel="@EmptyActionLabel" OnAction="ResetFilters" />
             }
             else
             {
-                <div class="mt-3 flex flex-col">
+                <div class="flex flex-col">
                     @foreach (var row in Rows)
                     {
-                        <div @key="row.Index" class="kt-event-row group relative flex cursor-pointer items-center gap-3 overflow-hidden px-3 py-2.5 pl-4" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
-                            <div class="kt-event-bar group-hover:opacity-100"></div>
-                            <text class="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">@row.Index</text>
-                            <div class="flex w-[86px] shrink-0 flex-col">
-                                <text class="font-mono text-[13px] font-medium leading-tight tabular-nums text-foreground">@Fmt.EventTime(row.Item.LocalTime)</text>
-                                <text class="text-[11px] leading-tight text-muted">@Fmt.EventDate(row.Item.LocalTime)</text>
+                        <div @key="row.Index" class="kt-event-row" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
+                            <div class="kt-event-bar"></div>
+                            <text class="w-10 shrink-0 text-right kt-text-muted">@row.Index</text>
+                            <div class="flex w-[88px] shrink-0 flex-col">
+                                <text class="kt-text-strong">@Fmt.EventTime(row.Item.LocalTime)</text>
+                                <text class="kt-text-muted">@Fmt.EventDate(row.Item.LocalTime)</text>
                             </div>
-                            <div class="kt-tile flex size-8 shrink-0 items-center justify-center" title="@KindLabel(row.Item)">
-                                <Icon Document="@KindIcon(row.Item)" Size="14px" />
+                            <div class="kt-tile shrink-0" title="@KindLabel(row.Item)">
+                                <Icon Document="@KindIcon(row.Item)" Size="16px" />
                             </div>
-                            <text class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground" title="@row.Item.Title">@row.Item.Title</text>
-                            <text class="w-[168px] shrink-0 truncate text-right text-xs text-muted">@row.Item.Detail</text>
-                            <div class="inline-flex w-[58px] shrink-0 items-center justify-center gap-1 rounded-[3px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-accent-strong opacity-0 transition-opacity group-hover:opacity-100">
-                                <Icon Document="@AppIcons.Target" Size="11px" />
+                            <text class="min-w-0 flex-1 truncate kt-text-strong" title="@row.Item.Title">@row.Item.Title</text>
+                            <text class="w-[168px] shrink-0 truncate text-right kt-text-muted">@row.Item.Detail</text>
+                            <div class="kt-event-locate">
+                                <Icon Document="@AppIcons.Target" Size="16px" />
                                 <text>定位</text>
                             </div>
                         </div>
                     }
                 </div>
-                <div class="mt-3 border-t border-border-subtle pt-3">
-                    <text class="text-xs text-muted">@FootText()</text>
+                <div class="kt-event-foot">
+                    <text class="kt-text-muted">@FootText()</text>
                 </div>
-                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <text class="text-xs tabular-nums text-muted">@PageInfoText()</text>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <text class="kt-text-muted">@PageInfoText()</text>
                     <div class="flex items-center gap-2">
                         @if (AnchorTime is not null)
                         {
-                            <Button Variant="@ButtonVariant.Ghost" Size="@ControlSize.Small" OnClick="@(_ => ClearAnchor())">
-                                <Icon Document="@AppIcons.Refresh" Size="12px" />
+                            <div class="kt-btn kt-btn-ghost kt-btn-sm" role="button" tabindex="0" @onclick="ClearAnchor">
+                                <Icon Document="@AppIcons.Refresh" Size="16px" />
                                 <text>回到最新</text>
-                            </Button>
+                            </div>
                         }
-                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(CurrentPage.PageIndex <= 0)" OnClick="@(_ => GoToPage(-1))">
-                            <Icon Document="@AppIcons.ChevronLeft" Size="14px" />
+                        <div class="@PrevClass()" role="button" tabindex="0" @onclick="() => GoToPage(-1)">
+                            <Icon Document="@AppIcons.ChevronLeft" Size="16px" />
                             <text>上一页</text>
-                        </Button>
-                        <text class="px-1 text-[13px] font-medium tabular-nums text-secondary">@PageNumText()</text>
-                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(CurrentPage.PageIndex >= CurrentPage.PageCount - 1)" OnClick="@(_ => GoToPage(1))">
+                        </div>
+                        <text class="px-1 kt-text-strong">@PageNumText()</text>
+                        <div class="@NextClass()" role="button" tabindex="0" @onclick="() => GoToPage(1)">
                             <text>下一页</text>
-                            <Icon Document="@AppIcons.ChevronRight" Size="14px" />
-                        </Button>
+                            <Icon Document="@AppIcons.ChevronRight" Size="16px" />
+                        </div>
                     </div>
                 </div>
             }
-        </CardContent>
-    </Card>
+        </div>
+    </div>
 }

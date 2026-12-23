@@ -1,10 +1,11 @@
 using System;
 using AwAUI.UI;
+using KeyTrace.Native;
 using KeyTrace.Views;
 
 namespace KeyTrace.Preview;
 
-/// <summary>托盘菜单的无头预览：在模拟桌面壁纸与任务栏上叠放与真实窗口同尺寸的自绘菜单。</summary>
+/// <summary>托盘菜单的无头预览：在像素风桌面与任务栏上叠放与真实窗口同尺寸的自绘菜单。</summary>
 internal sealed class TrayPreviewView : Component
 {
     public bool Opaque { get; set; }
@@ -17,51 +18,79 @@ internal sealed class TrayPreviewView : Component
         Div desktop = new()
         {
             Class = "kt-shell",
-            Style = "position: relative; width: 100vw; height: 100vh; overflow: hidden; background-image: linear-gradient(160deg, #23262b 0%, #1b1d21 45%, #141518 100%);",
+            Style = "position: relative; width: 100vw; height: 100vh; overflow: hidden; background-color: #245055; background-image: none;",
         };
 
-        // 模拟桌面上的一个窗口轮廓，让弹窗投影有参照
+        desktop.Children.Add(Band(0, 160, "#1a1a2e"));
+        desktop.Children.Add(Band(400, 56, "#3d8078"));
+        desktop.Children.Add(Band(456, 9999, "#3a3a55"));
+
+        desktop.Children.Add(Block(64, 40, 96, 16, "#3a3a55"));
+        desktop.Children.Add(Block(84, 24, 56, 16, "#3a3a55"));
+        desktop.Children.Add(Block(372, 72, 120, 16, "#3a3a55"));
+        desktop.Children.Add(Block(396, 56, 72, 16, "#3a3a55"));
+
+        // 模拟桌面上的一个像素风窗口，让弹窗硬投影有参照
         Div ghost = new()
         {
-            Style = "position: absolute; left: 44px; top: 48px; width: 300px; height: 210px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10);",
+            Style = "position: absolute; left: 48px; top: 48px; width: 304px; height: 216px; background-color: #1a1a2e; border: 2px solid #3a3a55; box-shadow: 4px 4px 0 0 #0a0a16;",
         };
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 14px; width: 90px; height: 10px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.20);" });
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 38px; width: 180px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.12);" });
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 56px; width: 140px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.09);" });
+        Div ghostBar = new()
+        {
+            Style = "height: 24px; display: flex; align-items: center; gap: 4px; padding: 0 8px; background-color: #101020; border-bottom: 2px solid #3a3a55;",
+        };
+        ghostBar.Children.Add(new Div { Style = "width: 8px; height: 8px; background-color: #e86a5a;" });
+        ghostBar.Children.Add(new Div { Style = "width: 8px; height: 8px; background-color: #f2c14e;" });
+        ghostBar.Children.Add(new Div { Style = "width: 8px; height: 8px; background-color: #6fb7a5;" });
+        ghostBar.Children.Add(new Div { Style = "margin-left: 8px; width: 80px; height: 8px; background-color: #3a3a55;" });
+        ghost.Children.Add(ghostBar);
+        ghost.Children.Add(Block(16, 44, 116, 12, "#3a3a55"));
+        ghost.Children.Add(Block(16, 68, 200, 8, "#24243d"));
+        ghost.Children.Add(Block(16, 84, 160, 8, "#24243d"));
+        ghost.Children.Add(Block(16, 112, 88, 56, "#24243d"));
+        ghost.Children.Add(Block(112, 112, 88, 56, "#24243d"));
+        ghost.Children.Add(Block(208, 112, 80, 56, "#24243d"));
         desktop.Children.Add(ghost);
 
         string popupStyle = Opaque
-            ? $"position: absolute; right: 10px; bottom: 56px; width: {windowWidth}px; height: {windowHeight}px; border-radius: 4px; overflow: hidden;"
-            : $"position: absolute; right: 10px; bottom: 56px; width: {windowWidth}px; height: {windowHeight}px;";
+            ? $"position: absolute; right: 16px; bottom: 64px; width: {windowWidth}px; height: {windowHeight}px; overflow: hidden;"
+            : $"position: absolute; right: 16px; bottom: 64px; width: {windowWidth}px; height: {windowHeight}px;";
         Div popup = new() { Style = popupStyle };
         popup.Children.Add(new TrayMenuView { Transparent = !Opaque });
         desktop.Children.Add(popup);
 
         Div taskbar = new()
         {
-            Style = "position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px; background-color: rgba(16, 17, 19, 0.92); border-top: 1px solid rgba(255, 255, 255, 0.06);",
+            Style = "position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px; background-color: #101020; border-top: 2px solid #3a3a55;",
         };
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.18);" });
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.18);" });
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18);" });
+        Div traySlot = new()
+        {
+            Style = "width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: #e8e2d0;",
+            Children = { new Icon(AppIcons.LogoMark) { Size = "16px" } },
+        };
+        taskbar.Children.Add(traySlot);
+        taskbar.Children.Add(Block(0, 0, 8, 8, "#6fb7a5"));
+        taskbar.Children.Add(Block(0, 0, 8, 8, "#f2c14e"));
+        taskbar.Children.Add(Block(0, 0, 8, 8, "#e86a5a"));
+        taskbar.Children.Add(new Text { Style = "margin-left: 8px; font-size: 12px; color: #f4f1e8;", Children = { "21:36" } });
         Div active = new()
         {
-            Style = "position: relative; width: 34px; height: 34px; margin-left: 6px; border-radius: 8px; background-color: #0562ef; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);",
+            Style = "width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background-color: #f4f1e8; border: 2px solid #0a0a16; box-shadow: inset 0 0 0 2px #e86a5a; color: #1a1a2e;",
+            Children = { new Icon(AppIcons.LogoMark) { Size = "16px" } },
         };
-        Div glyphRowA = new() { Style = "position: absolute; left: 8px; top: 10px; display: flex; gap: 2px;" };
-        Div glyphRowB = new() { Style = "position: absolute; left: 8px; top: 16px; display: flex; gap: 2px;" };
-        for (int i = 0; i < 4; i++)
-        {
-            glyphRowA.Children.Add(new Div { Style = "width: 3px; height: 3px; border-radius: 1px; background-color: #ffffff;" });
-            glyphRowB.Children.Add(new Div { Style = "width: 3px; height: 3px; border-radius: 1px; background-color: #ffffff;" });
-        }
-        active.Children.Add(glyphRowA);
-        active.Children.Add(glyphRowB);
-        active.Children.Add(new Div { Style = "position: absolute; left: 11px; top: 22px; width: 12px; height: 3px; border-radius: 1.5px; background-color: #ffffff;" });
         taskbar.Children.Add(active);
-        taskbar.Children.Add(new Text { Style = "margin-left: 8px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.86);", Children = { "21:36" } });
         desktop.Children.Add(taskbar);
 
         return desktop;
     }
+
+    static Div Band(int top, int height, string color) => new()
+    {
+        Style = $"position: absolute; left: 0; right: 0; top: {top}px; height: {height}px; background-color: {color};",
+    };
+
+    static Div Block(int left, int top, int width, int height, string color) => new()
+    {
+        Style = $"position: absolute; left: {left}px; top: {top}px; width: {width}px; height: {height}px; background-color: {color};",
+    };
 }

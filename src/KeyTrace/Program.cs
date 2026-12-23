@@ -1,4 +1,3 @@
-using AwA.Arc.Fonts;
 using AwAUI;
 using AwAUI.Desktop;
 #if DEBUG
@@ -34,7 +33,7 @@ public static class Program
                 .UseShutdownMode(ShutdownMode.OnExplicitShutdown)
                 .ConfigureHost((host, ctx) =>
                 {
-                    ctx.TextEngine.UseArcFonts();
+                    AppFonts.Register(ctx.TextEngine.Fonts);
 #if DEBUG
                     DevToolsPanel panel = DevToolsPanel.Attach(host, ctx.Platform, ctx.Renderer, ctx.TextEngine);
                     if (openDevTools) panel.Open();

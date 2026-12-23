@@ -1,5 +1,4 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.Platform;
 using AwAUI.UI;
 using KeyTrace.Services;

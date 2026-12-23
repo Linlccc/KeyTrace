@@ -1,4 +1,3 @@
-using AwA.Arc;
 using AwAUI.UI;
 using KeyTrace.Services;
 
@@ -49,6 +48,14 @@ public partial class LiveStrip
     double WheelValue => _counters.Value.WheelSteps;
 
     double MoveMetersValue => _counters.Value.DistancePx / Fmt.PixelsPerMeter;
+
+    string KeysText => Fmt.Num((long)Math.Round(KeysValue));
+
+    string ClicksText => Fmt.Num((long)Math.Round(ClicksValue));
+
+    string WheelText => Fmt.Num((long)Math.Round(WheelValue));
+
+    string MoveText => FormatMeters(MoveMetersValue);
 
     static string FormatMeters(double meters) => Fmt.DistanceText(meters * Fmt.PixelsPerMeter);
 

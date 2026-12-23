@@ -1,13 +1,11 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
-
-public sealed record EventFilter(string Id, string Label, long Count);
 
 public sealed record EventRow(int Index, InputEventItem Item);
 
@@ -317,37 +315,26 @@ public partial class HistoryPage
 
     bool SearchIgnoredForMouse => _search.Value.Trim().Length > 0 && (_filter.Value == "mouse" || _filter.Value == "wheel");
 
-    IReadOnlyList<EventFilter> Filters
-    {
-        get
-        {
-            EventPage page = CurrentPage;
-            return
-            [
-                new("all", "全部", page.KeyTotal + page.MouseTotal + page.WheelTotal),
-                new("key", "键盘", page.KeyTotal),
-                new("mouse", "鼠标", page.MouseTotal),
-                new("wheel", "滚轮", page.WheelTotal),
-            ];
-        }
-    }
-
     string FilterValue => _filter.Value;
 
-    IReadOnlyList<ChipOption> FilterOptions
+    IReadOnlyList<KtChipOption> FilterOptions
     {
         get
         {
             EventPage page = CurrentPage;
             return
             [
-                new ChipOption("all", $"全部 {Fmt.Compact(page.KeyTotal + page.MouseTotal + page.WheelTotal)}"),
-                new ChipOption("key", $"键盘 {Fmt.Compact(page.KeyTotal)}"),
-                new ChipOption("mouse", $"鼠标 {Fmt.Compact(page.MouseTotal)}"),
-                new ChipOption("wheel", $"滚轮 {Fmt.Compact(page.WheelTotal)}"),
+                new KtChipOption("all", $"全部 {Fmt.Compact(page.KeyTotal + page.MouseTotal + page.WheelTotal)}"),
+                new KtChipOption("key", $"键盘 {Fmt.Compact(page.KeyTotal)}"),
+                new KtChipOption("mouse", $"鼠标 {Fmt.Compact(page.MouseTotal)}"),
+                new KtChipOption("wheel", $"滚轮 {Fmt.Compact(page.WheelTotal)}"),
             ];
         }
     }
+
+    string PrevClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (CurrentPage.PageIndex <= 0 ? " is-disabled" : "");
+
+    string NextClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (CurrentPage.PageIndex >= CurrentPage.PageCount - 1 ? " is-disabled" : "");
 
     IReadOnlyList<EventRow> Rows
     {

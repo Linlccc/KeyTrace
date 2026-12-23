@@ -1,9 +1,9 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
 
@@ -262,13 +262,13 @@ public partial class KeyboardPage
         return rank == 1 ? "最常用按键" : rank is >= 2 and <= 3 ? $"高频 Top {rank}" : "已使用";
     }
 
-    BadgeVariant ActiveBadgeVariant
+    KtTone ActiveBadgeTone
     {
         get
         {
-            if (ActiveCount <= 0) return BadgeVariant.Default;
+            if (ActiveCount <= 0) return KtTone.Neutral;
             int rank = KeyRankOf(ActiveKey);
-            return rank == 1 ? BadgeVariant.Accent : rank <= 3 ? BadgeVariant.Success : BadgeVariant.Secondary;
+            return rank == 1 ? KtTone.Accent : rank <= 3 ? KtTone.Success : KtTone.Neutral;
         }
     }
 

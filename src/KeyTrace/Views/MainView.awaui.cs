@@ -1,4 +1,3 @@
-using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -175,23 +174,10 @@ public partial class MainView
         RecordingStatus status = AppServices.Live.Status;
         return status switch
         {
-            RecordingStatus.Running => "relative size-2.5 shrink-0 rounded-full bg-success",
-            RecordingStatus.Paused => "relative size-2.5 shrink-0 rounded-full bg-warning",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "relative size-2.5 shrink-0 rounded-full bg-danger",
-            _ => "relative size-2.5 shrink-0 rounded-full bg-border-strong",
-        };
-    }
-
-    string StatusPingClass()
-    {
-        _ = _liveRev.Value;
-        RecordingStatus status = AppServices.Live.Status;
-        return status switch
-        {
-            RecordingStatus.Running => "kt-ping kt-ping-ok",
-            RecordingStatus.Paused => "kt-ping kt-ping-warn",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "kt-ping kt-ping-danger",
-            _ => "kt-ping kt-ping-idle",
+            RecordingStatus.Running => "kt-status-dot kt-dot-ok",
+            RecordingStatus.Paused => "kt-status-dot kt-dot-warn",
+            RecordingStatus.Error or RecordingStatus.NoPermission => "kt-status-dot kt-dot-danger",
+            _ => "kt-status-dot kt-dot-idle",
         };
     }
 

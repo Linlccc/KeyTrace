@@ -1,14 +1,14 @@
 @if (Loading && Snapshot is null)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
-        <text class="text-sm text-secondary">正在加载统计数据…</text>
-    </Card>
+    <div class="kt-panel items-center justify-center py-16">
+        <text class="kt-text-muted">正在加载统计数据…</text>
+    </div>
 }
 else if (Snapshot is not { } snap)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
-        <text class="text-sm text-secondary">暂无统计数据</text>
-    </Card>
+    <div class="kt-panel items-center justify-center py-16">
+        <text class="kt-text-muted">暂无统计数据</text>
+    </div>
 }
 else
 {
@@ -24,151 +24,141 @@ else
 
         @if (!HasAnyData(snap))
         {
-            <EmptyState Icon="@AppIcons.Info" Title="该时间范围内还没有记录" Description="切换时间范围，或保持应用在后台运行以开始收集键鼠活动。" />
+            <KtEmptyState Icon="@AppIcons.Info" Title="该时间范围内还没有记录" Description="切换时间范围，或保持应用在后台运行以开始收集键鼠活动。" />
         }
         else
         {
             <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-stretch gap-4">
-                <Card>
-                    <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+                <div class="kt-panel">
+                    <div class="kt-panel-head">
+                        <div class="flex items-center gap-2">
+                            <div class="kt-tile">
                                 <Icon Document="@AppIcons.Activity" Size="16px" />
                             </div>
-                            <div class="flex flex-col gap-0.5">
-                                <CardTitle Class="text-base">分时活跃</CardTitle>
-                                <CardDescription>按小时汇总的按键与点击</CardDescription>
+                            <div class="flex flex-col gap-1">
+                                <text class="kt-panel-title">分时活跃</text>
+                                <text class="kt-panel-desc">按小时汇总的按键与点击</text>
                             </div>
                         </div>
-                    </CardHeader>
-                    <CardContent Class="pb-2 pt-1">
-                        <BarChart ShowFrame="false" Mode="@BarChartMode.Stacked" ShowLegend="true" Height="210" CategoryLabel="小时" Unit="次" Labels="@HourLabels" Series="@HourSeries(snap)" FormatValue="@FormatCompact" />
-                    </CardContent>
-                    <CardFooter Class="justify-between text-xs text-muted">
+                    </div>
+                    <KtBarChart ShowLegend="true" Height="192" Labels="@HourLabels" Series="@HourSeries(snap)" FormatValue="@FormatCompact" />
+                    <div class="kt-panel-foot">
                         <text>@HourFoot(snap)</text>
                         <text>峰值 @PeakHourText(snap)</text>
-                    </CardFooter>
-                </Card>
+                    </div>
+                </div>
 
-                <Card>
-                    <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+                <div class="kt-panel">
+                    <div class="kt-panel-head">
+                        <div class="flex items-center gap-2">
+                            <div class="kt-tile">
                                 <Icon Document="@AppIcons.Sparkles" Size="16px" />
                             </div>
-                            <div class="flex flex-col gap-0.5">
-                                <CardTitle Class="text-base">数据洞察</CardTitle>
-                                <CardDescription>环比基于紧邻的等长周期</CardDescription>
+                            <div class="flex flex-col gap-1">
+                                <text class="kt-panel-title">数据洞察</text>
+                                <text class="kt-panel-desc">环比基于紧邻的等长周期</text>
                             </div>
                         </div>
-                    </CardHeader>
-                    <CardContent Class="pb-5 pt-1">
-                        <div class="flex flex-col">
-                            @foreach (var item in Insights(snap))
-                            {
-                                <div @key="item.Label" class="flex items-center gap-3 border-b border-border-subtle py-2.5 last:border-b-0">
-                                    <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
-                                        <Icon Document="@item.Icon" Size="15px" />
-                                    </div>
-                                    <div class="flex min-w-0 flex-col">
-                                        <text class="text-xs text-muted">@item.Label</text>
-                                        <text class="truncate text-[13px] font-medium text-foreground">@item.Value</text>
-                                    </div>
+                    </div>
+                    <div class="flex flex-col">
+                        @foreach (var item in Insights(snap))
+                        {
+                            <div @key="item.Label" class="kt-insight-row">
+                                <div class="kt-tile shrink-0">
+                                    <Icon Document="@item.Icon" Size="16px" />
                                 </div>
-                            }
-                        </div>
-                    </CardContent>
-                </Card>
+                                <div class="flex min-w-0 flex-col gap-1">
+                                    <text class="kt-text-muted">@item.Label</text>
+                                    <text class="truncate kt-text-strong">@item.Value</text>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-2 items-stretch gap-4">
-                <Card>
-                    <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+                <div class="kt-panel">
+                    <div class="kt-panel-head">
+                        <div class="flex items-center gap-2">
+                            <div class="kt-tile">
                                 <Icon Document="@AppIcons.Trophy" Size="16px" />
                             </div>
-                            <div class="flex flex-col gap-0.5">
-                                <CardTitle Class="text-base">常用按键 Top @TopKeys.Count</CardTitle>
-                                <CardDescription>按下次数排名</CardDescription>
+                            <div class="flex flex-col gap-1">
+                                <text class="kt-panel-title">常用按键 Top @TopKeys.Count</text>
+                                <text class="kt-panel-desc">按下次数排名</text>
                             </div>
                         </div>
-                        <text class="shrink-0 pt-1 text-xs text-muted">共使用 @snap.UsedKeyCount 个按键</text>
-                    </CardHeader>
-                    <CardContent Class="pb-5 pt-1">
-                        @if (TopKeys.Count == 0)
-                        {
-                            <text class="text-sm text-muted">暂无按键记录</text>
-                        }
-                        else
-                        {
-                            <div class="flex flex-col gap-2">
-                                @foreach (var rank in TopKeys)
-                                {
-                                    <div @key="rank.Item.Key" class="flex items-center gap-2.5">
-                                        <div class="@RankBadgeClass(rank.Rank)"><text>@rank.Rank</text></div>
-                                        <text class="w-[96px] shrink-0 truncate text-[13px] font-medium text-foreground">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
-                                        <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                                            <div class="kt-bar-fill h-full rounded-full" style="@WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
-                                        </div>
-                                        <text class="w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Compact(rank.Item.Count)</text>
-                                        <text class="w-11 shrink-0 text-right text-xs tabular-nums text-muted">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
+                        <text class="shrink-0 kt-text-muted">共使用 @snap.UsedKeyCount 个按键</text>
+                    </div>
+                    @if (TopKeys.Count == 0)
+                    {
+                        <text class="kt-text-muted">暂无按键记录</text>
+                    }
+                    else
+                    {
+                        <div class="flex flex-col gap-2">
+                            @foreach (var rank in TopKeys)
+                            {
+                                <div @key="rank.Item.Key" class="flex items-center gap-2">
+                                    <div class="@RankBadgeClass(rank.Rank)"><text>@rank.Rank</text></div>
+                                    <text class="w-[104px] shrink-0 truncate kt-text-strong">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
+                                    <div class="kt-bar-track min-w-0 flex-1">
+                                        <div class="kt-bar-fill" style="@WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
                                     </div>
-                                }
-                            </div>
-                        }
-                    </CardContent>
-                </Card>
+                                    <text class="w-14 shrink-0 text-right kt-text-strong">@Fmt.Compact(rank.Item.Count)</text>
+                                    <text class="w-10 shrink-0 text-right kt-text-muted">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
 
                 @if (snap.SpanDays > 1)
                 {
-                    <Card>
-                        <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+                    <div class="kt-panel">
+                        <div class="kt-panel-head">
+                            <div class="flex items-center gap-2">
+                                <div class="kt-tile">
                                     <Icon Document="@AppIcons.TrendingUp" Size="16px" />
                                 </div>
-                                <div class="flex flex-col gap-0.5">
-                                    <CardTitle Class="text-base">每日趋势</CardTitle>
-                                    <CardDescription>按键与点击的逐日变化</CardDescription>
+                                <div class="flex flex-col gap-1">
+                                    <text class="kt-panel-title">每日趋势</text>
+                                    <text class="kt-panel-desc">按键与点击的逐日变化</text>
                                 </div>
                             </div>
-                        </CardHeader>
-                        <CardContent Class="pb-2 pt-1">
-                            <BarChart ShowFrame="false" Mode="@BarChartMode.Stacked" ShowLegend="true" Height="190" CategoryLabel="天" Unit="次" Labels="@DayLabels(snap)" Series="@DaySeries(snap)" FormatValue="@FormatCompact" />
-                        </CardContent>
-                        <CardFooter Class="justify-between text-xs text-muted">
+                        </div>
+                        <KtBarChart ShowLegend="true" Height="190" Labels="@DayLabels(snap)" Series="@DaySeries(snap)" FormatValue="@FormatCompact" />
+                        <div class="kt-panel-foot">
                             <text>@PeakDayText(snap)</text>
                             <text>@AvgPerDayText(snap)</text>
-                        </CardFooter>
-                    </Card>
+                        </div>
+                    </div>
                 }
                 else
                 {
-                    <Card>
-                        <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
+                    <div class="kt-panel">
+                        <div class="kt-panel-head">
+                            <div class="flex items-center gap-2">
+                                <div class="kt-tile">
                                     <Icon Document="@AppIcons.Mouse" Size="16px" />
                                 </div>
-                                <div class="flex flex-col gap-0.5">
-                                    <CardTitle Class="text-base">鼠标点击构成</CardTitle>
-                                    <CardDescription>各按键的点击占比</CardDescription>
+                                <div class="flex flex-col gap-1">
+                                    <text class="kt-panel-title">鼠标点击构成</text>
+                                    <text class="kt-panel-desc">各按键的点击占比</text>
                                 </div>
                             </div>
-                            <text class="shrink-0 pt-1 text-xs text-muted">@ClicksHintText(snap)</text>
-                        </CardHeader>
-                        <CardContent Class="pb-5 pt-1">
-                            @if (snap.MouseClicks == 0)
-                            {
-                                <text class="text-sm text-muted">暂无鼠标点击记录</text>
-                            }
-                            else
-                            {
-                                <DonutChart Frameless="true" Data="@MouseDonut(snap)" Size="164" Thickness="22" CenterLabel="点击" Unit="次" TotalLabel="点击" ValueFormatter="@FormatCompact" />
-                            }
-                        </CardContent>
-                    </Card>
+                            <text class="shrink-0 kt-text-muted">@ClicksHintText(snap)</text>
+                        </div>
+                        @if (snap.MouseClicks == 0)
+                        {
+                            <text class="kt-text-muted">暂无鼠标点击记录</text>
+                        }
+                        else
+                        {
+                            <KtDonutChart Data="@MouseDonut(snap)" Size="160" Thickness="24" CenterLabel="点击" Unit="次" TotalLabel="点击" ValueFormatter="@FormatCompact" />
+                        }
+                    </div>
                 }
             </div>
         }

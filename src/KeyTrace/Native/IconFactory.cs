@@ -10,9 +10,11 @@ public enum AppIconState
     Warning,
 }
 
-/// <summary>品牌应用 / 托盘图标：扁平按键帽底板 + K 形轨迹徽标 + 状态角标，用解析式 SDF 直接光栅化（不依赖任何图片资源）。</summary>
+/// <summary>品牌应用 / 托盘图标：16×16 像素键帽 + K 形轨迹 + 状态角标，按整数倍最近邻放大（不依赖任何图片资源）。</summary>
 public static class AppIconFactory
 {
+    const int Grid = 16;
+
     public static Bitmap CreateAppIcon() => RenderBitmap(64, AppIconState.Active, withBadge: false);
 
     public static Bitmap CreateTrayIcon(AppIconState state) => RenderBitmap(64, state, withBadge: true);
@@ -34,139 +36,74 @@ public static class AppIconFactory
 
     static byte[] Render(int size, AppIconState state, bool withBadge)
     {
-        float scale = size / 64f;
+        (uint tile, uint hi, uint lo, uint badge) = Palette(state);
+        uint ink = 0x1a1a2e, paper = 0xf4f1e8;
+
         byte[] rgba = new byte[size * size * 4];
         for (int y = 0; y < size; y++)
         {
+            int gy = Math.Min(Grid - 1, y * Grid / size);
             for (int x = 0; x < size; x++)
             {
-                float px = (x + 0.5f) / scale;
-                float py = (y + 0.5f) / scale;
-                float r = 0, g = 0, b = 0, a = 0;
-                Shade(state, px, py, scale, withBadge, ref r, ref g, ref b, ref a);
+                int gx = Math.Min(Grid - 1, x * Grid / size);
+                uint rgb = Sample(gx, gy, withBadge, tile, hi, lo, badge, ink, paper);
                 int i = (y * size + x) * 4;
-                rgba[i] = ToByte(r);
-                rgba[i + 1] = ToByte(g);
-                rgba[i + 2] = ToByte(b);
-                rgba[i + 3] = ToByte(a);
+                rgba[i] = (byte)(rgb >> 16);
+                rgba[i + 1] = (byte)(rgb >> 8);
+                rgba[i + 2] = (byte)rgb;
+                rgba[i + 3] = 255;
             }
         }
         return rgba;
     }
 
-    static void Shade(AppIconState state, float px, float py, float scale, bool badge, ref float r, ref float g, ref float b, ref float a)
+    static uint Sample(int x, int y, bool badge, uint tile, uint hi, uint lo, uint badgeColor, uint ink, uint paper)
     {
-        float tileCov = Cov(SdRoundBox(px, py, 32f, 32f, 29.5f, 29.5f, 15f), scale);
-        if (tileCov > 0f)
+        // 外框与键帽内沿：1px 墨线 + 左上亮边 / 右下暗边
+        if (x == 0 || y == 0 || x == Grid - 1 || y == Grid - 1) return ink;
+        if (x == 1 || y == 1) return hi;
+        if (x == Grid - 2 || y == Grid - 2) return lo;
+
+        // K 形轨迹（2px 竖干 + 折线右臂）；带角标时整体左上让位
+        int ox = badge ? 2 : 4;
+        int oy = badge ? 2 : 3;
+        int lx = x - ox;
+        int ly = y - oy;
+        if (lx >= 0 && lx <= 7 && ly >= 0 && ly <= 8)
         {
-            Palette pal = Palette.For(state);
-
-            // 纯色键帽底板
-            float tr = pal.Tile.R, tg = pal.Tile.G, tb = pal.Tile.B, ta = 1f;
-
-            // 键帽底沿暗部
-            float lip = Smooth(52.4f, 53.0f, py);
-            Over(ref tr, ref tg, ref tb, ref ta, pal.Edge.R, pal.Edge.G, pal.Edge.B, lip);
-
-            // 带状态角标时徽标整体缩小并向左上让位，避免与角标重叠
-            float dx = badge ? -4.2f : 0f;
-            float dy = badge ? -3.2f : 0f;
-            float gs = badge ? 0.84f : 1f;
-            float GX(float x) => 32f + (x - 32f) * gs + dx;
-            float GY(float y) => 32f + (y - 32f) * gs + dy;
-            float R = 3.8f * gs;
-
-            // K 形轨迹徽标：竖干 + 折线右臂
-            float stemD = SdSegment(px, py, GX(21.2f), GY(15.8f), GX(21.2f), GY(48.2f), R);
-            float armAD = SdSegment(px, py, GX(42.8f), GY(15.6f), GX(26.8f), GY(32.0f), R);
-            float armBD = SdSegment(px, py, GX(26.8f), GY(32.0f), GX(43.0f), GY(48.4f), R);
-            float glyphCov = Cov(MathF.Min(stemD, MathF.Min(armAD, armBD)), scale);
-            if (glyphCov > 0f) Over(ref tr, ref tg, ref tb, ref ta, 1f, 1f, 1f, 0.985f * glyphCov);
-
-            // 轨迹节点：白环 + 芯色
-            float ex = GX(43.0f), ey = GY(48.4f);
-            float nodeCov = Cov(SdCircle(px, py, ex, ey, 4.55f * gs), scale);
-            if (nodeCov > 0f) Over(ref tr, ref tg, ref tb, ref ta, 1f, 1f, 1f, 0.985f * nodeCov);
-            float coreCov = Cov(SdCircle(px, py, ex, ey, 2.45f * gs), scale);
-            if (coreCov > 0f) Over(ref tr, ref tg, ref tb, ref ta, pal.Core.R, pal.Core.G, pal.Core.B, 0.985f * coreCov);
-
-            r = tr; g = tg; b = tb; a = ta * tileCov;
-        }
-
-        if (badge)
-        {
-            float bx = px - 50.5f, by = py - 50.5f;
-            float d = MathF.Sqrt(bx * bx + by * by);
-            float ring = Cov(d - 10.8f, scale);
-            if (ring > 0f) Over(ref r, ref g, ref b, ref a, 1f, 1f, 1f, ring);
-            float dot = Cov(d - 7.4f, scale);
-            if (dot > 0f)
+            bool stem = lx <= 1;
+            if (ly <= 4)
             {
-                (float R, float G, float B) bc = Palette.For(state).Badge;
-                Over(ref r, ref g, ref b, ref a, bc.R, bc.G, bc.B, dot);
+                int upperStart = 2 + (4 - ly);
+                if (lx >= upperStart && lx <= upperStart + 1) return ink;
             }
+            else
+            {
+                int lowerStart = 2 + (ly - 4);
+                if (lx >= lowerStart && lx <= lowerStart + 1) return ink;
+            }
+            if (stem) return ink;
         }
-    }
 
-    readonly record struct Palette(
-        (float R, float G, float B) Tile, (float R, float G, float B) Edge,
-        (float R, float G, float B) Core, (float R, float G, float B) Badge)
-    {
-        public static Palette For(AppIconState state) => state switch
+        // 轨迹节点：右下角 2×2 纸色方块
+        int nx = badge ? 8 : 11;
+        int ny = badge ? 8 : 10;
+        if (x >= nx && x <= nx + 1 && y >= ny && y <= ny + 1) return paper;
+
+        // 状态角标：右下 6×6 方块（1px 墨框 + 4×4 状态色）
+        if (badge && x >= 10 && y >= 10)
         {
-            AppIconState.Paused => new Palette(
-                (0x64 / 255f, 0x74 / 255f, 0x8B / 255f), (0x4E / 255f, 0x5A / 255f, 0x6E / 255f),
-                (0xFB / 255f, 0xBF / 255f, 0x24 / 255f), (0xF5 / 255f, 0x9E / 255f, 0x0B / 255f)),
-            AppIconState.Warning => new Palette(
-                (0xD9 / 255f, 0x77 / 255f, 0x06 / 255f), (0xB4 / 255f, 0x53 / 255f, 0x09 / 255f),
-                (0xEF / 255f, 0x44 / 255f, 0x44 / 255f), (0xEF / 255f, 0x44 / 255f, 0x44 / 255f)),
-            _ => new Palette(
-                (0x05 / 255f, 0x62 / 255f, 0xEF / 255f), (0x04 / 255f, 0x52 / 255f, 0xCC / 255f),
-                (0x04 / 255f, 0x52 / 255f, 0xCC / 255f), (0x22 / 255f, 0xC5 / 255f, 0x5E / 255f)),
-        };
+            bool border = x == 10 || y == 10 || x == 15 || y == 15;
+            return border ? ink : badgeColor;
+        }
+
+        return tile;
     }
 
-    static byte ToByte(float v) => (byte)MathF.Round(Math.Clamp(v, 0f, 1f) * 255f);
-
-    static float Smooth(float e0, float e1, float x)
+    static (uint Tile, uint Hi, uint Lo, uint Badge) Palette(AppIconState state) => state switch
     {
-        float t = Math.Clamp((x - e0) / (e1 - e0), 0f, 1f);
-        return t * t * (3f - 2f * t);
-    }
-
-    static float Cov(float d, float scale) => Math.Clamp(0.5f - d * scale, 0f, 1f);
-
-    static float SdRoundBox(float px, float py, float cx, float cy, float halfW, float halfH, float radius)
-    {
-        float qx = MathF.Abs(px - cx) - (halfW - radius);
-        float qy = MathF.Abs(py - cy) - (halfH - radius);
-        float ax = MathF.Max(qx, 0f);
-        float ay = MathF.Max(qy, 0f);
-        return MathF.Sqrt(ax * ax + ay * ay) + MathF.Min(MathF.Max(qx, qy), 0f) - radius;
-    }
-
-    static float SdSegment(float px, float py, float ax, float ay, float bx, float by, float r)
-    {
-        float pax = px - ax, pay = py - ay, bax = bx - ax, bay = by - ay;
-        float h = Math.Clamp((pax * bax + pay * bay) / MathF.Max(bax * bax + bay * bay, 1e-6f), 0f, 1f);
-        float dx = pax - bax * h, dy = pay - bay * h;
-        return MathF.Sqrt(dx * dx + dy * dy) - r;
-    }
-
-    static float SdCircle(float px, float py, float cx, float cy, float r)
-    {
-        float dx = px - cx, dy = py - cy;
-        return MathF.Sqrt(dx * dx + dy * dy) - r;
-    }
-
-    static void Over(ref float r, ref float g, ref float b, ref float a, float cr, float cg, float cb, float ca)
-    {
-        if (ca <= 0f) return;
-        float outA = ca + a * (1f - ca);
-        if (outA <= 1e-6f) return;
-        r = (cr * ca + r * a * (1f - ca)) / outA;
-        g = (cg * ca + g * a * (1f - ca)) / outA;
-        b = (cb * ca + b * a * (1f - ca)) / outA;
-        a = outA;
-    }
+        AppIconState.Paused => (0x6fb7a5, 0xbfe3d0, 0x3d8078, 0xf2c14e),
+        AppIconState.Warning => (0xf2c14e, 0xffe6a3, 0xc98a3a, 0xe86a5a),
+        _ => (0xe86a5a, 0xffb08a, 0xb23a48, 0x94b86a),
+    };
 }

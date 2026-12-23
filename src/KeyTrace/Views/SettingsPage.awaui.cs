@@ -1,10 +1,10 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.Platform;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
 
@@ -12,7 +12,7 @@ public sealed record ThemeCard(string Value, string Label, string Desc);
 
 public partial class SettingsPage
 {
-    static readonly ChipOption[] s_retentionOptions =
+    static readonly KtChipOption[] s_retentionOptions =
     [
         new("Days30", "30 天"),
         new("Days90", "90 天"),
@@ -199,12 +199,12 @@ public partial class SettingsPage
         _noticeRev.Value++;
     }
 
-    AlertTone NoticeAlertTone => NoticeTone switch
+    KtTone NoticeAlertTone => NoticeTone switch
     {
-        "ok" => AlertTone.Success,
-        "warn" => AlertTone.Warning,
-        "error" => AlertTone.Danger,
-        _ => AlertTone.Info,
+        "ok" => KtTone.Success,
+        "warn" => KtTone.Warning,
+        "error" => KtTone.Danger,
+        _ => KtTone.Info,
     };
 
     void DismissNotice() => SetNotice(null);
@@ -247,24 +247,24 @@ public partial class SettingsPage
         SetNotice($"空闲阈值已调整为 {minutes} 分钟", "info");
     }
 
-    IReadOnlyList<ChipOption> IdleOptions
+    IReadOnlyList<KtChipOption> IdleOptions
     {
         get
         {
             int current = IdleGapMinutes;
-            List<ChipOption> options = [];
+            List<KtChipOption> options = [];
             bool added = false;
             foreach (int minutes in s_idlePresets)
             {
                 if (!added && current < minutes && current != 0)
                 {
-                    options.Add(new ChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
+                    options.Add(new KtChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
                     added = true;
                 }
-                options.Add(new ChipOption(minutes.ToString(CultureInfo.InvariantCulture), $"{minutes} 分钟"));
+                options.Add(new KtChipOption(minutes.ToString(CultureInfo.InvariantCulture), $"{minutes} 分钟"));
                 if (minutes == current) added = true;
             }
-            if (!added) options.Add(new ChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
+            if (!added) options.Add(new KtChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
             return options;
         }
     }
@@ -339,10 +339,8 @@ public partial class SettingsPage
 
     string HotkeyBoxClass()
     {
-        if (HotkeyCapturing) return "flex cursor-pointer items-center gap-3 rounded-control border-2 border-accent bg-accent-subtle/40 px-4 py-3 outline-none transition-colors";
-        return HotkeyDisabled
-            ? "flex cursor-pointer items-center gap-3 rounded-control border border-dashed border-border-strong bg-surface px-4 py-3 outline-none transition-colors hover:border-accent"
-            : "flex cursor-pointer items-center gap-3 rounded-control border border-border bg-surface px-4 py-3 outline-none transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-focus-ring";
+        if (HotkeyCapturing) return "kt-hotkey-box is-capturing";
+        return HotkeyDisabled ? "kt-hotkey-box is-disabled" : "kt-hotkey-box";
     }
 
     string HotkeyValueClass()
@@ -350,10 +348,10 @@ public partial class SettingsPage
         if (HotkeyCapturing)
         {
             return HotkeyCaptureText().StartsWith("请按下新的", StringComparison.Ordinal)
-                ? "text-[15px] font-semibold tracking-wide text-accent-strong"
-                : "text-[15px] font-semibold tracking-wide text-danger";
+                ? "kt-text-strong kt-text-accent"
+                : "kt-text-strong kt-text-danger";
         }
-        return HotkeyDisabled ? "text-[15px] font-semibold tracking-wide text-muted" : "text-[15px] font-semibold tracking-wide text-foreground";
+        return HotkeyDisabled ? "kt-text-muted" : "kt-text-strong";
     }
 
     string HotkeyValueText()
@@ -480,19 +478,21 @@ public partial class SettingsPage
         SetNotice("全局快捷键已禁用", "info");
     }
 
-    BadgeVariant HotkeyBadgeVariant
+    KtTone HotkeyBadgeTone
     {
         get
         {
             _ = _prefsRev.Value;
-            if (HotkeyDisabled) return BadgeVariant.Default;
-            if (!AppServices.HotkeySupported) return BadgeVariant.Warning;
-            if (AppServices.HotkeyRegistered) return BadgeVariant.Success;
+            if (HotkeyDisabled) return KtTone.Neutral;
+            if (!AppServices.HotkeySupported) return KtTone.Warning;
+            if (AppServices.HotkeyRegistered) return KtTone.Success;
             return AppServices.HotkeyFailure is HotkeyFailureKind.UnsupportedKey or HotkeyFailureKind.Invalid
-                ? BadgeVariant.Warning
-                : BadgeVariant.Danger;
+                ? KtTone.Warning
+                : KtTone.Danger;
         }
     }
+
+    string DisableHotkeyBtnClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (HotkeyDisabled || HotkeyCapturing ? " is-disabled" : "");
 
     string HotkeyBadgeText()
     {
@@ -567,7 +567,7 @@ public partial class SettingsPage
 
     void OnExcludedInputChanged(string text) => _excludedInput.Value = text ?? "";
 
-    void OnExcludedSubmit(SubmitEvent e) => AddExcluded();
+    void OnExcludedSubmit(string text) => AddExcluded();
 
     void AddExcluded()
     {
@@ -595,7 +595,7 @@ public partial class SettingsPage
         SetNotice($"已从排除列表移除 {name}", "info");
     }
 
-    ButtonVariant CaptureButtonVariant => !AppServices.IsDemo && _captureCount.Value > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary;
+    string CaptureButtonClass => "kt-btn kt-btn-sm " + (!AppServices.IsDemo && _captureCount.Value > 0 ? "kt-btn-primary" : "kt-btn-secondary") + (AppServices.IsDemo ? " is-disabled" : "");
 
     string CaptureButtonText()
     {
@@ -702,8 +702,8 @@ public partial class SettingsPage
     bool IsThemeSelected(string value) => ThemeValue == value;
 
     string ThemeCardClass(ThemeCard card) => IsThemeSelected(card.Value)
-        ? "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-accent bg-surface p-3 ring-2 ring-accent-subtle transition-colors"
-        : "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-border bg-surface p-3 transition-colors hover:border-border-strong";
+        ? "kt-theme-card is-selected"
+        : "kt-theme-card";
 
     static SvgDocument ThemeIcon(string value) => value switch
     {
@@ -717,7 +717,7 @@ public partial class SettingsPage
         if (Enum.TryParse(value, out ThemeMode mode)) SelectTheme(mode);
     }
 
-    IReadOnlyList<ChipOption> RetentionOptions => s_retentionOptions;
+    IReadOnlyList<KtChipOption> RetentionOptions => s_retentionOptions;
 
     string RetentionValue => CurrentRetention.ToString();
 
@@ -745,14 +745,11 @@ public partial class SettingsPage
         }
     }
 
-    string RestoreButtonClass
-    {
-        get
-        {
-            _ = _restoreStep.Value;
-            return _restoreStep.Value != 0 ? "border-danger bg-danger text-background hover:border-danger hover:bg-danger hover:text-background" : "";
-        }
-    }
+    bool IoDisabled => !IoAvailable || IoBusy;
+
+    string IoSecondaryClass => "kt-btn kt-btn-secondary kt-btn-sm" + (IoDisabled ? " is-disabled" : "");
+
+    string RestoreButtonClass => "kt-btn kt-btn-sm " + (_restoreStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary") + (IoDisabled ? " is-disabled" : "");
 
     string RestoreButtonText()
     {
@@ -1061,17 +1058,17 @@ public partial class SettingsPage
         }
     }
 
-    BadgeVariant RecordingBadgeVariant
+    KtTone RecordingBadgeTone
     {
         get
         {
             _ = _liveRev.Value;
             return AppServices.Live.Status switch
             {
-                RecordingStatus.Running => BadgeVariant.Success,
-                RecordingStatus.Paused => BadgeVariant.Warning,
-                RecordingStatus.Error or RecordingStatus.NoPermission => BadgeVariant.Danger,
-                _ => BadgeVariant.Default,
+                RecordingStatus.Running => KtTone.Success,
+                RecordingStatus.Paused => KtTone.Warning,
+                RecordingStatus.Error or RecordingStatus.NoPermission => KtTone.Danger,
+                _ => KtTone.Neutral,
             };
         }
     }
@@ -1082,7 +1079,7 @@ public partial class SettingsPage
         return AppServices.Live.StatusTitle;
     }
 
-    string ClearButtonClass => _clearStep.Value != 0 ? "border-danger bg-danger text-background hover:border-danger hover:bg-danger hover:text-background" : "";
+    string ClearButtonClass => "kt-btn kt-btn-sm " + (_clearStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary") + (_clearBusy.Value ? " is-disabled" : "");
 
     string RunModeText => AppServices.IsDemo ? "演示数据" : "实时记录";
 

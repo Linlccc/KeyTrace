@@ -106,8 +106,8 @@ public partial class TrayMenuView
     TodayCounters Counters => _counters.Value;
 
     string RootClass() => Opaque
-        ? "kt-shell kt-tray-root flex h-full w-full overflow-hidden bg-surface"
-        : "kt-shell kt-tray-root flex h-full w-full overflow-hidden bg-transparent";
+        ? "kt-shell kt-tray-root kt-tray-root-opaque flex h-full w-full overflow-hidden"
+        : "kt-shell kt-tray-root flex h-full w-full overflow-hidden";
 
     string PanelClass() => Opaque
         ? "kt-tray-panel kt-tray-panel-opaque flex h-full w-full flex-col overflow-hidden"
@@ -115,9 +115,9 @@ public partial class TrayMenuView
 
     string HeroClass() => Status switch
     {
-        RecordingStatus.Paused => "kt-tray-hero kt-tray-hero-paused relative shrink-0 overflow-hidden",
-        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-tray-hero kt-tray-hero-danger relative shrink-0 overflow-hidden",
-        _ => "kt-tray-hero relative shrink-0 overflow-hidden",
+        RecordingStatus.Paused => "kt-tray-hero kt-tray-hero-paused shrink-0",
+        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-tray-hero kt-tray-hero-danger shrink-0",
+        _ => "kt-tray-hero shrink-0",
     };
 
     string HeroDotClass() => Status switch

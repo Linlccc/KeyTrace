@@ -1,8 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using AwA.Arc;
-using AwA.Arc.Fonts;
 using AwAUI;
 using AwAUI.Graphics;
 using AwAUI.Headless;
@@ -88,7 +86,7 @@ internal static class Program
                     Console.Error.WriteLine(d);
                     if (d.Severity == DiagnosticSeverity.Error) errorCount++;
                 };
-                host.Root.UseArcFonts();
+                AppFonts.Register(host.Root.TextEngine?.Fonts);
             },
         };
 
@@ -131,7 +129,7 @@ internal static class Program
     static TextEngine CreateTextEngine()
     {
         var fonts = new FontCollection { SystemFonts = SystemFonts.Default };
-        fonts.UseArcFonts();
+        AppFonts.Register(fonts);
         return new DefaultTextEngine(fonts);
     }
 
@@ -174,9 +172,6 @@ internal sealed class PreviewApplication : Application
 
     public override void Initialize()
     {
-        ArcBundleControls.Register();
-        ArcControls.Register();
-        ArcTheme.Register();
         KeyTraceTailwind.Register();
     }
 

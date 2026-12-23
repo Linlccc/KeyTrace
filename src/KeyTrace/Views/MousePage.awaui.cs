@@ -1,8 +1,8 @@
 using System.Globalization;
-using AwA.Arc;
 using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
 
@@ -185,11 +185,11 @@ public partial class MousePage
         return rank == 1 ? "最常用按键" : rank is >= 2 and <= 3 ? $"高频 Top {rank}" : "已使用";
     }
 
-    BadgeVariant ActiveBadgeVariant(StatsSnapshot snap)
+    KtTone ActiveBadgeTone(StatsSnapshot snap)
     {
-        if (ActiveCount(snap) <= 0) return BadgeVariant.Default;
+        if (ActiveCount(snap) <= 0) return KtTone.Neutral;
         int rank = RankOf(snap, ActiveButton);
-        return rank == 1 ? BadgeVariant.Accent : rank <= 3 ? BadgeVariant.Success : BadgeVariant.Secondary;
+        return rank == 1 ? KtTone.Accent : rank <= 3 ? KtTone.Success : KtTone.Neutral;
     }
 
     string ActiveRankText(StatsSnapshot snap)
@@ -208,11 +208,11 @@ public partial class MousePage
 
     static IReadOnlyList<MouseButtonBar> ButtonBars(StatsSnapshot snap) =>
     [
-        new("左键", snap.ButtonClicks(MouseButton.Button1), "bg-accent"),
-        new("右键", snap.ButtonClicks(MouseButton.Button2), "bg-series-1"),
-        new("中键", snap.ButtonClicks(MouseButton.Button3), "bg-series-2"),
-        new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "bg-series-3"),
-        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "bg-series-4"),
+        new("左键", snap.ButtonClicks(MouseButton.Button1), "kt-fill-coral"),
+        new("右键", snap.ButtonClicks(MouseButton.Button2), "kt-fill-sea"),
+        new("中键", snap.ButtonClicks(MouseButton.Button3), "kt-fill-gold"),
+        new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "kt-fill-leaf"),
+        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "kt-fill-ink"),
     ];
 
     static IReadOnlyList<MouseButtonBar> Segments(StatsSnapshot snap)
@@ -223,11 +223,11 @@ public partial class MousePage
         return segments;
     }
 
-    static string DotClass(MouseButtonBar bar) => "size-2.5 shrink-0 rounded-full " + bar.ColorClass;
+    static string DotClass(MouseButtonBar bar) => "kt-swatch kt-swatch-sm shrink-0 " + bar.ColorClass;
 
-    static string FillClass(MouseButtonBar bar) => "h-full rounded-full " + bar.ColorClass;
+    static string FillClass(MouseButtonBar bar) => "kt-stat-fill " + bar.ColorClass;
 
-    static string SegClass(MouseButtonBar bar) => "h-full " + bar.ColorClass;
+    static string SegClass(MouseButtonBar bar) => "kt-stack-seg " + bar.ColorClass;
 
     static string ClicksValue(StatsSnapshot snap) => Fmt.Num(snap.MouseClicks) + " 次";
 
@@ -310,15 +310,15 @@ public partial class MousePage
             ? $"横向滚轮：{Fmt.Num(snap.WheelHorizontalSteps)} 格 · {Fmt.Num(snap.WheelHorizontalEvents)} 次事件"
             : "横向滚轮：未检测到左右轻推操作";
 
-    static IReadOnlyList<BarSeries> ClickHourSeries(StatsSnapshot snap)
+    static IReadOnlyList<KtBarSeries> ClickHourSeries(StatsSnapshot snap)
     {
         int n = snap.Hourly.Count;
         double[] clicks = new double[n];
         for (int i = 0; i < n; i++) clicks[i] = snap.Hourly[i].Clicks;
-        return [new BarSeries("clicks", "点击", clicks, ChartPalette.Accent)];
+        return [new KtBarSeries("点击", clicks, KtSeriesColor.Sea)];
     }
 
-    static IReadOnlyList<BarSeries> WheelDaySeries(StatsSnapshot snap)
+    static IReadOnlyList<KtBarSeries> WheelDaySeries(StatsSnapshot snap)
     {
         int n = snap.Daily.Count;
         double[] up = new double[n];
@@ -330,17 +330,17 @@ public partial class MousePage
         }
         return
         [
-            new BarSeries("up", "向上", up, ChartPalette.Accent),
-            new BarSeries("down", "向下", down, ChartPalette.Muted),
+            new KtBarSeries("向上", up, KtSeriesColor.Coral),
+            new KtBarSeries("向下", down, KtSeriesColor.Sea),
         ];
     }
 
-    static IReadOnlyList<LineSeries> MoveDaySeries(StatsSnapshot snap)
+    static IReadOnlyList<KtLineSeries> MoveDaySeries(StatsSnapshot snap)
     {
         int n = snap.Daily.Count;
         double[] meters = new double[n];
         for (int i = 0; i < n; i++) meters[i] = Fmt.PxToMeters(snap.Daily[i].MoveDistancePx);
-        return [new LineSeries("移动距离", meters)];
+        return [new KtLineSeries("移动距离", meters, KtSeriesColor.Sea)];
     }
 
     static string FormatMeterTick(double meters)

@@ -1,4 +1,3 @@
-using AwA.Arc;
 using AwAUI.UI;
 using KeyTrace.Services;
 
@@ -8,9 +7,6 @@ public sealed class KeyTraceApp : Application
 {
     public override void Initialize()
     {
-        ArcBundleControls.Register();
-        ArcControls.Register();
-        ArcTheme.Register();
         KeyTraceTailwind.Register();
     }
 
