@@ -1,0 +1,327 @@
+@if (Loading && Snapshot is null)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>正在加载统计数据…</text>
+        </div>
+    </div>
+}
+else if (Snapshot is not { } snap)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>暂无统计数据</text>
+        </div>
+    </div>
+}
+else
+{
+    <div class="page">
+        <LiveStrip />
+
+        <div class="grid-4">
+            <div class="kpi tone-indigo">
+                <div class="kpi-head">
+                    <text class="kpi-label">按键次数</text>
+                    @if (KeyDelta(snap) is { } keyDelta)
+                    {
+                        <div class="@keyDelta.Class"><text>@keyDelta.Text</text></div>
+                    }
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Keyboard" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Num(snap.KeyPresses)</text>
+                    <text class="kpi-unit">次</text>
+                </div>
+                <text class="kpi-foot">@KeysFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-sky">
+                <div class="kpi-head">
+                    <text class="kpi-label">鼠标点击</text>
+                    @if (ClickDelta(snap) is { } clickDelta)
+                    {
+                        <div class="@clickDelta.Class"><text>@clickDelta.Text</text></div>
+                    }
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.PointerClick" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Num(snap.MouseClicks)</text>
+                    <text class="kpi-unit">次</text>
+                </div>
+                <text class="kpi-foot">@ClicksFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-amber">
+                <div class="kpi-head">
+                    <text class="kpi-label">滚轮滚动</text>
+                    @if (WheelDelta(snap) is { } wheelDelta)
+                    {
+                        <div class="@wheelDelta.Class"><text>@wheelDelta.Text</text></div>
+                    }
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Mouse" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Num(snap.WheelSteps)</text>
+                    <text class="kpi-unit">格</text>
+                </div>
+                <text class="kpi-foot">@WheelFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-emerald">
+                <div class="kpi-head">
+                    <text class="kpi-label">鼠标移动距离</text>
+                    @if (MoveDelta(snap) is { } moveDelta)
+                    {
+                        <div class="@moveDelta.Class"><text>@moveDelta.Text</text></div>
+                    }
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Move" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Distance(snap.MoveDistancePx).Value</text>
+                    <text class="kpi-unit">@Fmt.Distance(snap.MoveDistancePx).Unit</text>
+                </div>
+                <text class="kpi-foot">@MoveFoot(snap)</text>
+            </div>
+        </div>
+
+        @if (!HasAnyData(snap))
+        {
+            <div class="card">
+                <div class="empty-state">
+                    <div class="card-icon ico-indigo">
+                        <Icon Document="@AppIcons.Info" Size="15px" />
+                    </div>
+                    <text class="empty-title">该时间范围内还没有记录</text>
+                    <text class="empty-text">切换时间范围，或保持应用在后台运行以开始收集键鼠活动。</text>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="split-row">
+                <div class="card flex-wide">
+                    <div class="card-head">
+                        <div class="card-title-wrap">
+                            <div class="card-icon ico-indigo">
+                                <Icon Document="@AppIcons.Activity" Size="15px" />
+                            </div>
+                            <text class="card-title">分时活跃</text>
+                            <text class="card-sub">按小时汇总的按键与点击</text>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-dot dot-indigo"></div>
+                                <text>按键</text>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot dot-sky"></div>
+                                <text>点击</text>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hour-chart">
+                        <div class="hour-plot">
+                            @foreach (var hour in snap.Hourly)
+                            {
+                                <div @key="hour.Hour" class="hour-col" title="@HourTip(hour)">
+                                    <div class="hour-stack">
+                                        @if (hour.Keys > 0)
+                                        {
+                                            <div class="hour-seg is-keys" style="@HeightStyle(hour.Keys, snap.MaxHourlyTotal, PlotHeight)"></div>
+                                        }
+                                        @if (hour.Clicks > 0)
+                                        {
+                                            <div class="hour-seg is-clicks" style="@HeightStyle(hour.Clicks, snap.MaxHourlyTotal, PlotHeight)"></div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="hour-axis">
+                            @foreach (var hour in snap.Hourly)
+                            {
+                                <text @key="hour.Hour" class="@HourTickClass(hour, snap)">@(hour.Hour % 2 == 0 ? hour.Hour.ToString("00") : "")</text>
+                            }
+                        </div>
+                    </div>
+                    <div class="chart-foot">
+                        <text>@HourFoot(snap)</text>
+                        <text>峰值 @(snap.PeakHour is { } peakHour ? Fmt.HourRange(peakHour.Hour) : "—")</text>
+                    </div>
+                </div>
+
+                <div class="card flex-1">
+                    <div class="card-head">
+                        <div class="card-title-wrap">
+                            <div class="card-icon ico-amber">
+                                <Icon Document="@AppIcons.Sparkles" Size="15px" />
+                            </div>
+                            <text class="card-title">数据洞察</text>
+                            <text class="card-sub">环比基于紧邻的等长周期</text>
+                        </div>
+                    </div>
+                    <div class="insight-list">
+                        @foreach (var item in Insights(snap))
+                        {
+                            <div @key="item.Label" class="insight">
+                                <div class="@("insight-ico " + item.IconClass)">
+                                    <Icon Document="@item.Icon" Size="15px" />
+                                </div>
+                                <div class="insight-copy">
+                                    <text class="insight-label">@item.Label</text>
+                                    <text class="insight-value">@item.Value</text>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="split-row">
+                <div class="card flex-1">
+                    <div class="card-head">
+                        <div class="card-title-wrap">
+                            <div class="card-icon ico-indigo">
+                                <Icon Document="@AppIcons.Trophy" Size="15px" />
+                            </div>
+                            <text class="card-title">常用按键 Top @TopKeys.Count</text>
+                            <text class="card-sub">按下次数排名</text>
+                        </div>
+                        <text class="card-hint">共使用 @snap.UsedKeyCount 个按键</text>
+                    </div>
+                    @if (TopKeys.Count == 0)
+                    {
+                        <div class="empty-state">
+                            <text class="empty-text">暂无按键记录</text>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="rank-list">
+                            @foreach (var rank in TopKeys)
+                            {
+                                <div @key="rank.Item.Key" class="rank-row">
+                                    <div class="@(rank.Rank <= 3 ? "rank-num is-top" : "rank-num")">
+                                        <text>@rank.Rank</text>
+                                    </div>
+                                    <text class="rank-name">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
+                                    <div class="rank-bar-track">
+                                        <div class="rank-bar-fill" style="@WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
+                                    </div>
+                                    <text class="rank-count">@Fmt.Compact(rank.Item.Count)</text>
+                                    <text class="rank-pct">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (snap.SpanDays > 1)
+                {
+                    <div class="card flex-1">
+                        <div class="card-head">
+                            <div class="card-title-wrap">
+                                <div class="card-icon ico-emerald">
+                                    <Icon Document="@AppIcons.TrendingUp" Size="15px" />
+                                </div>
+                                <text class="card-title">每日趋势</text>
+                                <text class="card-sub">按键与点击的逐日变化</text>
+                            </div>
+                            <div class="legend">
+                                <div class="legend-item">
+                                    <div class="legend-dot dot-indigo"></div>
+                                    <text>按键</text>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-dot dot-sky"></div>
+                                    <text>点击</text>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="hour-chart">
+                            <div class="hour-plot">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <div @key="day.Date" class="hour-col" title="@DayTip(day)">
+                                        <div class="hour-stack">
+                                            @if (day.Keys > 0)
+                                            {
+                                                <div class="hour-seg is-keys" style="@HeightStyle(day.Keys, snap.MaxDailyTotal, PlotHeight)"></div>
+                                            }
+                                            @if (day.Clicks > 0)
+                                            {
+                                                <div class="hour-seg is-clicks" style="@HeightStyle(day.Clicks, snap.MaxDailyTotal, PlotHeight)"></div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="hour-axis">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <text @key="day.Date" class="@DayTickClass(day, snap)">@DayTick(day, snap)</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="chart-foot">
+                            <text>峰值 @(snap.PeakDay is { } peakDay ? $"{Fmt.ShortDate(peakDay.Date)} {Fmt.Weekday(peakDay.Date)} · {Fmt.Compact(peakDay.Total)} 次" : "—")</text>
+                            <text>日均 @Fmt.Num(AvgPerDay(snap)) 次</text>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card flex-1">
+                        <div class="card-head">
+                            <div class="card-title-wrap">
+                                <div class="card-icon ico-sky">
+                                    <Icon Document="@AppIcons.Mouse" Size="15px" />
+                                </div>
+                                <text class="card-title">鼠标点击构成</text>
+                                <text class="card-sub">各按键的点击占比</text>
+                            </div>
+                            <text class="card-hint">共 @Fmt.Num(snap.MouseClicks) 次点击</text>
+                        </div>
+                        @if (snap.MouseClicks == 0)
+                        {
+                            <div class="empty-state">
+                                <text class="empty-text">暂无鼠标点击记录</text>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="stack-bar">
+                                @foreach (var slice in MouseSegments(snap))
+                                {
+                                    <div @key="slice.DotClass" class="@("stack-seg " + slice.DotClass)" style="@WidthStyle(slice.Count, snap.MouseClicks)"></div>
+                                }
+                            </div>
+                            <div class="mouse-grid">
+                                @foreach (var tile in MouseTiles(snap))
+                                {
+                                    <div @key="tile.Name" class="mouse-tile">
+                                        <div class="@("mouse-tile-dot " + tile.DotClass)"></div>
+                                        <div class="mouse-tile-copy">
+                                            <text class="mouse-tile-name">@tile.Name</text>
+                                            <text class="mouse-tile-val">@Fmt.Compact(tile.Count)</text>
+                                        </div>
+                                        <text class="mouse-tile-pct">@Fmt.Pct(tile.Count, snap.MouseClicks)</text>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

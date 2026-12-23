@@ -1,0 +1,131 @@
+using System;
+using System.Globalization;
+using System.IO;
+using AwAUI;
+using AwAUI.Headless;
+using AwAUI.Imaging;
+using AwAUI.Platform;
+using AwAUI.Render;
+using AwAUI.Text;
+using AwAUI.Themes.Fluent;
+using AwAUI.UI;
+using KeyTraceNext.Models;
+using KeyTraceNext.Services;
+
+namespace KeyTraceNext.Preview;
+
+internal static class Program
+{
+    static int Main(string[] args)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+
+        string page = Option(args, "--page") ?? "dashboard";
+        string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
+        RangeKind range = ParseRange(Option(args, "--range"));
+        int width = IntOption(args, "--width", 1280);
+        int height = IntOption(args, "--height", 830);
+        int frames = IntOption(args, "--frames", 12);
+        string output = Option(args, "--out") ?? $"{page}-{theme}.png";
+        bool empty = Has(args, "--empty");
+        bool paused = Has(args, "--paused");
+        bool switchTheme = Has(args, "--switch-theme");
+
+        var store = new MemoryPreferencesStore();
+        store.SetString("theme", theme == "dark" ? "Dark" : "Light");
+        DesktopServices.Preferences = store;
+        AppServices.Prefs.Attach(store);
+
+        IStatsSource source = empty ? new NullStatsSource() : new DemoStatsSource();
+        AppServices.Configure(source, null, isDemo: true);
+        AppServices.SetPauseHandler(p => AppServices.Live.SetPaused(p));
+        AppServices.Live.SetStatus(RecordingStatus.Running);
+        if (paused) AppServices.Live.SetPaused(true);
+        AppServices.Live.SeedToday(3421, 1680, 512, 2_180_000);
+        AppServices.SetHotkeyState(true, true);
+        if (range != RangeKind.Today) AppServices.Range.Select(range);
+
+        var application = new PreviewApplication(page);
+        var platform = new HeadlessPlatform { DefaultScale = 1, DefaultScrollbarStyle = ScrollbarStyle.Classic };
+        var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions { Title = "KeyTraceNext", Size = new Size(width, height) });
+        using var renderer = new SoftwareRenderBackend();
+        var clock = new ManualUIClock();
+        int errorCount = 0;
+
+        var lifetime = new SingleViewApplicationLifetime(window, platform, renderer, CreateTextEngine())
+        {
+            HostConfiguring = host =>
+            {
+                host.Root.Clock = clock;
+                host.Root.Diagnostic += d =>
+                {
+                    Console.Error.WriteLine(d);
+                    if (d.Severity == DiagnosticSeverity.Error) errorCount++;
+                };
+                host.UseFluentTheme();
+            },
+        };
+
+        using var session = lifetime.Attach(application, args);
+        for (int i = 0; i < frames; i++)
+        {
+            clock.Advance(platform.FrameInterval);
+            platform.RunFrame();
+            // 模拟运行中切换主题：渲染后半程切换到相反主题，验证整个窗口随主题即时刷新
+            if (switchTheme && i == frames / 2)
+                AppServices.Prefs.SetTheme(theme == "dark" ? ThemeMode.Light : ThemeMode.Dark);
+        }
+
+        var framebuffer = window.Framebuffer ?? throw new InvalidOperationException("No frame was rendered.");
+        string fullOutput = Path.GetFullPath(output);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullOutput)!);
+        PngCodec.Save(framebuffer, fullOutput);
+        Console.WriteLine($"Wrote {fullOutput} ({framebuffer.Width}x{framebuffer.Height} px, page={page}, theme={theme}, range={range}, errors={errorCount})");
+        return errorCount == 0 ? 0 : 1;
+    }
+
+    static TextEngine CreateTextEngine()
+    {
+        var fonts = new FontCollection { SystemFonts = SystemFonts.Default };
+        return new DefaultTextEngine(fonts);
+    }
+
+    static RangeKind ParseRange(string? arg) => (arg ?? "today").ToLowerInvariant() switch
+    {
+        "today" => RangeKind.Today,
+        "yesterday" => RangeKind.Yesterday,
+        "7d" or "last7" => RangeKind.Last7Days,
+        "30d" or "last30" => RangeKind.Last30Days,
+        "month" or "thismonth" => RangeKind.ThisMonth,
+        "custom" => RangeKind.Custom,
+        _ => RangeKind.Today,
+    };
+
+    static bool Has(string[] args, string flag) => Array.IndexOf(args, flag) >= 0;
+
+    static string? Option(string[] args, string flag)
+    {
+        int i = Array.IndexOf(args, flag);
+        return i >= 0 && i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[i + 1] : null;
+    }
+
+    static int IntOption(string[] args, string flag, int fallback)
+        => Option(args, flag) is { } text && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value is >= 1 and <= 4096
+            ? value
+            : fallback;
+}
+
+internal sealed class PreviewApplication : Application
+{
+    public PreviewApplication(string page) => InitialPage = page;
+
+    public string InitialPage { get; }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (Lifetime is SingleViewApplicationLifetime singleView)
+            singleView.MainView = new MainView { InitialPage = InitialPage };
+        base.OnFrameworkInitializationCompleted();
+    }
+}

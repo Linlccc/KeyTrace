@@ -1,0 +1,367 @@
+@if (Loading && Snapshot is null)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>正在加载统计数据…</text>
+        </div>
+    </div>
+}
+else if (Snapshot is not { } snap)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>暂无统计数据</text>
+        </div>
+    </div>
+}
+else
+{
+    <div class="page">
+        <div class="grid-4">
+            <div class="kpi tone-sky">
+                <div class="kpi-head">
+                    <text class="kpi-label">点击总数</text>
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.PointerClick" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Num(snap.MouseClicks)</text>
+                    <text class="kpi-unit">次</text>
+                </div>
+                <text class="kpi-foot">@ClicksFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-amber">
+                <div class="kpi-head">
+                    <text class="kpi-label">滚轮滚动</text>
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Mouse" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Num(snap.WheelSteps)</text>
+                    <text class="kpi-unit">格</text>
+                </div>
+                <text class="kpi-foot">@WheelFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-emerald">
+                <div class="kpi-head">
+                    <text class="kpi-label">移动距离</text>
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Move" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@Fmt.Distance(snap.MoveDistancePx).Value</text>
+                    <text class="kpi-unit">@Fmt.Distance(snap.MoveDistancePx).Unit</text>
+                </div>
+                <text class="kpi-foot">@MoveFoot(snap)</text>
+            </div>
+
+            <div class="kpi tone-indigo">
+                <div class="kpi-head">
+                    <text class="kpi-label">左键占比</text>
+                    <div class="kpi-icon">
+                        <Icon Document="@AppIcons.Zap" Size="16px" />
+                    </div>
+                </div>
+                <div class="kpi-value-row">
+                    <text class="kpi-value">@LeftShareValue(snap)</text>
+                    <text class="kpi-unit">%</text>
+                </div>
+                <text class="kpi-foot">@LeftShareFoot(snap)</text>
+            </div>
+        </div>
+
+        <div class="caliber-note">
+            <div class="mini-ico ico-emerald" style="width:24px;height:24px;border-radius:8px">
+                <Icon Document="@AppIcons.Info" Size="13px" />
+            </div>
+            <text>统计口径：移动距离按指针在屏幕上的轨迹逐帧累计（已过滤异常跳变），按 96 DPI 换算为米，并非起点到终点的直线位移；滚轮格数按滚轮刻度累计，横向滚轮单独统计。</text>
+        </div>
+
+        <div class="split-row">
+            <div class="card flex-wide">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon ico-sky">
+                            <Icon Document="@AppIcons.PointerClick" Size="15px" />
+                        </div>
+                        <text class="card-title">按键点击分布</text>
+                        <text class="card-sub">各鼠标按键的点击次数与占比</text>
+                    </div>
+                    <text class="card-hint">共 @Fmt.Num(snap.MouseClicks) 次点击</text>
+                </div>
+                @if (snap.MouseClicks == 0)
+                {
+                    <div class="empty-state">
+                        <text class="empty-text">暂无鼠标点击记录</text>
+                    </div>
+                }
+                else
+                {
+                    <div class="stack-bar">
+                        @foreach (var seg in Segments(snap))
+                        {
+                            <div @key="seg.Name" class="@("stack-seg " + seg.DotClass)" style="@DashboardPage.WidthStyle(seg.Count, snap.MouseClicks)"></div>
+                        }
+                    </div>
+                    <div class="dist-list">
+                        @foreach (var bar in ButtonBars(snap))
+                        {
+                            <div @key="bar.Name" class="dist-row">
+                                <div class="@("dist-dot " + bar.DotClass)"></div>
+                                <text class="dist-name">@bar.Name</text>
+                                <div class="rank-bar-track">
+                                    <div class="@BarFillClass(bar)" style="@DashboardPage.WidthStyle(bar.Count, snap.MouseClicks)"></div>
+                                </div>
+                                <text class="rank-count">@Fmt.Num(bar.Count)</text>
+                                <text class="rank-pct">@Fmt.Pct(bar.Count, snap.MouseClicks)</text>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="card flex-1">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon ico-amber">
+                            <Icon Document="@AppIcons.Mouse" Size="15px" />
+                        </div>
+                        <text class="card-title">滚轮行为</text>
+                        <text class="card-sub">向上 / 向下 / 横向滚轮对比</text>
+                    </div>
+                </div>
+                @if (snap.WheelSteps == 0 && snap.WheelHorizontalSteps == 0)
+                {
+                    <div class="empty-state">
+                        <text class="empty-text">暂无滚轮记录</text>
+                    </div>
+                }
+                else
+                {
+                    @if (snap.WheelSteps > 0)
+                    {
+                        <div class="wheel-cols">
+                            <div class="wheel-tile">
+                                <div class="wheel-tile-head">
+                                    <div class="mini-ico ico-emerald" style="width:26px;height:26px;border-radius:8px">
+                                        <Icon Document="@AppIcons.ArrowUp" Size="14px" />
+                                    </div>
+                                    <text class="wheel-tile-label">向上滚动</text>
+                                </div>
+                                <text class="wheel-tile-val">@Fmt.Num(snap.WheelUp)</text>
+                                <text class="wheel-tile-pct">占 @Fmt.Pct(snap.WheelUp, snap.WheelSteps)</text>
+                                <div class="rank-bar-track">
+                                    <div class="rank-bar-fill fill-emerald" style="@DashboardPage.WidthStyle(snap.WheelUp, snap.WheelSteps)"></div>
+                                </div>
+                            </div>
+                            <div class="wheel-tile">
+                                <div class="wheel-tile-head">
+                                    <div class="mini-ico ico-sky" style="width:26px;height:26px;border-radius:8px">
+                                        <Icon Document="@AppIcons.ArrowDown" Size="14px" />
+                                    </div>
+                                    <text class="wheel-tile-label">向下滚动</text>
+                                </div>
+                                <text class="wheel-tile-val">@Fmt.Num(snap.WheelDown)</text>
+                                <text class="wheel-tile-pct">占 @Fmt.Pct(snap.WheelDown, snap.WheelSteps)</text>
+                                <div class="rank-bar-track">
+                                    <div class="rank-bar-fill fill-sky" style="@DashboardPage.WidthStyle(snap.WheelDown, snap.WheelSteps)"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wheel-summary">
+                            <div class="mini-ico ico-amber" style="width:26px;height:26px;border-radius:8px">
+                                <Icon Document="@AppIcons.Sparkles" Size="14px" />
+                            </div>
+                            <text class="wheel-summary-text">@WheelSummary(snap)</text>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="chart-empty" style="height:110px;margin-bottom:12px">
+                            <text>暂无纵向滚动记录</text>
+                        </div>
+                    }
+                    <div class="wheel-hsum">
+                        <div class="mini-ico ico-sky" style="width:24px;height:24px;border-radius:8px">
+                            <Icon Document="@AppIcons.Move" Size="13px" />
+                        </div>
+                        <text class="wheel-hsum-text">@HorizontalWheelText(snap)</text>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (snap.SpanDays > 1)
+        {
+            <div class="split-row">
+                <div class="card flex-1">
+                    <div class="card-head">
+                        <div class="card-title-wrap">
+                            <div class="card-icon ico-amber">
+                                <Icon Document="@AppIcons.TrendingUp" Size="15px" />
+                            </div>
+                            <text class="card-title">每日滚轮趋势</text>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-dot dot-emerald"></div>
+                                <text>向上</text>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot dot-sky"></div>
+                                <text>向下</text>
+                            </div>
+                        </div>
+                    </div>
+                    @if (snap.MaxDailyWheelSteps <= 0)
+                    {
+                        <div class="chart-empty">
+                            <text>暂无滚轮记录</text>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hour-chart">
+                            <div class="hour-plot">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <div @key="day.Date" class="hour-col" title="@WheelDayTip(day)">
+                                        <div class="hour-stack">
+                                            @if (day.WheelUp > 0)
+                                            {
+                                                <div class="hour-seg is-wheel-up" style="@DashboardPage.HeightStyle(day.WheelUp, snap.MaxDailyWheelSteps, PlotHeight)"></div>
+                                            }
+                                            @if (day.WheelDown > 0)
+                                            {
+                                                <div class="hour-seg is-wheel-down" style="@DashboardPage.HeightStyle(day.WheelDown, snap.MaxDailyWheelSteps, PlotHeight)"></div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="hour-axis">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <text @key="day.Date" class="@WheelTickClass(day, snap)">@TrendTick(day, snap)</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="chart-foot">
+                            <text>@WheelTrendPeak(snap)</text>
+                            <text>@WheelTrendAvg(snap)</text>
+                        </div>
+                    }
+                </div>
+
+                <div class="card flex-1">
+                    <div class="card-head">
+                        <div class="card-title-wrap">
+                            <div class="card-icon ico-emerald">
+                                <Icon Document="@AppIcons.Move" Size="15px" />
+                            </div>
+                            <text class="card-title">每日移动趋势</text>
+                        </div>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-dot dot-amber"></div>
+                                <text>移动距离</text>
+                            </div>
+                        </div>
+                    </div>
+                    @if (snap.MaxDailyDistancePx <= 0)
+                    {
+                        <div class="chart-empty">
+                            <text>暂无移动记录</text>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hour-chart">
+                            <div class="hour-plot">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <div @key="day.Date" class="hour-col" title="@MoveDayTip(day)">
+                                        <div class="hour-stack">
+                                            @if (day.MoveDistancePx > 0)
+                                            {
+                                                <div class="hour-seg is-wheel-move" style="@MoveHeightStyle(day.MoveDistancePx, snap.MaxDailyDistancePx, PlotHeight)"></div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="hour-axis">
+                                @foreach (var day in snap.Daily)
+                                {
+                                    <text @key="day.Date" class="@MoveTickClass(day, snap)">@TrendTick(day, snap)</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="chart-foot">
+                            <text>@MoveTrendPeak(snap)</text>
+                            <text>@MoveTrendAvg(snap)</text>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon ico-indigo">
+                        <Icon Document="@AppIcons.Clock" Size="15px" />
+                    </div>
+                    <text class="card-title">点击时段分布</text>
+                    <text class="card-sub">按小时汇总的鼠标点击次数</text>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-dot dot-sky"></div>
+                        <text>点击</text>
+                    </div>
+                </div>
+                <text class="card-hint">峰值 @PeakClickRange(snap)</text>
+            </div>
+            @if (MaxHourlyClicks(snap) <= 0)
+            {
+                <div class="chart-empty">
+                    <text>暂无点击记录</text>
+                </div>
+            }
+            else
+            {
+                <div class="hour-chart is-tall">
+                    <div class="hour-plot">
+                        @foreach (var hour in snap.Hourly)
+                        {
+                            <div @key="hour.Hour" class="hour-col" title="@ClickHourTip(hour)">
+                                <div class="hour-stack">
+                                    @if (hour.Clicks > 0)
+                                    {
+                                        <div class="hour-seg is-clicks" style="@DashboardPage.HeightStyle(hour.Clicks, MaxHourlyClicks(snap), PlotHeight)"></div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="hour-axis">
+                        @foreach (var hour in snap.Hourly)
+                        {
+                            <text @key="hour.Hour" class="@ClickHourClass(hour, snap)">@(hour.Hour % 2 == 0 ? hour.Hour.ToString("00") : "")</text>
+                        }
+                    </div>
+                </div>
+                <div class="chart-foot">
+                    <text>@ClickHourFoot(snap)</text>
+                    <text>峰值 @PeakClickRange(snap)</text>
+                </div>
+            }
+        </div>
+    </div>
+}

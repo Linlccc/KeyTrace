@@ -1,0 +1,154 @@
+@if (!HasResult && ErrorText is null)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>正在加载输入记录…</text>
+        </div>
+    </div>
+}
+else if (!HasResult && ErrorText is { } loadError)
+{
+    <div class="page">
+        <div class="empty-state">
+            <div class="card-icon ico-rose">
+                <Icon Document="@AppIcons.Alert" Size="15px" />
+            </div>
+            <text class="empty-title">加载输入记录失败</text>
+            <text class="empty-text">@loadError</text>
+            <div class="btn" role="button" @onclick="RequestReload">
+                <Icon Document="@AppIcons.Refresh" Size="13px" />
+                <text>重试</text>
+            </div>
+        </div>
+    </div>
+}
+else if (CurrentPage is { } page)
+{
+    <div class="page">
+        <div class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon ico-indigo">
+                        <Icon Document="@AppIcons.History" Size="15px" />
+                    </div>
+                    <text class="card-title">事件流</text>
+                    <text class="card-sub">按时间倒序浏览所选范围内的键盘与鼠标事件</text>
+                </div>
+                <div class="filter-group">
+                    @foreach (var filter in Filters)
+                    {
+                        <div @key="filter.Id" class="@FilterClass(filter.Id)" role="button" tabindex="0" @onclick="() => SelectFilter(filter.Id)">
+                            <text>@filter.Label</text>
+                            <text class="chip-num">@Fmt.Compact(filter.Count)</text>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="history-toolbar">
+                <div class="search-box">
+                    <div class="search-ico">
+                        <Icon Document="@AppIcons.Search" Size="14px" />
+                    </div>
+                    <TextBox Watermark="搜索按键名称或按键码（如 A、Space、VcSpace）" Text="@SearchText" TextChanged="OnSearchChanged" />
+                    @if (SearchText.Length > 0)
+                    {
+                        <div class="search-clear" role="button" title="清除搜索" @onclick="ClearSearch">
+                            <Icon Document="@AppIcons.X" Size="11px" />
+                        </div>
+                    }
+                </div>
+                @if (AnchorTime is not null)
+                {
+                    <div class="anchor-chip">
+                        <Icon Document="@AppIcons.Clock" Size="12px" />
+                        <text>不晚于 @AnchorLabel()</text>
+                        <div class="anchor-clear" role="button" title="取消时间定位" @onclick="ClearAnchor">
+                            <Icon Document="@AppIcons.X" Size="10px" />
+                        </div>
+                    </div>
+                }
+                <div class="history-toolbar-spacer"></div>
+                @if (IsBusy && HasResult)
+                {
+                    <text class="history-loading">正在刷新…</text>
+                }
+                @if (SearchIgnoredForMouse)
+                {
+                    <text class="history-hint">关键字仅筛选键盘事件</text>
+                }
+            </div>
+
+            @if (ErrorText is { } error)
+            {
+                <div class="history-error">
+                    <Icon Document="@AppIcons.Alert" Size="13px" />
+                    <text>@error</text>
+                </div>
+            }
+
+            @if (page.Total == 0)
+            {
+                <div class="empty-state">
+                    <div class="card-icon ico-indigo">
+                        <Icon Document="@AppIcons.Info" Size="15px" />
+                    </div>
+                    <text class="empty-title">@(IsFiltered ? "当前筛选条件下没有事件" : "该时间范围内还没有输入事件")</text>
+                    <text class="empty-text">@(IsFiltered ? "调整筛选条件、清除搜索词或取消时间定位后再试。" : "切换时间范围，或保持应用在后台运行以开始记录。")</text>
+                    @if (IsFiltered)
+                    {
+                        <div class="btn" role="button" @onclick="ResetFilters">
+                            <Icon Document="@AppIcons.Refresh" Size="13px" />
+                            <text>重置筛选</text>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="event-list">
+                    @foreach (var row in Rows)
+                    {
+                        <div @key="row.Index" class="event-row is-clickable" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
+                            <text class="event-index">@row.Index</text>
+                            <div class="event-time">
+                                <text class="event-time-main">@Fmt.EventTime(row.Item.LocalTime)</text>
+                                <text class="event-time-sub">@Fmt.EventDate(row.Item.LocalTime)</text>
+                            </div>
+                            <div class="@KindClass(row.Item)">
+                                <text>@KindLabel(row.Item)</text>
+                            </div>
+                            <text class="event-title" title="@row.Item.Title">@row.Item.Title</text>
+                            <text class="event-detail">@row.Item.Detail</text>
+                            <text class="event-jump">定位</text>
+                        </div>
+                    }
+                </div>
+                <div class="history-foot">
+                    <text>@FootText()</text>
+                </div>
+                <div class="history-pager">
+                    <text class="pager-info">@PageInfoText()</text>
+                    <div class="pager-controls">
+                        @if (AnchorTime is not null)
+                        {
+                            <div class="btn pager-btn" role="button" @onclick="ClearAnchor">
+                                <Icon Document="@AppIcons.Refresh" Size="12px" />
+                                <text>回到最新</text>
+                            </div>
+                        }
+                        <div class="@PrevClass()" role="button" @onclick="() => GoToPage(-1)">
+                            <Icon Document="@AppIcons.ChevronLeft" Size="14px" />
+                            <text>上一页</text>
+                        </div>
+                        <text class="pager-num">@PageNumText()</text>
+                        <div class="@NextClass()" role="button" @onclick="() => GoToPage(1)">
+                            <text>下一页</text>
+                            <Icon Document="@AppIcons.ChevronRight" Size="14px" />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

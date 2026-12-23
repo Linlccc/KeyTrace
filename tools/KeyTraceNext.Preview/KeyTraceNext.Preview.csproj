@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>KeyTraceNext.Preview</RootNamespace>
+    <AssemblyName>KeyTraceNext.Preview</AssemblyName>
+    <AwAUIUseMarkup>false</AwAUIUseMarkup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\KeyTraceNext\KeyTraceNext.csproj" />
+    <PackageReference Include="AwAUI.Headless" Version="0.2.19" />
+    <PackageReference Include="AwAUI.Imaging" Version="0.2.19" />
+  </ItemGroup>
+</Project>

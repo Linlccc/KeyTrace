@@ -1,0 +1,309 @@
+@if (Loading && Snapshot is null)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>正在加载统计数据…</text>
+        </div>
+    </div>
+}
+else if (Snapshot is not { } snap)
+{
+    <div class="page">
+        <div class="loading-state">
+            <text>暂无统计数据</text>
+        </div>
+    </div>
+}
+else
+{
+    <div class="page">
+        <div class="mini-grid">
+            <div class="mini-tile">
+                <div class="mini-ico ico-indigo">
+                    <Icon Document="@AppIcons.Keyboard" Size="16px" />
+                </div>
+                <div class="mini-copy">
+                    <text class="mini-label">按键总次数</text>
+                    <text class="mini-value">@Fmt.Num(snap.KeyPresses) 次</text>
+                </div>
+            </div>
+            <div class="mini-tile">
+                <div class="mini-ico ico-emerald">
+                    <Icon Document="@AppIcons.CircleCheck" Size="16px" />
+                </div>
+                <div class="mini-copy">
+                    <text class="mini-label">已使用按键</text>
+                    <text class="mini-value">@UsedValue(snap)</text>
+                </div>
+            </div>
+            <div class="mini-tile">
+                <div class="mini-ico ico-amber">
+                    <Icon Document="@AppIcons.Trophy" Size="16px" />
+                </div>
+                <div class="mini-copy">
+                    <text class="mini-label">最常用按键</text>
+                    <text class="mini-value">@TopKeyValue(snap)</text>
+                </div>
+            </div>
+            <div class="mini-tile">
+                <div class="mini-ico ico-sky">
+                    <Icon Document="@AppIcons.Zap" Size="16px" />
+                </div>
+                <div class="mini-copy">
+                    <text class="mini-label">平均频率</text>
+                    <text class="mini-value">@FreqValue(snap)</text>
+                </div>
+            </div>
+        </div>
+
+        <div class="card kb-card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon ico-indigo">
+                        <Icon Document="@AppIcons.Keyboard" Size="15px" />
+                    </div>
+                    <text class="card-title">键盘热力图</text>
+                    <text class="card-sub">点击任意键帽查看单键详情</text>
+                </div>
+                <div class="heat-legend">
+                    <text>少</text>
+                    <div class="heat-swatch sw-0"></div>
+                    <div class="heat-swatch sw-1"></div>
+                    <div class="heat-swatch sw-2"></div>
+                    <div class="heat-swatch sw-3"></div>
+                    <div class="heat-swatch sw-4"></div>
+                    <div class="heat-swatch sw-5"></div>
+                    <text>多</text>
+                    <div class="heat-legend-gap"></div>
+                    <div class="key-meta">
+                        <div class="key-meta-dot"></div>
+                        <text>@PressedMetaText()</text>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kb-board">
+                <div class="kb-row">
+                    @foreach (var group in KeyCatalog.FunctionRow)
+                    {
+                        <div @key="group.Id" class="kb-group">
+                            @foreach (var cap in group.Caps)
+                            {
+                                <div @key="cap.Id" class="@KeyClass(cap)" style="@KeyStyle(cap)" role="button" title="@KeyTip(cap)" @onclick="() => SelectKey(cap.Key)">
+                                    <text class="keycap-legend">@cap.Legend</text>
+                                    @if (KeyCountOf(cap.Key) > 0)
+                                    {
+                                        <text class="keycap-count">@Fmt.Compact(KeyCountOf(cap.Key))</text>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="kb-row">
+                    <div class="kb-col">
+                        @foreach (var row in KeyCatalog.MainRows)
+                        {
+                            <div @key="row" class="kb-row">
+                                @foreach (var cap in row)
+                                {
+                                    <div @key="cap.Id" class="@KeyClass(cap)" style="@KeyStyle(cap)" role="button" title="@KeyTip(cap)" @onclick="() => SelectKey(cap.Key)">
+                                        <text class="keycap-legend">@cap.Legend</text>
+                                        @if (KeyCountOf(cap.Key) > 0)
+                                        {
+                                            <text class="keycap-count">@Fmt.Compact(KeyCountOf(cap.Key))</text>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="kb-gap"></div>
+
+                    <div class="kb-col">
+                        @foreach (var row in s_navCells)
+                        {
+                            <div @key="row" class="kb-row">
+                                @foreach (var cell in row)
+                                {
+                                    @if (cell.Cap is { } navCap)
+                                    {
+                                        <div @key="cell.Id" class="@KeyClass(navCap)" style="@KeyStyle(navCap)" role="button" title="@KeyTip(navCap)" @onclick="() => SelectKey(navCap.Key)">
+                                            <text class="keycap-legend">@navCap.Legend</text>
+                                            @if (KeyCountOf(navCap.Key) > 0)
+                                            {
+                                                <text class="keycap-count">@Fmt.Compact(KeyCountOf(navCap.Key))</text>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div @key="cell.Id" class="kb-spacer" style="width:36px;height:36px"></div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="kb-gap"></div>
+
+                    <div class="kb-row">
+                        <div class="kb-col">
+                            @foreach (var row in KeyCatalog.NumpadMainRows)
+                            {
+                                <div @key="row" class="kb-row">
+                                    @foreach (var cap in row)
+                                    {
+                                        <div @key="cap.Id" class="@KeyClass(cap)" style="@KeyStyle(cap)" role="button" title="@KeyTip(cap)" @onclick="() => SelectKey(cap.Key)">
+                                            <text class="keycap-legend">@cap.Legend</text>
+                                            @if (KeyCountOf(cap.Key) > 0)
+                                            {
+                                                <text class="keycap-count">@Fmt.Compact(KeyCountOf(cap.Key))</text>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="kb-tall-col">
+                            @foreach (var cap in KeyCatalog.NumpadTallColumn)
+                            {
+                                <div @key="cap.Id" class="@KeyClass(cap)" style="@KeyStyle(cap)" role="button" title="@KeyTip(cap)" @onclick="() => SelectKey(cap.Key)">
+                                    <text class="keycap-legend">@cap.Legend</text>
+                                    @if (KeyCountOf(cap.Key) > 0)
+                                    {
+                                        <text class="keycap-count">@Fmt.Compact(KeyCountOf(cap.Key))</text>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="split-row">
+            <div class="card flex-1">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon ico-amber">
+                            <Icon Document="@AppIcons.Trophy" Size="15px" />
+                        </div>
+                        <text class="card-title">按键排行</text>
+                        <text class="card-sub">按下次数最多的 Top @TopKeys.Count</text>
+                    </div>
+                    <text class="card-hint">共使用 @snap.UsedKeyCount 个按键</text>
+                </div>
+                @if (TopKeys.Count == 0)
+                {
+                    <div class="empty-state">
+                        <text class="empty-text">暂无按键记录</text>
+                    </div>
+                }
+                else
+                {
+                    <div class="rank-list">
+                        @foreach (var rank in TopKeys)
+                        {
+                            <div @key="rank.Item.Key" class="rank-row">
+                                <div class="@(rank.Rank <= 3 ? "rank-num is-top" : "rank-num")">
+                                    <text>@rank.Rank</text>
+                                </div>
+                                <text class="rank-name">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
+                                <div class="rank-bar-track">
+                                    <div class="rank-bar-fill" style="@DashboardPage.WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
+                                </div>
+                                <text class="rank-count">@Fmt.Compact(rank.Item.Count)</text>
+                                <text class="rank-pct">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="card flex-1">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon ico-sky">
+                            <Icon Document="@AppIcons.Info" Size="15px" />
+                        </div>
+                        <text class="card-title">按键详情</text>
+                        <text class="card-sub">@KeyCatalog.GetKeyName(ActiveKey)</text>
+                    </div>
+                    <div class="@ActiveBadgeClass()">
+                        <text>@ActiveBadgeText()</text>
+                    </div>
+                </div>
+                <div class="kb-detail-body">
+                    <div class="key-preview">
+                        <text class="key-preview-legend">@ActiveLegend</text>
+                        <text class="key-preview-count">@Fmt.Num(ActiveCount) 次</text>
+                    </div>
+                    <div class="kb-detail-info">
+                        <text class="kb-detail-name">@KeyCatalog.GetKeyName(ActiveKey)</text>
+                        <text class="kb-detail-sub">@ActiveSubtitle(snap)</text>
+                    </div>
+                </div>
+                <div class="kb-stats">
+                    <div class="kb-stat">
+                        <text class="kb-stat-label">按下次数</text>
+                        <text class="kb-stat-value">@Fmt.Num(ActiveCount) 次</text>
+                    </div>
+                    <div class="kb-stat">
+                        <text class="kb-stat-label">占全部按键</text>
+                        <text class="kb-stat-value">@Fmt.Pct(ActiveCount, snap.KeyPresses)</text>
+                    </div>
+                    <div class="kb-stat">
+                        <text class="kb-stat-label">每活跃分钟</text>
+                        <text class="kb-stat-value">@Fmt.PerMinute(ActiveCount, snap.ActiveMinutes) 次</text>
+                    </div>
+                    <div class="kb-stat">
+                        <text class="kb-stat-label">使用排名</text>
+                        <text class="kb-stat-value">@ActiveRankText()</text>
+                    </div>
+                </div>
+                <text class="kb-tip">热力图按按下次数相对最高频按键分级着色，颜色越深表示越常用。实际输入时，对应键帽会同步点亮。</text>
+            </div>
+        </div>
+
+        <div class="card combo-card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon ico-rose">
+                        <Icon Document="@AppIcons.Zap" Size="15px" />
+                    </div>
+                    <text class="card-title">组合键排行</text>
+                    <text class="card-sub">按住 Ctrl / Alt / Shift / Win 再按主键的快捷操作次数，不含单独按下的修饰键</text>
+                </div>
+                <text class="card-hint">@ComboShareText(snap)</text>
+            </div>
+            @if (Combos.Count == 0)
+            {
+                <div class="empty-state">
+                    <text class="empty-text">该时间范围内暂无组合键记录</text>
+                </div>
+            }
+            else
+            {
+                <div class="rank-list">
+                    @foreach (var combo in Combos)
+                    {
+                        <div @key="@($"{combo.Item.Key}-{combo.Item.Mods}")" class="rank-row">
+                            <div class="@(combo.Rank <= 3 ? "rank-num is-top" : "rank-num")">
+                                <text>@combo.Rank</text>
+                            </div>
+                            <text class="rank-name combo-name" title="@combo.Name">@combo.Name</text>
+                            <div class="rank-bar-track">
+                                <div class="rank-bar-fill fill-rose" style="@DashboardPage.WidthStyle(combo.Item.Count, snap.MaxComboCount)"></div>
+                            </div>
+                            <text class="rank-count">@Fmt.Compact(combo.Item.Count)</text>
+                            <text class="rank-pct">@Fmt.Pct(combo.Item.Count, snap.KeyPresses)</text>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

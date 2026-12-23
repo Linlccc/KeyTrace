@@ -1,0 +1,96 @@
+<div class="app-shell">
+    <div class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">
+                <Icon Document="@AppIcons.Keyboard" Size="20px" />
+            </div>
+            <div class="brand-copy">
+                <text class="brand-title">KeyTraceNext</text>
+                <text class="brand-sub">键鼠使用统计</text>
+            </div>
+        </div>
+
+        <text class="nav-section">导航</text>
+        <div class="nav">
+            @foreach (var item in NavItems)
+            {
+                <div @key="item.Id" class="@NavItemClass(item.Id)" role="button" tabindex="0" @onclick="() => Navigate(item.Id)">
+                    <Icon Document="@item.Icon" Size="17px" />
+                    <text class="nav-label">@item.Label</text>
+                </div>
+            }
+        </div>
+
+        <div class="sidebar-spacer"></div>
+
+        <div class="status-card">
+            <div class="status-head">
+                <div class="@StatusDotClass()"></div>
+                <text class="status-title">@LiveStatusTitle</text>
+            </div>
+            <text class="status-detail">@LiveStatusDetail</text>
+            @if (CanTogglePause)
+            {
+                <div class="status-btn" role="button" @onclick="OnTogglePause">
+                    <Icon Document="@PauseButtonIcon" Size="12px" />
+                    <text>@PauseButtonLabel</text>
+                </div>
+            }
+        </div>
+        <text class="version-text">v@(AppConstants.Version) · Powered by AwAUI</text>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-titles">
+                <text class="page-title">@CurrentTitle</text>
+                <text class="page-sub">@CurrentSubtitle</text>
+            </div>
+            @if (ShowRangeSelector)
+            {
+                <div class="range-group">
+                    @foreach (var kind in s_rangeKinds)
+                    {
+                        <div @key="kind" class="@RangeClass(kind)" role="button" tabindex="0" @onclick="() => SelectRange(kind)">@RangeSelection.KindLabel(kind)</div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="content">
+            @if (ShowRangeSelector && IsCustomRange)
+            {
+                <div class="custom-range card">
+                    <text class="custom-range-label">开始日期</text>
+                    <CalendarDatePicker Format="yyyy-MM-dd" SelectedDate="@CustomStart" SelectedDateChanged="OnCustomStartChanged" />
+                    <text class="custom-range-sep">至</text>
+                    <text class="custom-range-label">结束日期</text>
+                    <CalendarDatePicker Format="yyyy-MM-dd" SelectedDate="@CustomEnd" SelectedDateChanged="OnCustomEndChanged" />
+                    <div class="custom-range-spacer"></div>
+                    <text class="custom-range-hint">选择起止日期后自动刷新统计</text>
+                </div>
+            }
+
+            @if (ActivePageId == "keyboard")
+            {
+                <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "mouse")
+            {
+                <MousePage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "history")
+            {
+                <HistoryPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "settings")
+            {
+                <SettingsPage />
+            }
+            else
+            {
+                <DashboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+        </div>
+    </div>
+</div>

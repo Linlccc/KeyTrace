@@ -1,0 +1,53 @@
+<div class="live-strip">
+    <div class="live-main">
+        <div class="live-title-row">
+            <div class="@LiveDotClass()"></div>
+            <text class="live-title">今日实时</text>
+            <text class="@LiveChipClass()">@StatusText</text>
+        </div>
+        <text class="live-sub">@SubText</text>
+    </div>
+    <div class="live-divider"></div>
+    <div class="live-metrics">
+        <div class="live-metric">
+            <div class="live-metric-ico ico-indigo">
+                <Icon Document="@AppIcons.Keyboard" Size="15px" />
+            </div>
+            <div class="live-metric-copy">
+                <text class="live-metric-val">@Fmt.Num(_counters.Value.Keys)</text>
+                <text class="live-metric-label">今日按键</text>
+            </div>
+        </div>
+        <div class="live-metric">
+            <div class="live-metric-ico ico-sky">
+                <Icon Document="@AppIcons.PointerClick" Size="15px" />
+            </div>
+            <div class="live-metric-copy">
+                <text class="live-metric-val">@Fmt.Num(_counters.Value.Clicks)</text>
+                <text class="live-metric-label">今日点击</text>
+            </div>
+        </div>
+        <div class="live-metric">
+            <div class="live-metric-ico ico-amber">
+                <Icon Document="@AppIcons.Mouse" Size="15px" />
+            </div>
+            <div class="live-metric-copy">
+                <text class="live-metric-val">@Fmt.Num(_counters.Value.WheelSteps) 格</text>
+                <text class="live-metric-label">滚轮滚动</text>
+            </div>
+        </div>
+        <div class="live-metric">
+            <div class="live-metric-ico ico-emerald">
+                <Icon Document="@AppIcons.Move" Size="15px" />
+            </div>
+            <div class="live-metric-copy">
+                <text class="live-metric-val">@Fmt.DistanceText(_counters.Value.DistancePx)</text>
+                <text class="live-metric-label">鼠标旅程</text>
+            </div>
+        </div>
+    </div>
+    <div class="live-clock">
+        <text class="live-time">@Fmt.EventTime(_now.Value)</text>
+        <text class="live-date">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
+    </div>
+</div>
