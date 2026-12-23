@@ -14,6 +14,7 @@ using AwAUI.UI;
 using KeyTrace.Models;
 using KeyTrace.Native;
 using KeyTrace.Services;
+using KeyTrace.Views;
 
 namespace KeyTrace.Preview;
 

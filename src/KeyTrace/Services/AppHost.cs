@@ -4,6 +4,7 @@ using AwAUI.Platform;
 using AwAUI.UI;
 using KeyTrace.Models;
 using KeyTrace.Native;
+using KeyTrace.Views;
 
 namespace KeyTrace.Services;
 

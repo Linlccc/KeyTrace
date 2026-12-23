@@ -2,7 +2,7 @@ using AwA.Arc;
 using AwAUI.UI;
 using KeyTrace.Services;
 
-namespace KeyTrace;
+namespace KeyTrace.Views;
 
 public partial class LiveStrip
 {

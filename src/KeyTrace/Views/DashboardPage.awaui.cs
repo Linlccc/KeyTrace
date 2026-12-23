@@ -8,7 +8,7 @@ using KeyTrace.Services;
 using SharpHook.Data;
 using UIText = AwAUI.UI.Text;
 
-namespace KeyTrace;
+namespace KeyTrace.Views;
 
 public sealed record InsightItem(SvgDocument Icon, string Label, string Value, string Tint);
 

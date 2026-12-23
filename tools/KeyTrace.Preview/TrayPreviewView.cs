@@ -1,6 +1,7 @@
 using System;
 using AwAUI.UI;
 using KeyTrace.Services;
+using KeyTrace.Views;
 
 namespace KeyTrace.Preview;
 

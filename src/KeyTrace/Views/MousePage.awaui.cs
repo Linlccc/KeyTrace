@@ -4,7 +4,7 @@ using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
 
-namespace KeyTrace;
+namespace KeyTrace.Views;
 
 public sealed record MouseButtonBar(string Name, long Count, string ColorClass);
 

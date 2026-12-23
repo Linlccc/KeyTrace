@@ -5,7 +5,7 @@ using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
 
-namespace KeyTrace;
+namespace KeyTrace.Views;
 
 public sealed record EventFilter(string Id, string Label, long Count);
 
