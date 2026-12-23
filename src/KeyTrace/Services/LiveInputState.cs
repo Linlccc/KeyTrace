@@ -25,6 +25,8 @@ public sealed class LiveInputState
     volatile RecordingStatus _status = RecordingStatus.Starting;
     volatile string? _message;
     Action<Action>? _dispatch;
+    long _pointerPacked;
+    volatile bool _hasPointer;
 
     /// <summary>状态变化（运行 / 暂停 / 错误），经调度器投递。</summary>
     public event Action? StatusChanged;
@@ -97,6 +99,28 @@ public sealed class LiveInputState
     public void NotifyKeyState(KeyCode key, bool pressed) => Raise(() => KeyStateChanged?.Invoke(key, pressed));
 
     public void NotifyMouseButton(MouseButton button, bool pressed) => Raise(() => MouseButtonChanged?.Invoke(button, pressed));
+
+    /// <summary>记录全局指针最新位置（原始坐标：Windows / Linux 为物理像素，macOS 为全局点），仅用于实时界面展示，不参与持久化。</summary>
+    public void UpdatePointer(int x, int y)
+    {
+        Interlocked.Exchange(ref _pointerPacked, ((long)x << 32) | (uint)y);
+        _hasPointer = true;
+    }
+
+    /// <summary>读取最近一次记录的指针原始坐标；尚未收到指针事件时返回 false。</summary>
+    public bool TryGetPointer(out int x, out int y)
+    {
+        if (_hasPointer)
+        {
+            long packed = Interlocked.Read(ref _pointerPacked);
+            x = (int)(packed >> 32);
+            y = (int)(uint)packed;
+            return true;
+        }
+        x = 0;
+        y = 0;
+        return false;
+    }
 
     public TodayCounters Snapshot()
     {

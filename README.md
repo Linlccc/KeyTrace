@@ -37,7 +37,7 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 - **总览**：实时计数条（今日按键 / 点击 / 滚轮 / 移动距离，秒级刷新）、核心指标卡（含与上一周期的环比变化）、分时活跃柱状图、数据洞察（活跃时长、连续活跃天数、最近一次输入、高峰时段、最常用按键、最活跃日期）、常用按键排行、多日范围下的每日趋势图、鼠标点击构成。
 - **活跃时长口径**：基于分钟级活跃记录，连续 N 分钟无输入视为空闲（阈值可在设置中调整），两端会话合并计算。
 - **键盘热力图**：完整 104 键布局（功能键区 + 主键区 + 编辑区 + 数字小键盘），按按下次数相对最高频按键分级着色；实时监听按键状态，物理按下时对应键帽同步点亮；点击任意键帽查看单键详情（次数、占比、每活跃分钟频率、使用排名）；多日范围展示组合键排行（Ctrl / Alt / Shift / Win 组合；macOS 显示为 Ctrl / Option / Shift / Cmd，键盘底行同步为 macOS 修饰键顺序）。
-- **鼠标分析**：交互式鼠标热力图（左键 / 右键 / 中键 / 侧键 1 / 侧键 2 按点击次数相对最高频按键分级着色，实时点击时对应区域同步点亮，点击任意按键区域查看点击次数、占比、每活跃分钟频率与使用排名等详情）；按键点击分布（堆叠条 + 明细列表）、左右键占比、滚轮上下方向对比（配色与每日趋势图一致）与净滚动结论、横向滚轮统计、每日滚轮与移动趋势图、按小时的点击时段分布与峰值提示，并标注移动距离的统计口径。
+- **鼠标分析**：屏幕与指针（按系统显示器的实际相对位置等比绘制全部屏幕，实时标记鼠标所在显示器、全局坐标、屏内比例与九宫格区域，移动时约 30fps 刷新，显示器增减或缩放变化自动重排）；交互式鼠标热力图（左键 / 右键 / 中键 / 侧键 1 / 侧键 2 按点击次数相对最高频按键分级着色，实时点击时对应区域同步点亮，点击任意按键区域查看点击次数、占比、每活跃分钟频率与使用排名等详情）；按键点击分布（堆叠条 + 明细列表）、左右键占比、滚轮上下方向对比（配色与每日趋势图一致）与净滚动结论、横向滚轮统计、每日滚轮与移动趋势图、按小时的点击时段分布与峰值提示，并标注移动距离的统计口径。
 - **输入记录**：服务端分页的事件流（可翻页 / 跳页），支持按 键盘 / 鼠标 / 滚轮 筛选、按关键词或按键码搜索、点击「定位」跳转到指定时间点，鼠标与滚轮事件显示坐标。
 - **数据导出与备份**：
   - 导出统计报表（汇总 CSV，带 UTF-8 BOM 便于 Excel 打开；完整 JSON，含区间、汇总、环比、按键 / 鼠标 / 组合键分布与逐时逐日趋势）；
@@ -55,9 +55,9 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 
 - **.NET SDK 11.0.100**（`global.json` 已固定 `11.0.100` 并设置 `rollForward: latestFeature`，更新的 11.0.x 功能带亦可直接使用）
 - **Windows 10 / 11 x64**（本项目在 Windows 11 x64 上开发与验证）、**macOS 12+（x64 / arm64）**、**Linux x64 / arm64**；工程按目标 RID 条件引用 AwAUI `Desktop.Windows` / `Desktop.macOS` / `Desktop.Linux` 桌面后端，SharpHook 与 AwAUI 本身均为跨平台库
-  - **跨平台实现**：托盘单击菜单与托盘定位（AwAUI `Screens`）、弹窗激活（`Window.Activate()`）与失焦关闭（`Deactivated`）、原生标题栏深浅色（`Window.Theme`）、系统深浅色偏好监听（`IAppearancePreference`，X11 / Wayland 经平台服务接入，Windows / macOS 在窗口挂载时提前接入，避免非 Windows 首屏浅色闪烁）、数据目录打开（AwAUI `Launcher`，不可用时回退系统 Shell）、全局快捷键（`GlobalHotKeyService`）、开机自启动（AutoLaunch：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）均走 AwAUI / 跨平台库能力，不依赖项目内 P/Invoke
+  - **跨平台实现**：托盘单击菜单与托盘定位（AwAUI `Screens`）、屏幕与指针板块的显示器枚举（AwAUI `Screens`，Windows / macOS / X11 分别读取显示器布局与缩放）、弹窗激活（`Window.Activate()`）与失焦关闭（`Deactivated`）、原生标题栏深浅色（`Window.Theme`）、系统深浅色偏好监听（`IAppearancePreference`，X11 / Wayland 经平台服务接入，Windows / macOS 在窗口挂载时提前接入，避免非 Windows 首屏浅色闪烁）、数据目录打开（AwAUI `Launcher`，不可用时回退系统 Shell）、全局快捷键（`GlobalHotKeyService`）、开机自启动（AutoLaunch：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）均走 AwAUI / 跨平台库能力，不依赖项目内 P/Invoke
   - **macOS**：输入监听需要授予「辅助功能」权限。非静默启动时通过 SharpHook `UioHookProvider.IsAxApiEnabled(true)` 弹出系统授权提示；未授权时状态为“缺少权限”，看门狗每 2 秒检测并在授权后自动启动钩子，设置页提供“打开系统设置”与“重新检测权限”。快捷键主键范围按 macOS 过滤（不支持 F13–F24 / Insert / PrintScreen / Pause，注册失败时区分按键不支持 / 配置无效 / 被占用），界面与快捷键修饰键显示为 Option / Cmd。发布包为托管自包含，首次运行若被 Gatekeeper 拦截可对解压目录执行 `xattr -dr com.apple.quarantine <目录>`；AutoLaunch 1.0.1 生成 LaunchAgent plist 时未对路径做 XML 转义，请将程序放在不含 `&` / `<` 等字符的路径下
-  - **Linux**：X11 会话使用 XRecord 后端；Wayland 会话使用 SharpHook 的 libinput / uinput 后端，需要当前用户可访问 `/dev/input` 与 `/dev/uinput`（加入 `input` 组并配置 udev 规则），否则启动失败时界面会提示并周期性重试，日志会记录请求与实际加载的后端。Wayland 指针移动通过相对移动事件统计，点击 / 滚轮事件的坐标可能为 (0,0)（不影响计数与移动距离）。托盘基于 StatusNotifierItem，GNOME 需安装 AppIndicator 扩展；无托盘图标时关闭主窗口将退出应用，重新启动会通过单实例机制唤起已有实例的主窗口
+  - **Linux**：X11 会话使用 XRecord 后端；Wayland 会话使用 SharpHook 的 libinput / uinput 后端，需要当前用户可访问 `/dev/input` 与 `/dev/uinput`（加入 `input` 组并配置 udev 规则），否则启动失败时界面会提示并周期性重试，日志会记录请求与实际加载的后端。Wayland 指针移动通过相对移动事件统计，点击 / 滚轮事件的坐标可能为 (0,0)（不影响计数与移动距离），且系统不提供全局指针绝对坐标，鼠标页「屏幕与指针」板块仅展示显示器布局。托盘基于 StatusNotifierItem，GNOME 需安装 AppIndicator 扩展；无托盘图标时关闭主窗口将退出应用，重新启动会通过单实例机制唤起已有实例的主窗口
   - **仍仅 Windows**：排除应用（前台应用进程识别）、锁屏 / 睡眠自动暂停（`SessionMonitor`，AwAUI 暂无跨平台的会话与电源事件服务）、管理员窗口 UIPI 限制说明（非 Windows 平台设置页会自动隐藏相关控件并给出提示）。托盘菜单目前固定弹在主显示器工作区角落，多显示器场景下非主屏上的托盘图标也会在主屏角落弹出菜单
 - 无需单独安装数据库：SQLite 由 `Microsoft.Data.Sqlite` 内嵌，首次运行自动建库
 
@@ -84,7 +84,7 @@ dotnet run --project src/KeyTrace
 
 ## 测试
 
-`tests/KeyTrace.Tests` 使用 xUnit 覆盖核心逻辑（范围计算、快捷键解析与格式化 / 失败原因 / macOS 按键过滤、偏好持久化、实时状态、指针移动距离换算、SQLite 存储与分页 / 备份恢复 / 清理、导出 CSV / JSON、旧库回溯等，共 157 个用例）：
+`tests/KeyTrace.Tests` 使用 xUnit 覆盖核心逻辑（范围计算、快捷键解析与格式化 / 失败原因 / macOS 按键过滤、偏好持久化、实时状态、指针移动距离换算、显示器布局映射与指针定位、SQLite 存储与分页 / 备份恢复 / 清理、导出 CSV / JSON、旧库回溯等，共 165 个用例）：
 
 ```powershell
 dotnet test tests/KeyTrace.Tests/KeyTrace.Tests.csproj -c Debug

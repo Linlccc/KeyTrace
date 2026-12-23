@@ -64,6 +64,15 @@ internal static class Program
 
         var application = new PreviewApplication(isTray ? "tray" : page, opaque);
         var platform = new HeadlessPlatform { DefaultScale = 1, DefaultScrollbarStyle = ScrollbarStyle.Classic };
+        if (string.Equals(page, "mouse", StringComparison.OrdinalIgnoreCase))
+        {
+            // 演示双屏布局：主屏 1920×1080、副屏 2560×1440（均按 125% 缩放），指针落在副屏右下方
+            platform.HeadlessScreens.SetScreens(
+                new Screen("Demo Primary", new Rect(0, 0, 1536, 864), new Rect(0, 0, 1536, 824), 1.25, isPrimary: true),
+                new Screen("Demo External", new Rect(1536, -144, 2048, 1152), new Rect(1536, -144, 2048, 1152), 1.25));
+            AppServices.Live.UpdatePointer(3795, 845);
+        }
+        AppServices.SetScreens(platform.Screens);
         var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions { Title = "KeyTrace", Size = new Size(width, height) });
         using var renderer = new SoftwareRenderBackend();
         var clock = new ManualUIClock();

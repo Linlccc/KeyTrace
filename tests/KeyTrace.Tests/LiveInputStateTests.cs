@@ -109,6 +109,30 @@ public sealed class LiveInputStateTests
     }
 
     [Fact]
+    public void Pointer_UnknownUntilUpdated_ThenRoundTripsExtremeCoordinates()
+    {
+        LiveInputState state = new();
+        Assert.False(state.TryGetPointer(out int x, out int y));
+        Assert.Equal(0, x);
+        Assert.Equal(0, y);
+
+        state.UpdatePointer(-1280, 720);
+        Assert.True(state.TryGetPointer(out x, out y));
+        Assert.Equal(-1280, x);
+        Assert.Equal(720, y);
+
+        state.UpdatePointer(3795, -845);
+        Assert.True(state.TryGetPointer(out x, out y));
+        Assert.Equal(3795, x);
+        Assert.Equal(-845, y);
+
+        state.UpdatePointer(int.MaxValue, int.MinValue);
+        Assert.True(state.TryGetPointer(out x, out y));
+        Assert.Equal(int.MaxValue, x);
+        Assert.Equal(int.MinValue, y);
+    }
+
+    [Fact]
     public void SetDispatcher_RoutesEventsThroughCustomDispatcher()
     {
         LiveInputState state = new();

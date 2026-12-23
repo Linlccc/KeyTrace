@@ -493,9 +493,11 @@ public sealed class RecordService : IDisposable
 
     void OnPointerMoved(MouseHookEventArgs e)
     {
-        if (!CanRecordMouse()) return;
         int x = e.Data.X;
         int y = e.Data.Y;
+        // 指针位置供「屏幕与指针」板块实时展示；暂停记录时也保持更新
+        _live.UpdatePointer(x, y);
+        if (!CanRecordMouse()) return;
         int dx;
         int dy;
         lock (_inputGate)

@@ -11,6 +11,7 @@ public static class AppServices
     static IStatsSource s_stats = new NullStatsSource();
     static StorageService? s_storage;
     static StorageProvider? s_storageProvider;
+    static Screens? s_screens;
     static Action<Action>? s_post;
     static Action<bool>? s_pauseHandler;
     static Timer? s_tickTimer;
@@ -30,6 +31,9 @@ public static class AppServices
 
     /// <summary>平台文件选择 / 保存对话框服务。</summary>
     public static StorageProvider? StorageProvider => s_storageProvider;
+
+    /// <summary>本机显示器布局（AwAUI 跨平台 Screens 服务；不可用时为 null）。</summary>
+    public static Screens? Screens => s_screens;
 
     /// <summary>是否正在使用演示数据源（无头预览）。</summary>
     public static bool IsDemo { get; private set; }
@@ -75,6 +79,8 @@ public static class AppServices
     }
 
     public static void SetStorageProvider(StorageProvider? provider) => s_storageProvider = provider;
+
+    public static void SetScreens(Screens? screens) => s_screens = screens;
 
     public static void SetPauseHandler(Action<bool>? handler) => s_pauseHandler = handler;
 
