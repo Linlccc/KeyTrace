@@ -16,6 +16,9 @@ public sealed class LiveInputState
 {
     readonly object _dayGate = new();
     readonly object _distanceGate = new();
+    readonly object _heldGate = new();
+    readonly HashSet<KeyCode> _heldKeys = [];
+    readonly HashSet<MouseButton> _heldButtons = [];
     long _todayKeys;
     long _todayClicks;
     long _todayWheelSteps;
@@ -36,6 +39,9 @@ public sealed class LiveInputState
 
     /// <summary>实时鼠标按键按下 / 释放。</summary>
     public event Action<MouseButton, bool>? MouseButtonChanged;
+
+    /// <summary>实时垂直滚轮滚动（正值为向上，负值为向下）。</summary>
+    public event Action<int>? WheelScrolled;
 
     public void SetDispatcher(Action<Action>? dispatch) => _dispatch = dispatch;
 
@@ -96,9 +102,43 @@ public sealed class LiveInputState
         Raise(() => StatusChanged?.Invoke());
     }
 
-    public void NotifyKeyState(KeyCode key, bool pressed) => Raise(() => KeyStateChanged?.Invoke(key, pressed));
+    public void NotifyKeyState(KeyCode key, bool pressed)
+    {
+        lock (_heldGate)
+        {
+            if (pressed) _heldKeys.Add(key);
+            else _heldKeys.Remove(key);
+        }
+        Raise(() => KeyStateChanged?.Invoke(key, pressed));
+    }
 
-    public void NotifyMouseButton(MouseButton button, bool pressed) => Raise(() => MouseButtonChanged?.Invoke(button, pressed));
+    public void NotifyMouseButton(MouseButton button, bool pressed)
+    {
+        lock (_heldGate)
+        {
+            if (pressed) _heldButtons.Add(button);
+            else _heldButtons.Remove(button);
+        }
+        Raise(() => MouseButtonChanged?.Invoke(button, pressed));
+    }
+
+    public void NotifyWheel(int steps)
+    {
+        if (steps == 0) return;
+        Raise(() => WheelScrolled?.Invoke(steps));
+    }
+
+    /// <summary>当前按住的按键快照（供页面挂载时同步初始状态）。</summary>
+    public KeyCode[] HeldKeys()
+    {
+        lock (_heldGate) return [.. _heldKeys];
+    }
+
+    /// <summary>当前按住的鼠标按键快照。</summary>
+    public MouseButton[] HeldButtons()
+    {
+        lock (_heldGate) return [.. _heldButtons];
+    }
 
     /// <summary>记录全局指针最新位置（原始坐标：Windows / Linux 为物理像素，macOS 为全局点），仅用于实时界面展示，不参与持久化。</summary>
     public void UpdatePointer(int x, int y)

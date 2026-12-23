@@ -14,10 +14,11 @@ public partial class MainView
     public static readonly IReadOnlyList<NavItem> NavItems =
     [
         new("dashboard", "01", "总览", AppIcons.Dashboard),
-        new("keyboard", "02", "键盘", AppIcons.Keyboard),
-        new("mouse", "03", "鼠标", AppIcons.Mouse),
-        new("history", "04", "记录", AppIcons.History),
-        new("settings", "05", "设置", AppIcons.Settings),
+        new("live", "02", "实时", AppIcons.Activity),
+        new("keyboard", "03", "键盘", AppIcons.Keyboard),
+        new("mouse", "04", "鼠标", AppIcons.Mouse),
+        new("history", "05", "记录", AppIcons.History),
+        new("settings", "06", "设置", AppIcons.Settings),
     ];
 
     static readonly RangeKind[] s_rangeKinds =
@@ -45,6 +46,7 @@ public partial class MainView
     bool _reloading;
     int _loadVersion;
     int _appliedIdleGap = AppServices.Prefs.IdleGapMinutes;
+    DateOnly _lastToday = DateOnly.FromDateTime(DateTime.Now);
 
     /// <summary>可选的初始页面（无头预览用）；未设置时跟随导航请求。</summary>
     public string? InitialPage { get; set; }
@@ -71,7 +73,7 @@ public partial class MainView
 
     bool IsCustomRange => ActiveKind == RangeKind.Custom;
 
-    bool ShowRangeSelector => ActivePageId != "settings";
+    bool ShowRangeSelector => ActivePageId is not ("settings" or "live");
 
     IReadOnlyList<RangeKind> RangeKinds => s_rangeKinds;
 
@@ -112,6 +114,7 @@ public partial class MainView
 
     string CurrentTitle => ActivePageId switch
     {
+        "live" => "今日实时",
         "keyboard" => "键盘热力图",
         "mouse" => "鼠标分析",
         "history" => "输入记录",
@@ -127,6 +130,7 @@ public partial class MainView
             string page = ActivePageId;
             return page switch
             {
+                "live" => "键盘、鼠标与指针位置实时舞台 · 今日累计",
                 "keyboard" => "按键频率热力图与单键明细 · " + range.Label,
                 "mouse" => "点击构成、滚轮方向与时段分布 · " + range.Label,
                 "history" => "浏览、筛选与定位所选时间范围内的输入事件 · " + range.Label,
@@ -279,7 +283,13 @@ public partial class MainView
         base.OnUnmount();
     }
 
-    void Navigate(string page) => _pageId.Value = NormalizePage(page);
+    void Navigate(string page)
+    {
+        string normalized = NormalizePage(page);
+        if (_pageId.Value == normalized) return;
+        _pageId.Value = normalized;
+        RequestReload();
+    }
 
     void SelectRange(RangeKind kind)
     {
@@ -316,8 +326,15 @@ public partial class MainView
 
     void OnTick()
     {
-        _now.Value = DateTime.Now;
-        AppServices.Range.Refresh(DateTime.Now);
+        DateTime now = DateTime.Now;
+        _now.Value = now;
+        DateOnly today = DateOnly.FromDateTime(now);
+        if (today != _lastToday)
+        {
+            _lastToday = today;
+            RequestReload();
+        }
+        AppServices.Range.Refresh(now);
     }
 
     void OnLiveStatusChanged() => _liveRev.Value++;
@@ -375,7 +392,9 @@ public partial class MainView
 
     async Task LoadAsync()
     {
-        RangeSelection range = AppServices.Range.Current;
+        RangeSelection range = ActivePageId == "live"
+            ? RangeSelection.Create(RangeKind.Today, DateTime.Now)
+            : AppServices.Range.Current;
         int version = Interlocked.Increment(ref _loadVersion);
         StatsSnapshot snapshot = await AppServices.Stats.QueryAsync(range, AppServices.Prefs.IdleGapMinutes);
         AppServices.Post(() =>

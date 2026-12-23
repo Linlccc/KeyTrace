@@ -184,4 +184,30 @@ public sealed class ScreenMapTests
         Assert.False(unknown.OnScreen);
         Assert.Equal(2, unknown.Cells.Count);
     }
+
+    [Fact]
+    public void Build_CustomLimits_ScalesCanvasToRequestedBounds()
+    {
+        Screen[] screens =
+        [
+            Make(0, 0, 1920, 1080, primary: true),
+            Make(1920, 0, 2560, 1080),
+        ];
+
+        ScreenMap.Layout wide = ScreenMap.Build(screens, rawIsPhysical: true, hasPointer: true, 3000, 500, maxWidth: 560, maxHeight: 150)!;
+        Assert.Equal(560, wide.CanvasWidth, 2);
+        Assert.Equal(135, wide.CanvasHeight, 2);
+        Assert.Equal(1, wide.ActiveIndex);
+        Assert.Equal(2, wide.Cells.Count);
+        Assert.Equal(560, wide.Cells[1].X + wide.Cells[1].Width, 2);
+
+        Screen[] stacked =
+        [
+            Make(0, 0, 1920, 1080, primary: true),
+            Make(0, 1080, 1920, 1080),
+        ];
+        ScreenMap.Layout tall = ScreenMap.Build(stacked, rawIsPhysical: true, hasPointer: true, 100, 100, maxWidth: 560, maxHeight: 150)!;
+        Assert.Equal(133.33, tall.CanvasWidth, 2);
+        Assert.Equal(150, tall.CanvasHeight, 2);
+    }
 }

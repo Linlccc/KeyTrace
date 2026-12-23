@@ -462,6 +462,7 @@ public sealed class RecordService : IDisposable
         if (e.Data.Direction == MouseWheelScrollDirection.Vertical)
         {
             _live.RecordWheel(rotation);
+            _live.NotifyWheel(rotation);
             _mouseQueue.Enqueue(new MouseEventRecord(time, RecordType.Wheel, MouseButton.NoButton, e.Data.X, e.Data.Y, rotation));
         }
         else

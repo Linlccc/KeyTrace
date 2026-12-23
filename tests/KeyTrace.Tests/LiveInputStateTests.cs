@@ -109,6 +109,50 @@ public sealed class LiveInputStateTests
     }
 
     [Fact]
+    public void HeldSnapshots_TrackPressedKeysAndButtons()
+    {
+        LiveInputState state = new();
+        Assert.Empty(state.HeldKeys());
+        Assert.Empty(state.HeldButtons());
+
+        state.NotifyKeyState(KeyCode.VcW, true);
+        state.NotifyKeyState(KeyCode.VcA, true);
+        state.NotifyKeyState(KeyCode.VcW, true);
+        state.NotifyKeyState(KeyCode.VcW, false);
+        state.NotifyKeyState(KeyCode.VcW, false);
+        state.NotifyMouseButton(MouseButton.Button1, true);
+        state.NotifyMouseButton(MouseButton.Button2, true);
+        state.NotifyMouseButton(MouseButton.Button1, false);
+
+        KeyCode[] keys = state.HeldKeys();
+        Assert.Single(keys);
+        Assert.Equal(KeyCode.VcA, keys[0]);
+        MouseButton[] buttons = state.HeldButtons();
+        Assert.Single(buttons);
+        Assert.Equal(MouseButton.Button2, buttons[0]);
+
+        state.NotifyKeyState(KeyCode.VcA, false);
+        state.NotifyMouseButton(MouseButton.Button2, false);
+        Assert.Empty(state.HeldKeys());
+        Assert.Empty(state.HeldButtons());
+    }
+
+    [Fact]
+    public void NotifyWheel_RaisesWheelScrolledIgnoringZero()
+    {
+        LiveInputState state = new();
+        List<int> steps = [];
+        state.WheelScrolled += steps.Add;
+
+        state.NotifyWheel(0);
+        Assert.Empty(steps);
+
+        state.NotifyWheel(2);
+        state.NotifyWheel(-3);
+        Assert.Equal(new[] { 2, -3 }, steps);
+    }
+
+    [Fact]
     public void Pointer_UnknownUntilUpdated_ThenRoundTripsExtremeCoordinates()
     {
         LiveInputState state = new();

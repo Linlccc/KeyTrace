@@ -64,7 +64,7 @@ public static class AppServices
     /// <summary>主窗口可见性变化（隐藏到托盘 / 重新显示）。</summary>
     public static event Action? UiActiveChanged;
 
-    /// <summary>请求切换到指定页面（"dashboard" / "keyboard" / "mouse" / "history" / "settings"）。</summary>
+    /// <summary>请求切换到指定页面（"dashboard" / "live" / "keyboard" / "mouse" / "history" / "settings"）。</summary>
     public static event Action<string>? NavigationRequested;
 
     public static void Configure(IStatsSource stats, Action<Action>? post, bool isDemo, StorageService? storage = null, StorageProvider? storageProvider = null)

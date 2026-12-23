@@ -31,9 +31,11 @@ internal static class ScreenMap
 
     /// <param name="screens">AwAUI 枚举到的显示器（逻辑像素 Bounds）。</param>
     /// <param name="rawIsPhysical">指针原始坐标是否为物理像素（Windows / Linux）而非逻辑点（macOS）。</param>
-    public static Layout? Build(IReadOnlyList<Screen>? screens, bool rawIsPhysical, bool hasPointer, int rawX, int rawY)
+    public static Layout? Build(IReadOnlyList<Screen>? screens, bool rawIsPhysical, bool hasPointer, int rawX, int rawY, double maxWidth = MaxCanvasWidth, double maxHeight = MaxCanvasHeight)
     {
         if (screens is null || screens.Count == 0) return null;
+        double limitW = maxWidth > 0 ? maxWidth : MaxCanvasWidth;
+        double limitH = maxHeight > 0 ? maxHeight : MaxCanvasHeight;
         List<Screen> ordered = [];
         foreach (Screen screen in screens)
         {
@@ -64,7 +66,7 @@ internal static class ScreenMap
         }
         double unionW = Math.Max(1, maxX - minX);
         double unionH = Math.Max(1, maxY - minY);
-        double scale = Math.Min(MaxCanvasWidth / unionW, MaxCanvasHeight / unionH);
+        double scale = Math.Min(limitW / unionW, limitH / unionH);
 
         int active = -1;
         double rawScale = 1;

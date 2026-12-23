@@ -13,6 +13,7 @@ using KeyTrace.Models;
 using KeyTrace.Native;
 using KeyTrace.Services;
 using KeyTrace.Views;
+using SharpHook.Data;
 
 namespace KeyTrace.Preview;
 
@@ -27,6 +28,7 @@ internal static class Program
         if (string.Equals(page, "logo", StringComparison.OrdinalIgnoreCase))
             return ExportLogo(args);
         bool isTray = string.Equals(page, "tray", StringComparison.OrdinalIgnoreCase);
+        bool isLive = string.Equals(page, "live", StringComparison.OrdinalIgnoreCase);
         string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
         RangeKind range = ParseRange(Option(args, "--range"));
         int width = IntOption(args, "--width", isTray ? 720 : 1280);
@@ -62,7 +64,7 @@ internal static class Program
 
         var application = new PreviewApplication(isTray ? "tray" : page, opaque);
         var platform = new HeadlessPlatform { DefaultScale = 1, DefaultScrollbarStyle = ScrollbarStyle.Classic };
-        if (string.Equals(page, "mouse", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(page, "mouse", StringComparison.OrdinalIgnoreCase) || isLive)
         {
             // 演示双屏布局：主屏 1920×1080、副屏 2560×1440（均按 125% 缩放），指针落在副屏右下方
             platform.HeadlessScreens.SetScreens(
@@ -102,6 +104,15 @@ internal static class Program
         {
             clock.Advance(platform.FrameInterval);
             platform.RunFrame();
+            if (isLive && i == 2 && !empty && !paused && !noPermission)
+            {
+                // 注入演示输入：W/A/S/D + 鼠标左键同时按住，点亮键盘、鼠标、连击、按住与日志
+                AppServices.Live.NotifyKeyState(KeyCode.VcW, true);
+                AppServices.Live.NotifyKeyState(KeyCode.VcA, true);
+                AppServices.Live.NotifyKeyState(KeyCode.VcS, true);
+                AppServices.Live.NotifyKeyState(KeyCode.VcD, true);
+                AppServices.Live.NotifyMouseButton(MouseButton.Button1, true);
+            }
             // 模拟运行中切换主题：渲染后半程切换到相反主题，验证整个窗口随主题即时刷新
             if (switchTheme && i == frames / 2)
                 AppServices.Prefs.SetTheme(theme == "dark" ? ThemeMode.Light : ThemeMode.Dark);

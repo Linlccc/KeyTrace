@@ -86,7 +86,11 @@
                 </div>
             }
 
-            @if (ActivePageId == "keyboard")
+            @if (ActivePageId == "live")
+            {
+                <LivePage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "keyboard")
             {
                 <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
             }
