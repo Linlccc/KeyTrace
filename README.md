@@ -111,6 +111,7 @@ KeyTrace/
 ├─ KeyTrace.slnx
 ├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
 ├─ global.json                    # SDK 11.0.100
+├─ .github/workflows/release.yml  # 打 tag 自动测试并发布三平台程序包
 ├─ docs/logo/                     # 品牌 Logo：像素风矢量母版 logo.svg（16×16 源网格）与 PNG 导出
 ├─ docs/screenshots/              # README 界面截图
 ├─ src/KeyTrace/
@@ -158,7 +159,22 @@ dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs
 
 ## 发布
 
-Release 配置默认启用 NativeAOT。Windows 上可直接发布 NativeAOT 原生可执行文件（目标机器无需安装 .NET 运行时），macOS / Linux 包已在 Windows 上通过托管自包含方式生成（含 .NET 运行时，同样无需预装；如在目标系统上本地发布，也可去掉 `-p:PublishAot=false` 使用目标平台工具链生成 NativeAOT）。
+Release 配置默认启用 NativeAOT。Windows 上可直接发布 NativeAOT 原生可执行文件（目标机器无需安装 .NET 运行时），macOS / Linux 使用托管自包含方式发布（含 .NET 运行时，同样无需预装；去掉 `-p:PublishAot=false` 后可在目标系统本地生成 NativeAOT）。
+
+**GitHub Actions 自动发布（三平台）**
+
+推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵发布 5 个架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件：
+
+| 平台 | 运行器 | 发布产物 | 打包方式 |
+| --- | --- | --- | --- |
+| Windows | `windows-latest` | `KeyTrace-<版本>-win-x64.zip` | NativeAOT |
+| Linux | `ubuntu-latest` | `KeyTrace-<版本>-linux-x64.tar.gz`、`KeyTrace-<版本>-linux-arm64.tar.gz` | 托管自包含 |
+| macOS | `macos-latest` | `KeyTrace-<版本>-osx-x64.tar.gz`、`KeyTrace-<版本>-osx-arm64.tar.gz` | 托管自包含 |
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 **Windows x64（NativeAOT）**
 
@@ -189,7 +205,7 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization / InvariantTimezone、移除堆栈符号等体积预设）。
 - 发布托管版本（任意平台）：追加 `-p:PublishAot=false --self-contained true`。
-- 当前 `artifacts/`（已加入 `.gitignore`，不随仓库提交）包含：`KeyTrace-1.0.0-win-x64.zip`（`KeyTrace-1.0.0-win-x64/` 目录与压缩包）。
+- 当前本地 `artifacts/`（已加入 `.gitignore`，不随仓库提交）可包含手动发布生成的产物，例如 Windows 包 `KeyTrace-1.0.0-win-x64.zip`（`KeyTrace-1.0.0-win-x64/` 目录与压缩包）；GitHub Actions 的自动发布产物直接挂在对应标签的 GitHub Release 上。
 
 ## 品牌 Logo
 
