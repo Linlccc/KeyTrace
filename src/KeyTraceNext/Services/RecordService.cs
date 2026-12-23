@@ -236,7 +236,10 @@ public sealed class RecordService : IDisposable
         lock (_inputGate)
         {
             if (notify)
+            {
                 foreach (KeyCode key in _pressedKeys) _live.NotifyKeyState(key, false);
+                foreach (MouseButton button in _pressedButtons) _live.NotifyMouseButton(button, false);
+            }
             _pressedKeys.Clear();
             _pressedButtons.Clear();
             _hasLastPos = false;
@@ -267,6 +270,7 @@ public sealed class RecordService : IDisposable
                 if (hit)
                 {
                     foreach (KeyCode key in _pressedKeys) _live.NotifyKeyState(key, false);
+                    foreach (MouseButton button in _pressedButtons) _live.NotifyMouseButton(button, false);
                     _pressedKeys.Clear();
                     _pressedButtons.Clear();
                 }
@@ -374,6 +378,7 @@ public sealed class RecordService : IDisposable
         bool isNew;
         lock (_inputGate) isNew = _pressedButtons.Add(button);
         if (!isNew) return;
+        _live.NotifyMouseButton(button, true);
         _live.RecordMouseClick();
         _mouseQueue.Enqueue(new MouseEventRecord(e.EventTime.ToUnixTimeMilliseconds(), RecordType.Pressed, button, e.Data.X, e.Data.Y, 0));
     }
@@ -384,6 +389,7 @@ public sealed class RecordService : IDisposable
         MouseButton button = e.Data.Button;
         if (button == MouseButton.NoButton) return;
         lock (_inputGate) _pressedButtons.Remove(button);
+        _live.NotifyMouseButton(button, false);
         _mouseQueue.Enqueue(new MouseEventRecord(e.EventTime.ToUnixTimeMilliseconds(), RecordType.Released, button, e.Data.X, e.Data.Y, 0));
     }
 

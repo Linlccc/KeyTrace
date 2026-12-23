@@ -284,4 +284,151 @@
     border-bottom: 4px solid rgba(0, 0, 0, 0.16);
     box-shadow: 0 10px 20px var(--arc-accent-subtle);
   }
+
+  /* 鼠标热力图 */
+  .mouse-stage {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 0 4px;
+  }
+
+  .mouse-frame {
+    position: relative;
+    width: 232px;
+    height: 368px;
+    margin-left: 28px;
+    flex-shrink: 0;
+  }
+
+  .mouse-body {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 116px 116px 92px 92px / 122px 122px 96px 96px;
+    border: 1px solid var(--arc-border);
+    background-color: var(--arc-surface);
+    box-shadow: var(--arc-shadow-resting);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mouse-top {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    height: 156px;
+    flex-shrink: 0;
+  }
+
+  .mouse-hit {
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.14s ease, box-shadow 0.12s ease;
+  }
+
+  .mouse-btn {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .mouse-btn-left {
+    border-radius: 102px 18px 16px 18px;
+  }
+
+  .mouse-btn-right {
+    border-radius: 18px 102px 18px 16px;
+  }
+
+  .mouse-wheel {
+    position: absolute;
+    top: 18px;
+    left: 98px;
+    width: 36px;
+    height: 78px;
+    border-radius: 18px;
+  }
+
+  .mouse-wheel-ribs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+
+  .mouse-rib {
+    width: 14px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: currentColor;
+    opacity: 0.45;
+  }
+
+  .mouse-side {
+    position: absolute;
+    width: 38px;
+    height: 54px;
+    border-radius: 14px 6px 6px 14px;
+  }
+
+  .mouse-side-1 {
+    top: 178px;
+    left: -26px;
+  }
+
+  .mouse-side-2 {
+    top: 236px;
+    left: -26px;
+  }
+
+  .mouse-palm {
+    flex: 1 1 0%;
+    min-height: 0;
+    border-radius: 22px 22px 86px 86px / 22px 22px 94px 94px;
+    border: 1px solid var(--arc-border-subtle);
+    background-color: var(--arc-surface-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-top: 12px;
+  }
+
+  .mouse-hit.heat-0 { background-color: var(--kt-k0-bg); border-color: var(--kt-k0-bd); color: var(--kt-k0-fg); }
+  .mouse-hit.heat-1 { background-color: var(--kt-k1-bg); border-color: var(--kt-k1-bd); color: var(--kt-k1-fg); }
+  .mouse-hit.heat-2 { background-color: var(--kt-k2-bg); border-color: var(--kt-k2-bd); color: var(--kt-k2-fg); }
+  .mouse-hit.heat-3 { background-color: var(--kt-k3-bg); border-color: var(--kt-k3-bd); color: var(--kt-k3-fg); }
+  .mouse-hit.heat-4 { background-color: var(--kt-k4-bg); border-color: var(--kt-k4-bd); color: var(--kt-k4-fg); }
+  .mouse-hit.heat-5 { background-color: var(--kt-k5-bg); border-color: var(--kt-k5-bd); color: var(--kt-k5-fg); }
+
+  .mouse-hit:hover {
+    border-color: var(--arc-accent);
+  }
+
+  .mouse-hit.is-selected {
+    border-color: var(--arc-accent);
+    box-shadow: 0 0 0 2px var(--arc-accent-subtle);
+  }
+
+  .mouse-hit.is-pressed {
+    background-color: var(--arc-accent);
+    border-color: var(--arc-accent);
+    color: var(--arc-accent-foreground);
+    transform: translateY(1px);
+    box-shadow: 0 0 0 2px var(--arc-accent-subtle);
+  }
 }

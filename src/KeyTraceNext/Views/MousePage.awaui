@@ -20,9 +20,119 @@ else
             <MetricCard Label="左键占比" Value="@LeftShareMetric(snap)" Subtext="@LeftShareFoot(snap)" Icon="@AppIcons.Zap" />
         </div>
 
-        <Alert Tone="@AlertTone.Info" Icon="@AppIcons.Info" Description="统计口径：移动距离按指针在屏幕上的轨迹逐帧累计（已过滤异常跳变），按 96 DPI 换算为米，并非起点到终点的直线位移；滚轮格数按滚轮刻度累计，横向滚轮单独统计。" />
+        <Card>
+            <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                        <Icon Document="@AppIcons.Mouse" Size="16px" />
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <CardTitle Class="text-base">鼠标热力图</CardTitle>
+                        <CardDescription>点击任意按键区域查看按键详情</CardDescription>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 pt-1.5">
+                    <div class="heat-legend">
+                        <text>少</text>
+                        <div class="heat-swatch sw-0"></div>
+                        <div class="heat-swatch sw-1"></div>
+                        <div class="heat-swatch sw-2"></div>
+                        <div class="heat-swatch sw-3"></div>
+                        <div class="heat-swatch sw-4"></div>
+                        <div class="heat-swatch sw-5"></div>
+                        <text>多</text>
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                        <div class="size-1.5 rounded-full bg-accent"></div>
+                        <text>@PressedMetaText()</text>
+                    </div>
+                </div>
+            </CardHeader>
 
-        <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-stretch gap-4">
+            <CardContent Class="pb-6 pt-2">
+                <div class="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)] items-center gap-6">
+                    <div class="mouse-stage">
+                        <div class="mouse-frame">
+                            <div class="mouse-body">
+                                <div class="mouse-top">
+                                    <div class="@ButtonClass(snap, MouseButton.Button1)" role="button" title="@ButtonTip(snap, MouseButton.Button1)" @onclick="() => SelectButton(MouseButton.Button1)">
+                                        <text class="text-[13px] font-semibold leading-none">左键</text>
+                                        <text class="mt-1.5 text-xl font-bold leading-none tabular-nums">@Fmt.Num(CountOf(snap, MouseButton.Button1))</text>
+                                        <text class="mt-1 text-[11px] leading-none tabular-nums opacity-80">@Fmt.Pct(CountOf(snap, MouseButton.Button1), snap.MouseClicks)</text>
+                                    </div>
+                                    <div class="@ButtonClass(snap, MouseButton.Button2)" role="button" title="@ButtonTip(snap, MouseButton.Button2)" @onclick="() => SelectButton(MouseButton.Button2)">
+                                        <text class="text-[13px] font-semibold leading-none">右键</text>
+                                        <text class="mt-1.5 text-xl font-bold leading-none tabular-nums">@Fmt.Num(CountOf(snap, MouseButton.Button2))</text>
+                                        <text class="mt-1 text-[11px] leading-none tabular-nums opacity-80">@Fmt.Pct(CountOf(snap, MouseButton.Button2), snap.MouseClicks)</text>
+                                    </div>
+                                </div>
+                                <div class="mouse-palm">
+                                    <div class="mb-1 flex size-8 items-center justify-center rounded-[10px] bg-surface text-secondary shadow-resting">
+                                        <Icon Document="@AppIcons.Move" Size="14px" />
+                                    </div>
+                                    <text class="text-[11px] leading-none text-muted">指针移动距离</text>
+                                    <text class="mt-1 text-[22px] font-bold leading-none tabular-nums text-foreground">@MoveValue(snap)</text>
+                                </div>
+                            </div>
+                            <div class="@ButtonClass(snap, MouseButton.Button3)" role="button" title="@ButtonTip(snap, MouseButton.Button3)" @onclick="() => SelectButton(MouseButton.Button3)">
+                                <div class="mouse-wheel-ribs">
+                                    <div class="mouse-rib"></div>
+                                    <div class="mouse-rib"></div>
+                                    <div class="mouse-rib"></div>
+                                </div>
+                                <text class="text-[10px] font-semibold leading-none">中键</text>
+                                <text class="mt-1 text-[10px] font-medium leading-none tabular-nums opacity-85">@Fmt.Compact(CountOf(snap, MouseButton.Button3))</text>
+                            </div>
+                            <div class="@ButtonClass(snap, MouseButton.Button4)" role="button" title="@ButtonTip(snap, MouseButton.Button4)" @onclick="() => SelectButton(MouseButton.Button4)">
+                                <text class="text-[10px] font-semibold leading-none">侧键1</text>
+                                <text class="mt-1 text-[10px] font-medium leading-none tabular-nums opacity-85">@Fmt.Compact(CountOf(snap, MouseButton.Button4))</text>
+                            </div>
+                            <div class="@ButtonClass(snap, MouseButton.Button5)" role="button" title="@ButtonTip(snap, MouseButton.Button5)" @onclick="() => SelectButton(MouseButton.Button5)">
+                                <text class="text-[10px] font-semibold leading-none">侧键2</text>
+                                <text class="mt-1 text-[10px] font-medium leading-none tabular-nums opacity-85">@Fmt.Compact(CountOf(snap, MouseButton.Button5))</text>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex min-w-0 flex-col gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="kt-key-preview flex min-w-[112px] shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] px-5 py-4">
+                                <text class="text-2xl font-bold leading-none">@ButtonShort(ActiveButton)</text>
+                                <text class="text-xs font-medium tabular-nums opacity-85">@Fmt.Num(ActiveCount(snap)) 次</text>
+                            </div>
+                            <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <text class="truncate text-lg font-semibold leading-tight tracking-tight text-foreground">@ButtonName(ActiveButton)</text>
+                                    <Badge Variant="@ActiveBadgeVariant(snap)" Class="shrink-0">@ActiveBadgeText(snap)</Badge>
+                                </div>
+                                <text class="text-xs leading-relaxed text-secondary">@ActiveSubtitle(snap)</text>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2.5">
+                            <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                                <text class="truncate text-[11px] text-muted">点击次数</text>
+                                <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Num(ActiveCount(snap)) 次</text>
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                                <text class="truncate text-[11px] text-muted">占全部点击</text>
+                                <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Pct(ActiveCount(snap), snap.MouseClicks)</text>
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                                <text class="truncate text-[11px] text-muted">每活跃分钟</text>
+                                <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.PerMinute(ActiveCount(snap), snap.ActiveMinutes) 次</text>
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                                <text class="truncate text-[11px] text-muted">使用排名</text>
+                                <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@ActiveRankText(snap)</text>
+                            </div>
+                        </div>
+                        <text class="text-xs leading-relaxed text-muted">热力图按点击次数相对最高频按键分级着色，颜色越深表示越常用，实际点击时对应区域会同步点亮。移动距离按指针在屏幕上的轨迹逐帧累计（已过滤异常跳变），按 96 DPI 换算为米，并非起点到终点的直线位移；滚轮格数按滚轮刻度累计，横向滚轮单独统计。</text>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
+        <div class="grid grid-cols-2 items-stretch gap-4">
             <Card>
                 <CardHeader Class="flex-row items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -55,7 +165,7 @@ else
                                 <div @key="bar.Name" class="flex items-center gap-2.5">
                                     <div class="@DotClass(bar)"></div>
                                     <text class="w-12 shrink-0 text-[13px] font-medium text-foreground">@bar.Name</text>
-                                    <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                                    <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted/70">
                                         <div class="@FillClass(bar)" style="@DashboardPage.WidthStyle(bar.Count, snap.MouseClicks)"></div>
                                     </div>
                                     <text class="w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Num(bar.Count)</text>
@@ -65,6 +175,12 @@ else
                         </div>
                     }
                 </CardContent>
+                @if (snap.MouseClicks > 0)
+                {
+                    <CardFooter Class="justify-between text-xs text-muted">
+                        <text>@ClickDistFoot(snap)</text>
+                    </CardFooter>
+                }
             </Card>
 
             <Card>
@@ -78,6 +194,7 @@ else
                             <CardDescription>向上 / 向下 / 横向滚轮对比</CardDescription>
                         </div>
                     </div>
+                    <text class="shrink-0 pt-1 text-xs text-muted">共 @Fmt.Num(snap.WheelSteps) 格</text>
                 </CardHeader>
                 <CardContent Class="pb-5 pt-1">
                     @if (snap.WheelSteps == 0 && snap.WheelHorizontalSteps == 0)
@@ -99,7 +216,7 @@ else
                                     <text class="text-2xl font-bold leading-none tabular-nums text-foreground">@Fmt.Num(snap.WheelUp)</text>
                                     <text class="text-[11px] text-muted">占 @Fmt.Pct(snap.WheelUp, snap.WheelSteps)</text>
                                     <div class="h-1.5 overflow-hidden rounded-full bg-surface">
-                                        <div class="h-full rounded-full bg-success" style="@DashboardPage.WidthStyle(snap.WheelUp, snap.WheelSteps)"></div>
+                                        <div class="h-full rounded-full bg-series-1" style="@DashboardPage.WidthStyle(snap.WheelUp, snap.WheelSteps)"></div>
                                     </div>
                                 </div>
                                 <div class="flex flex-col gap-2 rounded-control border border-border-subtle bg-surface-muted/60 p-3.5">
@@ -112,7 +229,7 @@ else
                                     <text class="text-2xl font-bold leading-none tabular-nums text-foreground">@Fmt.Num(snap.WheelDown)</text>
                                     <text class="text-[11px] text-muted">占 @Fmt.Pct(snap.WheelDown, snap.WheelSteps)</text>
                                     <div class="h-1.5 overflow-hidden rounded-full bg-surface">
-                                        <div class="h-full rounded-full bg-series-1" style="@DashboardPage.WidthStyle(snap.WheelDown, snap.WheelSteps)"></div>
+                                        <div class="h-full rounded-full bg-series-2" style="@DashboardPage.WidthStyle(snap.WheelDown, snap.WheelSteps)"></div>
                                     </div>
                                 </div>
                             </div>

@@ -32,6 +32,9 @@ public sealed class LiveInputState
     /// <summary>实时按键按下 / 释放。</summary>
     public event Action<KeyCode, bool>? KeyStateChanged;
 
+    /// <summary>实时鼠标按键按下 / 释放。</summary>
+    public event Action<MouseButton, bool>? MouseButtonChanged;
+
     public void SetDispatcher(Action<Action>? dispatch) => _dispatch = dispatch;
 
     public RecordingStatus Status => _status;
@@ -92,6 +95,8 @@ public sealed class LiveInputState
     }
 
     public void NotifyKeyState(KeyCode key, bool pressed) => Raise(() => KeyStateChanged?.Invoke(key, pressed));
+
+    public void NotifyMouseButton(MouseButton button, bool pressed) => Raise(() => MouseButtonChanged?.Invoke(button, pressed));
 
     public TodayCounters Snapshot()
     {

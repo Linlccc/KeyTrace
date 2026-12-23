@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwA.Arc;
+using AwAUI.UI;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
 
@@ -9,9 +10,201 @@ public sealed record MouseButtonBar(string Name, long Count, string ColorClass);
 
 public partial class MousePage
 {
+    static readonly IReadOnlyList<MouseButton> s_buttons =
+    [
+        MouseButton.Button1,
+        MouseButton.Button2,
+        MouseButton.Button3,
+        MouseButton.Button4,
+        MouseButton.Button5,
+    ];
+
+    readonly State<MouseButton?> _selected = new((MouseButton?)null);
+    readonly State<int> _pressedRev = new(0);
+    readonly HashSet<MouseButton> _pressed = [];
+
     public StatsSnapshot? Snapshot { get; set; }
 
     public bool Loading { get; set; }
+
+    protected override void OnMount()
+    {
+        base.OnMount();
+        AppServices.Live.MouseButtonChanged += OnMouseButtonChanged;
+    }
+
+    protected override void OnUnmount()
+    {
+        AppServices.Live.MouseButtonChanged -= OnMouseButtonChanged;
+        base.OnUnmount();
+    }
+
+    void OnMouseButtonChanged(MouseButton button, bool pressed)
+    {
+        bool changed = pressed ? _pressed.Add(button) : _pressed.Remove(button);
+        if (changed) _pressedRev.Value++;
+    }
+
+    void SelectButton(MouseButton button) => _selected.Value = button;
+
+    static string ButtonName(MouseButton button) => button switch
+    {
+        MouseButton.Button1 => "左键",
+        MouseButton.Button2 => "右键",
+        MouseButton.Button3 => "中键",
+        MouseButton.Button4 => "侧键 1",
+        MouseButton.Button5 => "侧键 2",
+        _ => "按键",
+    };
+
+    static string ButtonShort(MouseButton button) => button switch
+    {
+        MouseButton.Button1 => "左",
+        MouseButton.Button2 => "右",
+        MouseButton.Button3 => "中",
+        MouseButton.Button4 => "侧1",
+        MouseButton.Button5 => "侧2",
+        _ => "键",
+    };
+
+    static long CountOf(StatsSnapshot snap, MouseButton button) => snap.ButtonClicks(button);
+
+    static long MaxButtonCount(StatsSnapshot snap)
+    {
+        long max = 0;
+        foreach (MouseButton button in s_buttons)
+        {
+            long count = snap.ButtonClicks(button);
+            if (count > max) max = count;
+        }
+        return max;
+    }
+
+    static int RankOf(StatsSnapshot snap, MouseButton button)
+    {
+        long count = snap.ButtonClicks(button);
+        if (count <= 0) return 0;
+        int rank = 1;
+        foreach (MouseButton other in s_buttons)
+        {
+            if (other == button) continue;
+            long otherCount = snap.ButtonClicks(other);
+            if (otherCount > count || (otherCount == count && other < button)) rank++;
+        }
+        return rank;
+    }
+
+    static int HeatLevel(StatsSnapshot snap, MouseButton button)
+    {
+        long max = MaxButtonCount(snap);
+        long count = snap.ButtonClicks(button);
+        if (max <= 0 || count <= 0) return 0;
+        double ratio = (double)count / max;
+        if (ratio < 0.05) return 1;
+        if (ratio < 0.12) return 2;
+        if (ratio < 0.25) return 3;
+        if (ratio < 0.5) return 4;
+        return 5;
+    }
+
+    MouseButton ActiveButton
+    {
+        get
+        {
+            if (_selected.Value is { } button) return button;
+            if (Snapshot is { } snap)
+            {
+                MouseButton best = MouseButton.Button1;
+                long bestCount = -1;
+                foreach (MouseButton candidate in s_buttons)
+                {
+                    long count = snap.ButtonClicks(candidate);
+                    if (count > bestCount)
+                    {
+                        bestCount = count;
+                        best = candidate;
+                    }
+                }
+                return best;
+            }
+            return MouseButton.Button1;
+        }
+    }
+
+    string HitClass(string shape, StatsSnapshot snap, MouseButton button)
+    {
+        _ = _pressedRev.Value;
+        string cls = "mouse-hit " + shape + " heat-" + HeatLevel(snap, button).ToString(CultureInfo.InvariantCulture);
+        if (_pressed.Contains(button)) cls += " is-pressed";
+        else if (button == ActiveButton) cls += " is-selected";
+        return cls;
+    }
+
+    string ButtonClass(StatsSnapshot snap, MouseButton button)
+    {
+        string shape = button switch
+        {
+            MouseButton.Button1 => "mouse-btn mouse-btn-left",
+            MouseButton.Button2 => "mouse-btn mouse-btn-right",
+            MouseButton.Button3 => "mouse-wheel",
+            MouseButton.Button4 => "mouse-side mouse-side-1",
+            MouseButton.Button5 => "mouse-side mouse-side-2",
+            _ => "mouse-btn",
+        };
+        return HitClass(shape, snap, button);
+    }
+
+    static string ButtonTip(StatsSnapshot snap, MouseButton button)
+    {
+        long count = snap.ButtonClicks(button);
+        string name = ButtonName(button);
+        return count <= 0
+            ? name + " · 尚未点击"
+            : $"{name} · {Fmt.Num(count)} 次（{Fmt.Pct(count, snap.MouseClicks)}）";
+    }
+
+    string PressedMetaText()
+    {
+        _ = _pressedRev.Value;
+        return _pressed.Count > 0 ? $"当前按下 {_pressed.Count} 个按键" : "实时点击监听中";
+    }
+
+    long ActiveCount(StatsSnapshot snap) => CountOf(snap, ActiveButton);
+
+    string ActiveSubtitle(StatsSnapshot snap)
+    {
+        long count = ActiveCount(snap);
+        if (count <= 0) return "所选时间范围内尚未点击过这个按键";
+        return $"占全部点击的 {Fmt.Pct(count, snap.MouseClicks)} · 平均每活跃分钟 {Fmt.PerMinute(count, snap.ActiveMinutes)} 次";
+    }
+
+    string ActiveBadgeText(StatsSnapshot snap)
+    {
+        if (ActiveCount(snap) <= 0) return "尚未使用";
+        int rank = RankOf(snap, ActiveButton);
+        return rank == 1 ? "最常用按键" : rank is >= 2 and <= 3 ? $"高频 Top {rank}" : "已使用";
+    }
+
+    BadgeVariant ActiveBadgeVariant(StatsSnapshot snap)
+    {
+        if (ActiveCount(snap) <= 0) return BadgeVariant.Default;
+        int rank = RankOf(snap, ActiveButton);
+        return rank == 1 ? BadgeVariant.Accent : rank <= 3 ? BadgeVariant.Success : BadgeVariant.Secondary;
+    }
+
+    string ActiveRankText(StatsSnapshot snap)
+    {
+        int rank = RankOf(snap, ActiveButton);
+        return rank > 0 ? $"第 {rank} 名" : "—";
+    }
+
+    static string ClickDistFoot(StatsSnapshot snap)
+    {
+        if (snap.MouseClicks <= 0) return "";
+        long main = snap.ButtonClicks(MouseButton.Button1) + snap.ButtonClicks(MouseButton.Button2);
+        long side = snap.ButtonClicks(MouseButton.Button4) + snap.ButtonClicks(MouseButton.Button5);
+        return $"主键（左 + 右）合计 {Fmt.Pct(main, snap.MouseClicks)} · 侧键合计 {Fmt.Pct(side, snap.MouseClicks)}";
+    }
 
     static IReadOnlyList<MouseButtonBar> ButtonBars(StatsSnapshot snap) =>
     [
