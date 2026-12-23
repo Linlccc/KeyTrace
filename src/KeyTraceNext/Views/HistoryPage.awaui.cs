@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwA.Arc;
+using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
@@ -368,11 +369,11 @@ public partial class HistoryPage
 
     string? EmptyActionLabel => IsFiltered ? "重置筛选" : null;
 
-    static BadgeVariant KindVariant(InputEventItem item) => item.Kind switch
+    static SvgDocument KindIcon(InputEventItem item) => item.Kind switch
     {
-        InputEventKind.Key => BadgeVariant.Secondary,
-        InputEventKind.Mouse => BadgeVariant.Default,
-        _ => BadgeVariant.Success,
+        InputEventKind.Key => AppIcons.Keyboard,
+        InputEventKind.Mouse => AppIcons.PointerClick,
+        _ => AppIcons.Mouse,
     };
 
     static string KindLabel(InputEventItem item) => item.Kind switch
@@ -380,6 +381,13 @@ public partial class HistoryPage
         InputEventKind.Key => "键盘",
         InputEventKind.Mouse => "鼠标",
         _ => "滚轮",
+    };
+
+    static string KindTileClass(InputEventItem item) => item.Kind switch
+    {
+        InputEventKind.Key => "kt-tile kt-tint-violet flex size-8 shrink-0 items-center justify-center rounded-[10px]",
+        InputEventKind.Mouse => "kt-tile kt-tint-pink flex size-8 shrink-0 items-center justify-center rounded-[10px]",
+        _ => "kt-tile kt-tint-cyan flex size-8 shrink-0 items-center justify-center rounded-[10px]",
     };
 
     string AnchorLabel()

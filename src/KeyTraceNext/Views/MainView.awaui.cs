@@ -174,15 +174,28 @@ public partial class MainView
         RecordingStatus status = AppServices.Live.Status;
         return status switch
         {
-            RecordingStatus.Running => "size-2.5 shrink-0 rounded-full bg-success ring-4 ring-success-subtle",
-            RecordingStatus.Paused => "size-2.5 shrink-0 rounded-full bg-warning ring-4 ring-warning-subtle",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "size-2.5 shrink-0 rounded-full bg-danger ring-4 ring-danger-subtle",
-            _ => "size-2.5 shrink-0 rounded-full bg-border-strong ring-4 ring-surface-muted",
+            RecordingStatus.Running => "relative size-2.5 shrink-0 rounded-full bg-success",
+            RecordingStatus.Paused => "relative size-2.5 shrink-0 rounded-full bg-warning",
+            RecordingStatus.Error or RecordingStatus.NoPermission => "relative size-2.5 shrink-0 rounded-full bg-danger",
+            _ => "relative size-2.5 shrink-0 rounded-full bg-border-strong",
+        };
+    }
+
+    string StatusPingClass()
+    {
+        _ = _liveRev.Value;
+        RecordingStatus status = AppServices.Live.Status;
+        return status switch
+        {
+            RecordingStatus.Running => "kt-ping kt-ping-ok",
+            RecordingStatus.Paused => "kt-ping kt-ping-warn",
+            RecordingStatus.Error or RecordingStatus.NoPermission => "kt-ping kt-ping-danger",
+            _ => "kt-ping kt-ping-idle",
         };
     }
 
     string NavItemClass(string id) => ActivePageId == id
-        ? "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-accent-subtle text-accent-strong hover:bg-accent-subtle hover:text-accent-strong"
+        ? "kt-nav-active h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-transparent text-white hover:bg-transparent hover:text-white"
         : "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-medium";
 
     static string NormalizePage(string? page)

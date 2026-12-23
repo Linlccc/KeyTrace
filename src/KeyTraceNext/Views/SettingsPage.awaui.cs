@@ -1,11 +1,14 @@
 using System.Globalization;
 using AwA.Arc;
 using AwAUI.Platform;
+using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
 
 namespace KeyTraceNext;
+
+public sealed record ThemeCard(string Value, string Label, string Desc);
 
 public partial class SettingsPage
 {
@@ -18,11 +21,11 @@ public partial class SettingsPage
         new("Forever", "永久"),
     ];
 
-    static readonly SegmentedOption[] s_themeOptions =
+    static readonly ThemeCard[] s_themeCards =
     [
-        new("System", "跟随系统", AppIcons.Monitor),
-        new("Light", "浅色", AppIcons.Sun),
-        new("Dark", "深色", AppIcons.Moon),
+        new("Light", "浅色", "明亮清爽"),
+        new("Dark", "深色", "专注夜间"),
+        new("System", "跟随系统", "自动切换"),
     ];
 
     static readonly int[] s_idlePresets = [1, 3, 5, 10, 15, 30];
@@ -299,6 +302,16 @@ public partial class SettingsPage
         {
             _ = _prefsRev.Value;
             return string.IsNullOrWhiteSpace(AppServices.Prefs.Hotkey);
+        }
+    }
+
+    IReadOnlyList<string> HotkeyParts
+    {
+        get
+        {
+            _ = _prefsRev.Value;
+            string text = HotkeyText;
+            return text.Length == 0 ? [] : text.Split(" + ", StringSplitOptions.RemoveEmptyEntries);
         }
     }
 
@@ -630,9 +643,22 @@ public partial class SettingsPage
         if (CurrentRetention != option) AppServices.Prefs.SetRetention(option);
     }
 
-    IReadOnlyList<SegmentedOption> ThemeOptions => s_themeOptions;
+    IReadOnlyList<ThemeCard> ThemeCards => s_themeCards;
 
     string ThemeValue => CurrentTheme.ToString();
+
+    bool IsThemeSelected(string value) => ThemeValue == value;
+
+    string ThemeCardClass(ThemeCard card) => IsThemeSelected(card.Value)
+        ? "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-accent bg-surface p-3 shadow-raised ring-2 ring-accent-subtle transition-all"
+        : "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-border bg-surface p-3 transition-all hover:border-accent/50 hover:shadow-raised";
+
+    static SvgDocument ThemeIcon(string value) => value switch
+    {
+        "Light" => AppIcons.Sun,
+        "Dark" => AppIcons.Moon,
+        _ => AppIcons.Monitor,
+    };
 
     void OnThemeValueChanged(string value)
     {

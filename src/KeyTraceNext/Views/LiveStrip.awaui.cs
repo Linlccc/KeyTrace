@@ -42,6 +42,16 @@ public partial class LiveStrip
         }
     }
 
+    double KeysValue => _counters.Value.Keys;
+
+    double ClicksValue => _counters.Value.Clicks;
+
+    double WheelValue => _counters.Value.WheelSteps;
+
+    double MoveMetersValue => _counters.Value.DistancePx / Fmt.PixelsPerMeter;
+
+    static string FormatMeters(double meters) => Fmt.DistanceText(meters * Fmt.PixelsPerMeter);
+
     string StatusText => Status switch
     {
         RecordingStatus.Running => "记录中",
@@ -51,12 +61,19 @@ public partial class LiveStrip
         _ => "启动中",
     };
 
-    BadgeVariant LiveBadgeVariant => Status switch
+    string HeroClass() => Status switch
     {
-        RecordingStatus.Running => BadgeVariant.Success,
-        RecordingStatus.Paused => BadgeVariant.Warning,
-        RecordingStatus.Error or RecordingStatus.NoPermission => BadgeVariant.Danger,
-        _ => BadgeVariant.Default,
+        RecordingStatus.Paused => "kt-hero kt-hero-paused",
+        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero kt-hero-danger",
+        _ => "kt-hero",
+    };
+
+    string HeroDotClass() => Status switch
+    {
+        RecordingStatus.Running => "kt-hero-dot",
+        RecordingStatus.Paused => "kt-hero-dot kt-hero-dot-warn",
+        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero-dot kt-hero-dot-danger",
+        _ => "kt-hero-dot kt-hero-dot-idle",
     };
 
     string SubText => Status switch

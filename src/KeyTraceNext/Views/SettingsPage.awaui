@@ -4,9 +4,9 @@
         <Alert Tone="@NoticeAlertTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
     }
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Power" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -41,9 +41,9 @@
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-pink flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Sliders" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -68,7 +68,7 @@
                     </div>
                     <div class="flex flex-col gap-3 rounded-panel border border-border-subtle bg-surface-muted/50 p-3.5">
                         <div @ref="_hotkeyRef" class="@HotkeyBoxClass()" role="button" tabindex="0" @onclick="OnHotkeyBoxClick" @onkeydown="OnHotkeyKeyDown" @onblur="OnHotkeyBlur">
-                            <div class="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-border-subtle bg-surface text-secondary">
+                            <div class="kt-tile kt-tint-violet flex size-10 shrink-0 items-center justify-center rounded-[12px]">
                                 @if (HotkeyDisabled)
                                 {
                                     <Icon Document="@AppIcons.KeyboardOff" Size="18px" />
@@ -78,8 +78,20 @@
                                     <Icon Document="@AppIcons.Keyboard" Size="18px" />
                                 }
                             </div>
-                            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <text class="@HotkeyValueClass()">@HotkeyValueText()</text>
+                            <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                @if (!HotkeyCapturing && !HotkeyDisabled)
+                                {
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @foreach (var part in HotkeyParts)
+                                        {
+                                            <div @key="part" class="kt-kbd kt-kbd-lg"><text>@part</text></div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <text class="@HotkeyValueClass()">@HotkeyValueText()</text>
+                                }
                                 <text class="text-xs text-muted">@HotkeyBoxSubText()</text>
                             </div>
                             <text class="shrink-0 text-xs font-medium text-secondary">@HotkeyActionText()</text>
@@ -130,9 +142,9 @@
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-emerald flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Shield" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -182,16 +194,16 @@
                     </div>
                 </div>
                 <div class="py-3.5 first:pt-0 last:pb-0">
-                    <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
-                        <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-secondary">
+                    <div class="kt-stat-tile flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
+                        <div class="mt-0.5 kt-tile kt-tint-violet flex size-6 shrink-0 items-center justify-center rounded-[8px]">
                             <Icon Document="@AppIcons.Info" Size="13px" />
                         </div>
                         <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。</text>
                     </div>
                 </div>
                 <div class="py-3.5 first:pt-0 last:pb-0">
-                    <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
-                        <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-warning">
+                    <div class="kt-stat-tile flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
+                        <div class="mt-0.5 kt-tile kt-tint-amber flex size-6 shrink-0 items-center justify-center rounded-[8px]">
                             <Icon Document="@AppIcons.Alert" Size="13px" />
                         </div>
                         <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTraceNext。</text>
@@ -201,9 +213,9 @@
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-amber flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Palette" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -212,21 +224,129 @@
             </div>
         </CardHeader>
         <CardContent Class="pb-5 pt-1">
-            <div class="flex flex-col divide-y divide-border-subtle">
-                <div class="flex flex-wrap items-center justify-between gap-4 py-0">
-                    <div class="flex min-w-0 flex-1 flex-col gap-1">
-                        <text class="text-sm font-medium text-foreground">主题</text>
-                        <text class="text-xs leading-relaxed text-secondary">跟随系统会随操作系统的深浅色模式自动切换，修改后立即生效</text>
-                    </div>
-                    <SegmentedControl Options="@ThemeOptions" Value="@ThemeValue" ValueChanged="OnThemeValueChanged" />
+            <div class="flex flex-col gap-3">
+                <div class="flex min-w-0 flex-col gap-1">
+                    <text class="text-sm font-medium text-foreground">主题</text>
+                    <text class="text-xs leading-relaxed text-secondary">跟随系统会随操作系统的深浅色模式自动切换，修改后立即生效</text>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    @foreach (var card in ThemeCards)
+                    {
+                        <div @key="card.Value" class="@ThemeCardClass(card)" role="button" tabindex="0" @onclick="() => OnThemeValueChanged(card.Value)">
+                            <div class="kt-theme-prev">
+                                @if (card.Value == "System")
+                                {
+                                    <div class="kt-tp-half kt-tp-light">
+                                        <div class="kt-tp-side">
+                                            <div class="kt-tp-logo"></div>
+                                            <div class="kt-tp-nav-on"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                        </div>
+                                        <div class="kt-tp-main">
+                                            <div class="kt-tp-title"></div>
+                                            <div class="kt-tp-hero">
+                                                <div class="kt-tp-chip w-[36%]"></div>
+                                                <div class="kt-tp-chip w-[22%]"></div>
+                                                <div class="kt-tp-chip w-[28%]"></div>
+                                            </div>
+                                            <div class="kt-tp-cards">
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="kt-tp-half kt-tp-dark">
+                                        <div class="kt-tp-side">
+                                            <div class="kt-tp-logo"></div>
+                                            <div class="kt-tp-nav-on"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                        </div>
+                                        <div class="kt-tp-main">
+                                            <div class="kt-tp-title"></div>
+                                            <div class="kt-tp-hero">
+                                                <div class="kt-tp-chip w-[36%]"></div>
+                                                <div class="kt-tp-chip w-[22%]"></div>
+                                                <div class="kt-tp-chip w-[28%]"></div>
+                                            </div>
+                                            <div class="kt-tp-cards">
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                else if (card.Value == "Dark")
+                                {
+                                    <div class="kt-tp-half kt-tp-dark">
+                                        <div class="kt-tp-side">
+                                            <div class="kt-tp-logo"></div>
+                                            <div class="kt-tp-nav-on"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                        </div>
+                                        <div class="kt-tp-main">
+                                            <div class="kt-tp-title"></div>
+                                            <div class="kt-tp-hero">
+                                                <div class="kt-tp-chip w-[36%]"></div>
+                                                <div class="kt-tp-chip w-[22%]"></div>
+                                                <div class="kt-tp-chip w-[28%]"></div>
+                                            </div>
+                                            <div class="kt-tp-cards">
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="kt-tp-half kt-tp-light">
+                                        <div class="kt-tp-side">
+                                            <div class="kt-tp-logo"></div>
+                                            <div class="kt-tp-nav-on"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                            <div class="kt-tp-nav"></div>
+                                        </div>
+                                        <div class="kt-tp-main">
+                                            <div class="kt-tp-title"></div>
+                                            <div class="kt-tp-hero">
+                                                <div class="kt-tp-chip w-[36%]"></div>
+                                                <div class="kt-tp-chip w-[22%]"></div>
+                                                <div class="kt-tp-chip w-[28%]"></div>
+                                            </div>
+                                            <div class="kt-tp-cards">
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                                <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                @if (IsThemeSelected(card.Value))
+                                {
+                                    <div class="kt-theme-check"><Icon Document="@AppIcons.Check" Size="12px" /></div>
+                                }
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Icon Document="@ThemeIcon(card.Value)" Size="14px" />
+                                <text class="text-[13px] font-semibold text-foreground">@card.Label</text>
+                                <text class="ml-auto text-[11px] text-muted">@card.Desc</text>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-cyan flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Database" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -283,8 +403,8 @@
                 @if (!IoAvailable)
                 {
                     <div class="py-3.5 first:pt-0 last:pb-0">
-                        <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
-                            <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-warning">
+                        <div class="kt-stat-tile flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
+                            <div class="mt-0.5 kt-tile kt-tint-amber flex size-6 shrink-0 items-center justify-center rounded-[8px]">
                                 <Icon Document="@AppIcons.Info" Size="13px" />
                             </div>
                             <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。</text>
@@ -295,9 +415,9 @@
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-tile kt-tint-indigo flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.HardDrive" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -312,7 +432,7 @@
                         <text class="text-sm font-medium text-foreground">数据存储位置</text>
                         <text class="text-xs leading-relaxed text-secondary">所有统计数据保存在本机 SQLite 数据库中，不联网、不上传</text>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-2.5">
+                    <div class="kt-stat-tile flex flex-wrap items-center gap-2 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-2.5">
                         <text class="min-w-[200px] flex-1 truncate font-mono text-xs text-secondary" title="@AppServices.DataDir">@AppServices.DataDir</text>
                         <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => OpenDataDir())">
                             <Icon Document="@AppIcons.FolderOpen" Size="14px" />
@@ -330,19 +450,19 @@
                         <text class="text-xs leading-relaxed text-secondary">数据库占用空间与已记录的事件数量</text>
                     </div>
                     <div class="grid grid-cols-4 gap-3">
-                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                        <div class="kt-stat-tile flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
                             <text class="text-xs text-muted">数据库大小</text>
                             <text class="text-base font-semibold tabular-nums text-foreground">@StorageSizeText()</text>
                         </div>
-                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                        <div class="kt-stat-tile flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
                             <text class="text-xs text-muted">按键事件</text>
                             <text class="text-base font-semibold tabular-nums text-foreground">@KeyEventsText()</text>
                         </div>
-                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                        <div class="kt-stat-tile flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
                             <text class="text-xs text-muted">鼠标事件</text>
                             <text class="text-base font-semibold tabular-nums text-foreground">@MouseEventsText()</text>
                         </div>
-                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                        <div class="kt-stat-tile flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
                             <text class="text-xs text-muted">最早记录</text>
                             <text class="text-base font-semibold tabular-nums text-foreground">@OldestText()</text>
                         </div>
@@ -362,9 +482,9 @@
         </CardContent>
     </Card>
 
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+            <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                 <Icon Document="@AppIcons.Info" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -1,8 +1,14 @@
-<div class="flex h-screen w-screen overflow-hidden bg-background text-foreground">
-    <div class="flex w-[236px] shrink-0 flex-col border-r border-border-subtle bg-background px-3.5 py-5">
+<div class="kt-shell flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <div class="kt-aurora">
+        <div class="kt-blob kt-blob-a"></div>
+        <div class="kt-blob kt-blob-b"></div>
+        <div class="kt-blob kt-blob-c"></div>
+    </div>
+
+    <div class="kt-sidebar relative z-10 flex w-[236px] shrink-0 flex-col border-r border-border-subtle px-3.5 py-5">
         <div class="flex items-center gap-2.5 px-1.5 pb-2">
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent text-accent-foreground shadow-resting">
-                <Icon Document="@AppIcons.Keyboard" Size="19px" />
+            <div class="kt-brand-tile flex size-10 shrink-0 items-center justify-center rounded-[13px]">
+                <Icon Document="@AppIcons.Keyboard" Size="20px" />
             </div>
             <div class="flex min-w-0 flex-col">
                 <text class="truncate text-[15px] font-semibold leading-tight tracking-tight text-foreground">KeyTraceNext</text>
@@ -23,9 +29,12 @@
 
         <div class="flex-1"></div>
 
-        <Card Class="gap-0 rounded-panel border-border-subtle bg-surface-muted/70 p-3.5 shadow-none">
+        <Card Class="kt-status-card gap-0 rounded-panel border-border-subtle bg-surface-muted/60 p-3.5 shadow-none">
             <div class="flex items-center gap-2">
-                <div class="@StatusDotClass()"></div>
+                <div class="relative flex size-2.5 shrink-0 items-center justify-center">
+                    <div class="@StatusPingClass()"></div>
+                    <div class="@StatusDotClass()"></div>
+                </div>
                 <text class="text-[13px] font-semibold text-foreground">@LiveStatusTitle</text>
             </div>
             <text class="mt-1.5 text-xs leading-relaxed text-muted">@LiveStatusDetail</text>
@@ -40,11 +49,14 @@
         <text class="mt-3 text-center text-[11px] text-muted">v@(AppConstants.Version) · AwA.Arc</text>
     </div>
 
-    <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-background px-7 py-4">
-            <div class="flex min-w-0 flex-col gap-0.5">
-                <text class="truncate text-[22px] font-semibold leading-tight tracking-tight text-foreground">@CurrentTitle</text>
-                <text class="truncate text-[13px] text-muted">@CurrentSubtitle</text>
+    <div class="relative z-10 flex min-w-0 flex-1 flex-col">
+        <div class="kt-topbar flex shrink-0 items-center justify-between gap-4 border-b border-border-subtle px-7 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+                <div class="kt-title-accent self-stretch"></div>
+                <div class="flex min-w-0 flex-col gap-0.5">
+                    <text class="truncate text-[22px] font-semibold leading-tight tracking-tight text-foreground">@CurrentTitle</text>
+                    <text class="truncate text-[13px] text-muted">@CurrentSubtitle</text>
+                </div>
             </div>
             @if (ShowRangeSelector)
             {
@@ -58,7 +70,7 @@
             <div class="kt-page mx-auto w-full max-w-[1360px] px-7 py-6">
                 @if (ShowRangeSelector && IsCustomRange)
                 {
-                    <Card Class="flex-row flex-wrap items-center gap-3 px-5 py-3 shadow-none">
+                    <Card Class="kt-card flex-row flex-wrap items-center gap-3 px-5 py-3 shadow-none">
                         <text class="text-xs font-medium text-secondary">开始日期</text>
                         <div class="w-[200px] shrink-0">
                             <DatePicker Format="yyyy-MM-dd" SelectedDate="@CustomStartDate" SelectedDateChanged="OnCustomStartChanged" Size="@ControlSize.Small" />

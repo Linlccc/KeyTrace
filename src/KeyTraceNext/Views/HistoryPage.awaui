@@ -1,6 +1,6 @@
 @if (!HasResult && ErrorText is null)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
+    <Card Class="kt-card items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">正在加载输入记录…</text>
     </Card>
 }
@@ -10,10 +10,10 @@ else if (!HasResult && ErrorText is { } loadError)
 }
 else if (CurrentPage is { } page)
 {
-    <Card>
+    <Card Class="kt-card">
         <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                     <Icon Document="@AppIcons.History" Size="16px" />
                 </div>
                 <div class="flex flex-col gap-0.5">
@@ -62,16 +62,22 @@ else if (CurrentPage is { } page)
                 <div class="mt-3 flex flex-col gap-0.5">
                     @foreach (var row in Rows)
                     {
-                        <div @key="row.Index" class="group flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 transition-colors hover:bg-surface-muted" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
+                        <div @key="row.Index" class="group relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-control px-3 py-2.5 pl-4 transition-colors hover:bg-surface-muted/80" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
+                            <div class="kt-event-bar group-hover:opacity-100"></div>
                             <text class="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">@row.Index</text>
                             <div class="flex w-[86px] shrink-0 flex-col">
                                 <text class="font-mono text-[13px] font-medium leading-tight tabular-nums text-foreground">@Fmt.EventTime(row.Item.LocalTime)</text>
                                 <text class="text-[11px] leading-tight text-muted">@Fmt.EventDate(row.Item.LocalTime)</text>
                             </div>
-                            <Badge Variant="@KindVariant(row.Item)" Class="w-[46px] shrink-0 justify-center">@KindLabel(row.Item)</Badge>
+                            <div class="@KindTileClass(row.Item)" title="@KindLabel(row.Item)">
+                                <Icon Document="@KindIcon(row.Item)" Size="14px" />
+                            </div>
                             <text class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground" title="@row.Item.Title">@row.Item.Title</text>
                             <text class="w-[168px] shrink-0 truncate text-right text-xs text-muted">@row.Item.Detail</text>
-                            <text class="w-8 shrink-0 text-right text-xs font-medium text-accent-strong opacity-0 transition-opacity group-hover:opacity-100">定位</text>
+                            <div class="inline-flex w-[58px] shrink-0 items-center justify-center gap-1 rounded-pill border border-border bg-surface px-2 py-1 text-[11px] font-medium text-accent-strong opacity-0 shadow-resting transition-opacity group-hover:opacity-100">
+                                <Icon Document="@AppIcons.Target" Size="11px" />
+                                <text>定位</text>
+                            </div>
                         </div>
                     }
                 </div>

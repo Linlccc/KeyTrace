@@ -1,12 +1,12 @@
 @if (Loading && Snapshot is null)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
+    <Card Class="kt-card items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">正在加载统计数据…</text>
     </Card>
 }
 else if (Snapshot is not { } snap)
 {
-    <Card Class="items-center justify-center gap-2 py-16">
+    <Card Class="kt-card items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">暂无统计数据</text>
     </Card>
 }
@@ -14,16 +14,16 @@ else
 {
     <div class="flex flex-col gap-4">
         <div class="grid grid-cols-4 gap-4">
-            <MetricCard Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
-            <MetricCard Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
-            <MetricCard Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
-            <MetricCard Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
+            <MetricCard Class="kt-metric kt-metric-accent kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
+            <MetricCard Class="kt-metric kt-metric-cyan kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
+            <MetricCard Class="kt-metric kt-metric-amber kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
+            <MetricCard Class="kt-metric kt-metric-pink kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
         </div>
 
-        <Card>
+        <Card Class="kt-card">
             <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                    <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                         <Icon Document="@AppIcons.Keyboard" Size="16px" />
                     </div>
                     <div class="flex flex-col gap-0.5">
@@ -43,13 +43,14 @@ else
                         <text>多</text>
                     </div>
                     <div class="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                        <div class="size-1.5 rounded-full bg-accent"></div>
+                        <div class="kt-live-dot"></div>
                         <text>@PressedMetaText()</text>
                     </div>
                 </div>
             </CardHeader>
 
             <CardContent Class="pb-6 pt-2">
+                <div class="kb-deck">
                 <div class="kb-board">
                     <div class="kb-row">
                         @foreach (var group in KeyCatalog.FunctionRow)
@@ -150,14 +151,15 @@ else
                         </div>
                     </div>
                 </div>
+                </div>
             </CardContent>
         </Card>
 
         <div class="grid grid-cols-2 items-stretch gap-4">
-            <Card>
+            <Card Class="kt-card">
                 <CardHeader Class="flex-row items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                        <div class="kt-tile kt-tint-amber flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                             <Icon Document="@AppIcons.Trophy" Size="16px" />
                         </div>
                         <div class="flex flex-col gap-0.5">
@@ -181,7 +183,7 @@ else
                                     <div class="@DashboardPage.RankBadgeClass(rank.Rank)"><text>@rank.Rank</text></div>
                                     <text class="w-[96px] shrink-0 truncate text-[13px] font-medium text-foreground">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
                                     <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                                        <div class="h-full rounded-full bg-accent" style="@DashboardPage.WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
+                                        <div class="kt-bar-fill h-full rounded-full" style="@DashboardPage.WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
                                     </div>
                                     <text class="w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Compact(rank.Item.Count)</text>
                                     <text class="w-11 shrink-0 text-right text-xs tabular-nums text-muted">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
@@ -192,10 +194,10 @@ else
                 </CardContent>
             </Card>
 
-            <Card>
+            <Card Class="kt-card">
                 <CardHeader Class="flex-row items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                        <div class="kt-tile kt-tint-cyan flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                             <Icon Document="@AppIcons.Info" Size="16px" />
                         </div>
                         <div class="flex flex-col gap-0.5">
@@ -217,19 +219,19 @@ else
                         </div>
                     </div>
                     <div class="mt-4 grid grid-cols-4 gap-2.5">
-                        <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                        <div class="kt-stat-tile flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
                             <text class="truncate text-[11px] text-muted">按下次数</text>
                             <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Num(ActiveCount) 次</text>
                         </div>
-                        <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                        <div class="kt-stat-tile flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
                             <text class="truncate text-[11px] text-muted">占全部按键</text>
                             <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Pct(ActiveCount, snap.KeyPresses)</text>
                         </div>
-                        <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                        <div class="kt-stat-tile flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
                             <text class="truncate text-[11px] text-muted">每活跃分钟</text>
                             <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@Fmt.PerMinute(ActiveCount, snap.ActiveMinutes) 次</text>
                         </div>
-                        <div class="flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
+                        <div class="kt-stat-tile flex min-w-0 flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-3 py-2.5">
                             <text class="truncate text-[11px] text-muted">使用排名</text>
                             <text class="truncate text-[13px] font-semibold tabular-nums text-foreground">@ActiveRankText()</text>
                         </div>
@@ -239,10 +241,10 @@ else
             </Card>
         </div>
 
-        <Card>
+        <Card Class="kt-card">
             <CardHeader Class="flex-row items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                    <div class="kt-tile kt-tint-pink flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                         <Icon Document="@AppIcons.Zap" Size="16px" />
                     </div>
                     <div class="flex flex-col gap-0.5">
@@ -259,17 +261,24 @@ else
                 }
                 else
                 {
-                    <div class="flex flex-col gap-2">
+                    <div class="flex flex-col gap-2.5">
                         @foreach (var combo in Combos)
                         {
-                            <div @key="combo.Key" class="flex items-center gap-2.5">
-                                <div class="@DashboardPage.RankBadgeClass(combo.Rank)"><text>@combo.Rank</text></div>
-                                <text class="w-[132px] shrink-0 truncate text-[13px] font-medium text-foreground" title="@combo.Name">@combo.Name</text>
-                                <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                                    <div class="h-full rounded-full bg-series-2" style="@DashboardPage.WidthStyle(combo.Item.Count, snap.MaxComboCount)"></div>
+                            <div @key="combo.Key" class="flex flex-col gap-1.5">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="@DashboardPage.RankBadgeClass(combo.Rank)"><text>@combo.Rank</text></div>
+                                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1" title="@combo.Name">
+                                        @foreach (var chip in combo.Chips)
+                                        {
+                                            <div @key="chip.Text" class="@ComboChipClass(chip)"><text>@chip.Text</text></div>
+                                        }
+                                    </div>
+                                    <text class="w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Compact(combo.Item.Count)</text>
+                                    <text class="w-11 shrink-0 text-right text-xs tabular-nums text-muted">@Fmt.Pct(combo.Item.Count, snap.KeyPresses)</text>
                                 </div>
-                                <text class="w-14 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">@Fmt.Compact(combo.Item.Count)</text>
-                                <text class="w-11 shrink-0 text-right text-xs tabular-nums text-muted">@Fmt.Pct(combo.Item.Count, snap.KeyPresses)</text>
+                                <div class="ml-[34px] h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                                    <div class="kt-bar-fill-pink h-full rounded-full" style="@DashboardPage.WidthStyle(combo.Item.Count, snap.MaxComboCount)"></div>
+                                </div>
                             </div>
                         }
                     </div>

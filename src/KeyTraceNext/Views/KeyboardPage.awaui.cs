@@ -9,7 +9,9 @@ namespace KeyTraceNext;
 
 public sealed record NavCell(string Id, KeyCap? Cap);
 
-public sealed record RankedCombo(int Rank, ComboCount Item, string Name, string Key);
+public sealed record ComboChip(string Text, bool IsMod);
+
+public sealed record RankedCombo(int Rank, ComboCount Item, string Name, string Key, IReadOnlyList<ComboChip> Chips);
 
 public partial class KeyboardPage
 {
@@ -130,11 +132,25 @@ public partial class KeyboardPage
             for (int i = 0; i < combos.Count; i++)
             {
                 string key = $"{combos[i].Key}-{combos[i].Mods}";
-                list[i] = new RankedCombo(i + 1, combos[i], Hotkeys.ComboPrefix(combos[i].Mods) + KeyCatalog.GetKeyName(combos[i].Key), key);
+                string keyName = KeyCatalog.GetKeyName(combos[i].Key);
+                list[i] = new RankedCombo(i + 1, combos[i], Hotkeys.ComboPrefix(combos[i].Mods) + keyName, key, BuildComboChips(combos[i].Mods, keyName));
             }
             return list;
         }
     }
+
+    static IReadOnlyList<ComboChip> BuildComboChips(int mods, string keyName)
+    {
+        List<ComboChip> chips = [];
+        if ((mods & 1) != 0) chips.Add(new ComboChip("Ctrl", true));
+        if ((mods & 2) != 0) chips.Add(new ComboChip("Alt", true));
+        if ((mods & 4) != 0) chips.Add(new ComboChip("Shift", true));
+        if ((mods & 8) != 0) chips.Add(new ComboChip("Win", true));
+        chips.Add(new ComboChip(keyName, false));
+        return chips;
+    }
+
+    static string ComboChipClass(ComboChip chip) => chip.IsMod ? "kt-kbd kt-kbd-mod" : "kt-kbd";
 
     static string ComboShareText(StatsSnapshot snap)
     {
