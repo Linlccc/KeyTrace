@@ -228,7 +228,7 @@ public partial class MainView
 
     void ToggleMaximizeWindow() => HostWindow?.ToggleMaximize();
 
-    void CloseWindow() => HostWindow?.Close();
+    void CloseWindow() => AppHost.CloseMainWindow();
 
     void OnWindowStateChanged(Window window) => _windowRev.Value++;
 

@@ -207,7 +207,28 @@ public static class AppHost
         });
     }
 
+    /// <summary>关闭主窗口：启用“关闭到托盘”时隐藏窗口继续记录，否则退出应用。</summary>
+    public static void CloseMainWindow() => PostToUi(() =>
+    {
+        Window? window = s_window;
+        if (window is null || window.IsClosed) return;
+        if (CanHideToTray)
+        {
+            HideToTray(window);
+            return;
+        }
+        window.Close();
+    });
+
     public static void Exit() => PostToUi(() => s_desktop?.Shutdown(0));
+
+    static bool CanHideToTray => AppServices.Prefs.CloseToTray && s_tray is not null;
+
+    static void HideToTray(Window window)
+    {
+        window.Hide();
+        AppServices.SetUiActive(false);
+    }
 
     /// <summary>重新检测输入监听权限（macOS 辅助功能）；授权后立即尝试启动记录。</summary>
     public static bool RecheckHookPermission(bool prompt)
@@ -319,12 +340,9 @@ public static class AppHost
         window.ClosingRequested += args =>
         {
             if (args.Reason != WindowCloseReason.UserClosing) return;
-            if (AppServices.Prefs.CloseToTray && s_tray is not null)
-            {
-                args.Cancel = true;
-                window.Hide();
-                AppServices.SetUiActive(false);
-            }
+            if (!CanHideToTray) return;
+            args.Cancel = true;
+            HideToTray(window);
         };
 
         window.Closed += _ =>
