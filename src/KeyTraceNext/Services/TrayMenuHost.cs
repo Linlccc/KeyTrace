@@ -17,7 +17,13 @@ public sealed class TrayMenuHost : IDisposable
     const int EdgeGap = 10;
     const int CursorOffsetX = 16;
     const int CursorOffsetY = 8;
-    const long ReopenSuppressMs = 280;
+    const long DismissSuppressMs = 600;
+    const int OutsideWatchIntervalMs = 40;
+    const int VkLeftButton = 0x01;
+    const int VkRightButton = 0x02;
+    const int VkMiddleButton = 0x04;
+    const int VkXButton1 = 0x05;
+    const int VkXButton2 = 0x06;
 
     [StructLayout(LayoutKind.Sequential)]
     struct POINT
@@ -26,16 +32,54 @@ public sealed class TrayMenuHost : IDisposable
         public int Y;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool BringWindowToTop(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool SetForegroundWindow(IntPtr hwnd);
 
     readonly TrayCallbacks _callbacks;
     readonly PlatformBackend? _platform;
     readonly bool _preferTransparent;
 
     Window? _window;
-    long? _deactivatedAt;
+    Timer? _outsideWatch;
+    long? _dismissedAt;
 
     public TrayMenuHost(TrayCallbacks callbacks, PlatformBackend? platform, bool preferTransparent)
     {
@@ -46,6 +90,9 @@ public sealed class TrayMenuHost : IDisposable
 
     public bool IsOpen => _window is { IsClosed: false, IsVisible: true };
 
+    /// <summary>菜单是否刚刚因失焦或点击菜单外部而关闭，用于抑制紧随其后的托盘单击再次展开菜单。</summary>
+    public bool WasRecentlyDismissed => _dismissedAt is { } dismissedAt && Environment.TickCount64 - dismissedAt < DismissSuppressMs;
+
     public void Toggle()
     {
         if (IsOpen)
@@ -53,7 +100,7 @@ public sealed class TrayMenuHost : IDisposable
             CloseWindow();
             return;
         }
-        if (_deactivatedAt is { } deactivatedAt && Environment.TickCount64 - deactivatedAt < ReopenSuppressMs) return;
+        if (WasRecentlyDismissed) return;
         try
         {
             Show();
@@ -119,7 +166,7 @@ public sealed class TrayMenuHost : IDisposable
         window.Deactivated += _ =>
         {
             if (!ReferenceEquals(_window, window)) return;
-            _deactivatedAt = Environment.TickCount64;
+            _dismissedAt = Environment.TickCount64;
             // 异步关闭，避免在激活切换的消息分发过程中同步销毁窗口
             PostToUi(() => CloseIf(window));
         };
@@ -140,6 +187,85 @@ public sealed class TrayMenuHost : IDisposable
             transparent = false;
         }
         if (!transparent) ApplyOpaqueClearColor(window);
+        ActivatePopup(window);
+    }
+
+    void ActivatePopup(Window window)
+    {
+        // 托盘回调里 ShowWindow 未必能拿到前台（前台锁），显式激活以便点击外部时收到失焦并自动关闭
+        window.Activate();
+        if (window.IsActive) return;
+        IntPtr handle = window.Host?.Window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero) return;
+        if (ForceForeground(handle)) return;
+        StartOutsideClickWatch(window, handle);
+    }
+
+    static bool ForceForeground(IntPtr handle)
+    {
+        IntPtr foreground = GetForegroundWindow();
+        uint currentThread = GetCurrentThreadId();
+        uint foregroundThread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out _);
+        bool attached = foregroundThread != 0
+            && foregroundThread != currentThread
+            && AttachThreadInput(currentThread, foregroundThread, true);
+        try
+        {
+            BringWindowToTop(handle);
+            SetForegroundWindow(handle);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(currentThread, foregroundThread, false);
+        }
+        return GetForegroundWindow() == handle;
+    }
+
+    void StartOutsideClickWatch(Window window, IntPtr handle)
+    {
+        // 前台激活被系统拒绝时的兜底：轮询按键按下事件，落在菜单窗口矩形之外即关闭菜单
+        if (!OperatingSystem.IsWindows() || !GetWindowRect(handle, out RECT bounds)) return;
+        int previous = KeysMask();
+        Timer? timer = null;
+        timer = new Timer(_ =>
+        {
+            if (!ReferenceEquals(_window, window) || window.IsClosed)
+            {
+                timer?.Dispose();
+                return;
+            }
+            int current = KeysMask();
+            bool pressed = (current & ~previous) != 0;
+            previous = current;
+            if (!pressed || !GetCursorPos(out POINT point)) return;
+            bool inside = point.X >= bounds.Left && point.X < bounds.Right && point.Y >= bounds.Top && point.Y < bounds.Bottom;
+            if (!inside) PostToUi(() => DismissFromOutside(window));
+        }, null, OutsideWatchIntervalMs, OutsideWatchIntervalMs);
+        _outsideWatch = timer;
+    }
+
+    void StopOutsideWatch()
+    {
+        _outsideWatch?.Dispose();
+        _outsideWatch = null;
+    }
+
+    void DismissFromOutside(Window window)
+    {
+        if (!ReferenceEquals(_window, window)) return;
+        _dismissedAt = Environment.TickCount64;
+        CloseWindow();
+    }
+
+    static int KeysMask()
+    {
+        int mask = 0;
+        if ((GetAsyncKeyState(VkLeftButton) & 0x8000) != 0) mask |= 1;
+        if ((GetAsyncKeyState(VkRightButton) & 0x8000) != 0) mask |= 2;
+        if ((GetAsyncKeyState(VkMiddleButton) & 0x8000) != 0) mask |= 4;
+        if ((GetAsyncKeyState(VkXButton1) & 0x8000) != 0) mask |= 8;
+        if ((GetAsyncKeyState(VkXButton2) & 0x8000) != 0) mask |= 16;
+        return mask;
     }
 
     void Act(Action action)
@@ -162,6 +288,7 @@ public sealed class TrayMenuHost : IDisposable
 
     void CloseWindow()
     {
+        StopOutsideWatch();
         Window? window = _window;
         _window = null;
         if (window is null || window.IsClosed) return;

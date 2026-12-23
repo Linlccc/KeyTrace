@@ -36,6 +36,7 @@ public sealed class TrayService : IDisposable
     AppIconState _appliedState = (AppIconState)(-1);
     string? _lastTooltip;
     long? _lastDoubleClickAt;
+    int _clickGeneration;
     bool _disposed;
 
     TrayService(TrayIcon icon, PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent)
@@ -97,19 +98,34 @@ public sealed class TrayService : IDisposable
         if (_disposed) return;
         // 双击序列以尾随的抬起消息结束时，不再把刚被双击关闭的菜单重新打开
         if (_lastDoubleClickAt is { } doubleClickedAt && Environment.TickCount64 - doubleClickedAt <= _doubleClickTime) return;
-        try
+        // 菜单刚因点击托盘图标或其他位置而关闭：这次点击用于收起菜单，不再延迟重开
+        if (_menu.WasRecentlyDismissed) return;
+        // 延迟到双击判定窗口结束后再切换菜单，避免首次点击弹出的菜单干扰双击
+        int generation = ++_clickGeneration;
+        _ = ToggleMenuAfterDelayAsync(generation);
+    }
+
+    async Task ToggleMenuAfterDelayAsync(int generation)
+    {
+        await Task.Delay((int)_doubleClickTime).ConfigureAwait(false);
+        _callbacks.Post(() =>
         {
-            _menu.Toggle();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Tray menu failed: " + ex.Message);
-        }
+            if (_disposed || generation != _clickGeneration) return;
+            try
+            {
+                _menu.Toggle();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Tray menu failed: " + ex.Message);
+            }
+        });
     }
 
     void OnIconDoubleClicked()
     {
         if (_disposed) return;
+        _clickGeneration++;
         _lastDoubleClickAt = Environment.TickCount64;
         _menu.Close();
         try
