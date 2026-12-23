@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using AwAUI.Graphics;
 using AwAUI.Platform;
 using KeyTraceNext.Native;
 
@@ -12,34 +14,49 @@ public sealed record TrayCallbacks(
     Action OpenDataDir,
     Action Exit);
 
-/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，左键打开主面板，右键弹出 Aurora Glass 风格菜单。</summary>
+/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，左键唤出 Aurora Glass 菜单，双击打开主面板。</summary>
 public sealed class TrayService : IDisposable
 {
-    readonly Win32TrayHost _icon;
+    const int FallbackDoubleClickMs = 500;
+
+    [DllImport("user32.dll")]
+    static extern uint GetDoubleClickTime();
+
+    readonly TrayIcon _icon;
     readonly TrayMenuHost _menu;
     readonly LiveInputState _live;
     readonly TrayCallbacks _callbacks;
-    readonly int _iconSize;
+    readonly Bitmap _iconActive;
+    readonly Bitmap _iconPaused;
+    readonly Bitmap _iconWarning;
     readonly Action _statusHandler;
+    readonly long _doubleClickTime;
     Timer? _timer;
     int _refreshing;
     AppIconState _appliedState = (AppIconState)(-1);
     string? _lastTooltip;
+    long? _lastDoubleClickAt;
     bool _disposed;
 
-    TrayService(PlatformBackend platform, Win32TrayHost icon, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent)
+    TrayService(TrayIcon icon, PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent)
     {
         _icon = icon;
         _live = live;
         _callbacks = callbacks;
-        _iconSize = Win32TrayHost.RecommendedIconSize;
+        _doubleClickTime = ResolveDoubleClickTime();
         _menu = new TrayMenuHost(callbacks, platform, preferTransparent);
 
-        _icon.LeftClicked += OnIconClicked;
-        _icon.MenuRequested += OnMenuRequested;
-        _icon.SetToolTip("KeyTraceNext · 正在启动");
+        _iconActive = AppIconFactory.CreateTrayIcon(AppIconState.Active);
+        _iconPaused = AppIconFactory.CreateTrayIcon(AppIconState.Paused);
+        _iconWarning = AppIconFactory.CreateTrayIcon(AppIconState.Warning);
+        _appliedState = AppIconState.Active;
+
+        _icon.ToolTip = "KeyTraceNext · 正在启动";
         _lastTooltip = "KeyTraceNext · 正在启动";
-        ApplyIcon(AppIconState.Active);
+        _icon.Icon = _iconActive;
+        _icon.Clicked += OnIconClicked;
+        _icon.DoubleClicked += OnIconDoubleClicked;
+        _icon.IsVisible = true;
 
         _statusHandler = () => _ = RefreshAsync();
         _live.StatusChanged += _statusHandler;
@@ -48,10 +65,11 @@ public sealed class TrayService : IDisposable
 
     public static TrayService? TryCreate(PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent = true)
     {
-        if (!OperatingSystem.IsWindows()) return null;
+        TrayIconProvider? provider = platform.GetService<TrayIconProvider>();
+        if (provider is null) return null;
         try
         {
-            return new TrayService(platform, new Win32TrayHost(), live, callbacks, preferTransparent);
+            return new TrayService(provider.Create(), platform, live, callbacks, preferTransparent);
         }
         catch (Exception ex)
         {
@@ -60,16 +78,39 @@ public sealed class TrayService : IDisposable
         }
     }
 
-    void ApplyIcon(AppIconState state)
+    static long ResolveDoubleClickTime()
     {
-        if (_appliedState == state) return;
-        _appliedState = state;
-        byte[] rgba = AppIconFactory.RenderTrayIconRgba(state, _iconSize);
-        _icon.SetIcon(rgba, _iconSize);
+        if (!OperatingSystem.IsWindows()) return FallbackDoubleClickMs;
+        try
+        {
+            uint ms = GetDoubleClickTime();
+            return ms is >= 100 and <= 5000 ? ms : FallbackDoubleClickMs;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return FallbackDoubleClickMs;
+        }
     }
 
     void OnIconClicked()
     {
+        if (_disposed) return;
+        // 双击序列以尾随的抬起消息结束时，不再把刚被双击关闭的菜单重新打开
+        if (_lastDoubleClickAt is { } doubleClickedAt && Environment.TickCount64 - doubleClickedAt <= _doubleClickTime) return;
+        try
+        {
+            _menu.Toggle();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Tray menu failed: " + ex.Message);
+        }
+    }
+
+    void OnIconDoubleClicked()
+    {
+        if (_disposed) return;
+        _lastDoubleClickAt = Environment.TickCount64;
         _menu.Close();
         try
         {
@@ -81,16 +122,16 @@ public sealed class TrayService : IDisposable
         }
     }
 
-    void OnMenuRequested()
+    void ApplyIcon(AppIconState state)
     {
-        try
+        if (_appliedState == state) return;
+        _appliedState = state;
+        _icon.Icon = state switch
         {
-            _menu.Toggle();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Tray menu failed: " + ex.Message);
-        }
+            AppIconState.Paused => _iconPaused,
+            AppIconState.Warning => _iconWarning,
+            _ => _iconActive,
+        };
     }
 
     async Task RefreshAsync()
@@ -143,7 +184,7 @@ public sealed class TrayService : IDisposable
         if (!string.Equals(tooltip, _lastTooltip, StringComparison.Ordinal))
         {
             _lastTooltip = tooltip;
-            _icon.SetToolTip(tooltip);
+            _icon.ToolTip = tooltip;
         }
     }
 
@@ -154,9 +195,13 @@ public sealed class TrayService : IDisposable
         _timer?.Dispose();
         _timer = null;
         _live.StatusChanged -= _statusHandler;
-        _icon.LeftClicked -= OnIconClicked;
-        _icon.MenuRequested -= OnMenuRequested;
+        _icon.Clicked -= OnIconClicked;
+        _icon.DoubleClicked -= OnIconDoubleClicked;
         _menu.Dispose();
+        _icon.IsVisible = false;
         _icon.Dispose();
+        _iconActive.Dispose();
+        _iconPaused.Dispose();
+        _iconWarning.Dispose();
     }
 }
