@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AwAUI;
 using AwAUI.UI;
 
@@ -35,6 +36,51 @@ public sealed record KtBarSeries(string Name, IReadOnlyList<double> Values, KtSe
 public sealed record KtLineSeries(string Name, IReadOnlyList<double> Values, KtSeriesColor Color = KtSeriesColor.Sea);
 
 public sealed record KtDonutDatum(string Label, double Value, KtSeriesColor Color);
+
+public static class KtProps
+{
+    public static bool SameSequence<T>(IReadOnlyList<T>? a, IReadOnlyList<T>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (!EqualityComparer<T>.Default.Equals(a[i], b[i])) return false;
+        return true;
+    }
+
+    public static bool SameNumbers(IReadOnlyList<double>? a, IReadOnlyList<double>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    public static bool SameBarSeries(IReadOnlyList<KtBarSeries>? a, IReadOnlyList<KtBarSeries>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (a[i].Name != b[i].Name || a[i].Color != b[i].Color || !SameNumbers(a[i].Values, b[i].Values))
+                return false;
+        }
+        return true;
+    }
+
+    public static bool SameLineSeries(IReadOnlyList<KtLineSeries>? a, IReadOnlyList<KtLineSeries>? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (a[i].Name != b[i].Name || a[i].Color != b[i].Color || !SameNumbers(a[i].Values, b[i].Values))
+                return false;
+        }
+        return true;
+    }
+}
 
 public static class KtStyles
 {

@@ -712,6 +712,15 @@ public partial class SettingsPage
         _ => AppIcons.Monitor,
     };
 
+    static string[] ThemePreviewTones(string value) => value switch
+    {
+        "System" => ["light", "dark"],
+        "Dark" => ["dark"],
+        _ => ["light"],
+    };
+
+    static string ThemePreviewClass(string tone) => "kt-tp-half kt-tp-" + tone;
+
     void OnThemeValueChanged(string value)
     {
         if (Enum.TryParse(value, out ThemeMode mode)) SelectTheme(mode);

@@ -1,3 +1,4 @@
+using System;
 using AwAUI.UI;
 using KeyTrace.Native;
 
@@ -25,6 +26,22 @@ public sealed class KtInput : Component
             OnSubmit = e => OnSubmit?.Invoke(e.Value),
         };
         return new Div { Class = "kt-input-wrap", Children = { input } };
+    }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtInput o
+            && string.Equals(Value, o.Value, StringComparison.Ordinal)
+            && string.Equals(Placeholder, o.Placeholder, StringComparison.Ordinal)
+            && Equals(ValueChanged, o.ValueChanged)
+            && Equals(OnSubmit, o.OnSubmit);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtInput)other;
+        Value = o.Value;
+        Placeholder = o.Placeholder;
+        ValueChanged = o.ValueChanged;
+        OnSubmit = o.OnSubmit;
     }
 }
 
@@ -56,5 +73,19 @@ public sealed class KtSearchInput : Component
             wrap.Children.Add(clear);
         }
         return wrap;
+    }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtSearchInput o
+            && string.Equals(Value, o.Value, StringComparison.Ordinal)
+            && string.Equals(Placeholder, o.Placeholder, StringComparison.Ordinal)
+            && Equals(ValueChanged, o.ValueChanged);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtSearchInput)other;
+        Value = o.Value;
+        Placeholder = o.Placeholder;
+        ValueChanged = o.ValueChanged;
     }
 }

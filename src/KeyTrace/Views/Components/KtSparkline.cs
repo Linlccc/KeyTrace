@@ -32,4 +32,18 @@ public sealed class KtSparkline : Component
         }
         return row;
     }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtSparkline o
+            && KtProps.SameNumbers(Values, o.Values)
+            && Color == o.Color
+            && Height == o.Height;
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtSparkline)other;
+        Values = o.Values;
+        Color = o.Color;
+        Height = o.Height;
+    }
 }

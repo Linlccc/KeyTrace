@@ -153,4 +153,22 @@ public sealed class KtBarChart : Component
         }
         return steps;
     }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtBarChart o
+            && KtProps.SameSequence(Labels, o.Labels)
+            && KtProps.SameBarSeries(Series, o.Series)
+            && Height == o.Height
+            && ShowLegend == o.ShowLegend
+            && Equals(FormatValue, o.FormatValue);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtBarChart)other;
+        Labels = o.Labels;
+        Series = o.Series;
+        Height = o.Height;
+        ShowLegend = o.ShowLegend;
+        FormatValue = o.FormatValue;
+    }
 }

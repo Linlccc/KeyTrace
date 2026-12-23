@@ -19,4 +19,18 @@ public sealed class KtSwitch : Component
         track.Children.Add(new Div { Class = "kt-switch-knob" });
         return track;
     }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtSwitch o
+            && Checked == o.Checked
+            && Disabled == o.Disabled
+            && Equals(CheckedChanged, o.CheckedChanged);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtSwitch)other;
+        Checked = o.Checked;
+        Disabled = o.Disabled;
+        CheckedChanged = o.CheckedChanged;
+    }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using AwAUI;
 using AwAUI.Graphics;
@@ -107,5 +108,27 @@ public sealed class KtDonutChart : Component
         if (total <= 0) return "0%";
         double pct = value / total * 100;
         return pct.ToString(pct >= 10 ? "0" : "0.0", CultureInfo.InvariantCulture) + "%";
+    }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtDonutChart o
+            && KtProps.SameSequence(Data, o.Data)
+            && Size == o.Size
+            && Thickness == o.Thickness
+            && string.Equals(CenterLabel, o.CenterLabel, StringComparison.Ordinal)
+            && string.Equals(Unit, o.Unit, StringComparison.Ordinal)
+            && string.Equals(TotalLabel, o.TotalLabel, StringComparison.Ordinal)
+            && Equals(ValueFormatter, o.ValueFormatter);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtDonutChart)other;
+        Data = o.Data;
+        Size = o.Size;
+        Thickness = o.Thickness;
+        CenterLabel = o.CenterLabel;
+        Unit = o.Unit;
+        TotalLabel = o.TotalLabel;
+        ValueFormatter = o.ValueFormatter;
     }
 }

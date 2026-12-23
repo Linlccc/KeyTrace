@@ -264,96 +264,100 @@
                 {
                     <div @key="card.Value" class="@ThemeCardClass(card)" role="button" tabindex="0" @onclick="() => OnThemeValueChanged(card.Value)">
                         <div class="kt-theme-prev">
-                            @if (card.Value == "System")
+                            @foreach (var tone in ThemePreviewTones(card.Value))
                             {
-                                <div class="kt-tp-half kt-tp-light">
-                                    <div class="kt-tp-side">
-                                        <div class="kt-tp-logo"></div>
-                                        <div class="kt-tp-nav-on"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
+                                <div @key="tone" class="@ThemePreviewClass(tone)">
+                                    <div class="kt-tp-titlebar">
+                                        <div class="kt-tp-lights">
+                                            <div class="kt-tp-chrome-light kt-tp-light-coral"></div>
+                                            <div class="kt-tp-chrome-light kt-tp-light-gold"></div>
+                                            <div class="kt-tp-chrome-light kt-tp-light-sea"></div>
+                                        </div>
+                                        <div class="kt-tp-caption"></div>
+                                        <div class="kt-tp-winbtns">
+                                            <div class="kt-tp-winbtn"></div>
+                                            <div class="kt-tp-winbtn"></div>
+                                            <div class="kt-tp-winbtn"></div>
+                                        </div>
                                     </div>
-                                    <div class="kt-tp-main">
-                                        <div class="kt-tp-title"></div>
+                                    <div class="kt-tp-hud">
+                                        <div class="kt-tp-hud-logo"></div>
+                                        <div class="kt-tp-hud-brand">
+                                            <div class="kt-tp-hud-brand-title"></div>
+                                            <div class="kt-tp-hud-brand-sub"></div>
+                                        </div>
+                                        <div class="kt-tp-hud-sep"></div>
+                                        <div class="kt-tp-hud-code"><div class="kt-tp-hud-code-mark"></div></div>
+                                        <div class="kt-tp-hud-stage">
+                                            <div class="kt-tp-hud-title"></div>
+                                            <div class="kt-tp-hud-sub"></div>
+                                        </div>
+                                        <div class="kt-tp-range">
+                                            <div class="kt-tp-range-tab is-active"></div>
+                                            <div class="kt-tp-range-tab"></div>
+                                            <div class="kt-tp-range-tab"></div>
+                                        </div>
+                                        <div class="kt-tp-clock">
+                                            <div class="kt-tp-clock-time"></div>
+                                            <div class="kt-tp-clock-date"></div>
+                                        </div>
+                                    </div>
+                                    <div class="kt-tp-content">
                                         <div class="kt-tp-hero">
-                                            <div class="kt-tp-chip w-[36%]"></div>
-                                            <div class="kt-tp-chip w-[22%]"></div>
-                                            <div class="kt-tp-chip w-[28%]"></div>
+                                            <div class="kt-tp-hero-chrome">
+                                                <div class="kt-tp-hero-status">
+                                                    <div class="kt-tp-status-dot"></div>
+                                                    <div class="kt-tp-hero-label"></div>
+                                                    <div class="kt-tp-hero-tag"></div>
+                                                </div>
+                                                <div class="kt-tp-lights">
+                                                    <div class="kt-tp-chrome-light kt-tp-light-coral"></div>
+                                                    <div class="kt-tp-chrome-light kt-tp-light-gold"></div>
+                                                    <div class="kt-tp-chrome-light kt-tp-light-sea"></div>
+                                                </div>
+                                            </div>
+                                            <div class="kt-tp-hero-body">
+                                                <div class="kt-tp-hero-top">
+                                                    <div class="kt-tp-hero-sub"></div>
+                                                    <div class="kt-tp-hero-clock">
+                                                        <div class="kt-tp-hero-time"></div>
+                                                        <div class="kt-tp-hero-date"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="kt-tp-readouts">
+                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
+                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
+                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
+                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div class="kt-tp-cards">
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
+                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
+                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
+                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="kt-tp-half kt-tp-dark">
-                                    <div class="kt-tp-side">
-                                        <div class="kt-tp-logo"></div>
-                                        <div class="kt-tp-nav-on"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                    </div>
-                                    <div class="kt-tp-main">
-                                        <div class="kt-tp-title"></div>
-                                        <div class="kt-tp-hero">
-                                            <div class="kt-tp-chip w-[36%]"></div>
-                                            <div class="kt-tp-chip w-[22%]"></div>
-                                            <div class="kt-tp-chip w-[28%]"></div>
+                                    <div class="kt-tp-hotbar">
+                                        <div class="kt-tp-hot-status">
+                                            <div class="kt-tp-status-row">
+                                                <div class="kt-tp-status-dot"></div>
+                                                <div class="kt-tp-status-title"></div>
+                                            </div>
+                                            <div class="kt-tp-status-line"></div>
                                         </div>
-                                        <div class="kt-tp-cards">
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
+                                        <div class="kt-tp-hotbar-spacer"></div>
+                                        <div class="kt-tp-slots">
+                                            <div class="kt-tp-slot"></div>
+                                            <div class="kt-tp-slot is-active"></div>
+                                            <div class="kt-tp-slot"></div>
+                                            <div class="kt-tp-slot"></div>
+                                            <div class="kt-tp-slot"></div>
+                                            <div class="kt-tp-slot"></div>
                                         </div>
-                                    </div>
-                                </div>
-                            }
-                            else if (card.Value == "Dark")
-                            {
-                                <div class="kt-tp-half kt-tp-dark">
-                                    <div class="kt-tp-side">
-                                        <div class="kt-tp-logo"></div>
-                                        <div class="kt-tp-nav-on"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                    </div>
-                                    <div class="kt-tp-main">
-                                        <div class="kt-tp-title"></div>
-                                        <div class="kt-tp-hero">
-                                            <div class="kt-tp-chip w-[36%]"></div>
-                                            <div class="kt-tp-chip w-[22%]"></div>
-                                            <div class="kt-tp-chip w-[28%]"></div>
-                                        </div>
-                                        <div class="kt-tp-cards">
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="kt-tp-half kt-tp-light">
-                                    <div class="kt-tp-side">
-                                        <div class="kt-tp-logo"></div>
-                                        <div class="kt-tp-nav-on"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                        <div class="kt-tp-nav"></div>
-                                    </div>
-                                    <div class="kt-tp-main">
-                                        <div class="kt-tp-title"></div>
-                                        <div class="kt-tp-hero">
-                                            <div class="kt-tp-chip w-[36%]"></div>
-                                            <div class="kt-tp-chip w-[22%]"></div>
-                                            <div class="kt-tp-chip w-[28%]"></div>
-                                        </div>
-                                        <div class="kt-tp-cards">
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-line"></div><div class="kt-tp-line kt-tp-line-short"></div></div>
-                                        </div>
+                                        <div class="kt-tp-hotbar-spacer"></div>
+                                        <div class="kt-tp-pause"></div>
                                     </div>
                                 </div>
                             }

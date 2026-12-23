@@ -1,3 +1,4 @@
+using System;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -41,7 +42,7 @@ public sealed class KtAlert : Component
         return box;
     }
 
-    static string ToneClass(KtTone tone) => tone switch
+        static string ToneClass(KtTone tone) => tone switch
     {
         KtTone.Success => "kt-alert-success",
         KtTone.Warning => "kt-alert-warning",
@@ -49,6 +50,24 @@ public sealed class KtAlert : Component
         KtTone.Info => "kt-alert-info",
         _ => "kt-alert-info",
     };
+
+    protected override bool PropsEqual(Component other)
+        => other is KtAlert o
+            && Tone == o.Tone
+            && string.Equals(Title, o.Title, StringComparison.Ordinal)
+            && string.Equals(Description, o.Description, StringComparison.Ordinal)
+            && Dismissible == o.Dismissible
+            && Equals(OnDismiss, o.OnDismiss);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtAlert)other;
+        Tone = o.Tone;
+        Title = o.Title;
+        Description = o.Description;
+        Dismissible = o.Dismissible;
+        OnDismiss = o.OnDismiss;
+    }
 }
 
 /// <summary>像素空态面板：32×32 图标砖 + 标题 / 说明 / 动作按钮。</summary>
@@ -82,5 +101,25 @@ public sealed class KtEmptyState : Component
             box.Children.Add(btn);
         }
         return box;
+    }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtEmptyState o
+            && ReferenceEquals(Icon, o.Icon)
+            && string.Equals(Title, o.Title, StringComparison.Ordinal)
+            && string.Equals(Description, o.Description, StringComparison.Ordinal)
+            && string.Equals(ActionLabel, o.ActionLabel, StringComparison.Ordinal)
+            && Equals(OnAction, o.OnAction)
+            && Framed == o.Framed;
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtEmptyState)other;
+        Icon = o.Icon;
+        Title = o.Title;
+        Description = o.Description;
+        ActionLabel = o.ActionLabel;
+        OnAction = o.OnAction;
+        Framed = o.Framed;
     }
 }

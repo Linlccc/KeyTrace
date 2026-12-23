@@ -1,3 +1,4 @@
+using System;
 using AwAUI.UI;
 
 namespace KeyTrace.Views.Components;
@@ -24,5 +25,19 @@ public sealed class KtChipGroup : Component
             row.Children.Add(chip);
         }
         return row;
+    }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtChipGroup o
+            && string.Equals(Value, o.Value, StringComparison.Ordinal)
+            && KtProps.SameSequence(Options, o.Options)
+            && Equals(ValueChanged, o.ValueChanged);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtChipGroup)other;
+        Options = o.Options;
+        Value = o.Value;
+        ValueChanged = o.ValueChanged;
     }
 }

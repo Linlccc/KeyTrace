@@ -102,4 +102,16 @@ public sealed class KtDatePicker : Component
         pop.Children.Add(grid);
         return pop;
     }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtDatePicker o
+            && Value == o.Value
+            && Equals(ValueChanged, o.ValueChanged);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtDatePicker)other;
+        Value = o.Value;
+        ValueChanged = o.ValueChanged;
+    }
 }

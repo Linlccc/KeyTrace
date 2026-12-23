@@ -97,4 +97,30 @@ public sealed class KtLineChart : Component
         if (TickFormatter is { } tick) return tick(value);
         return value.ToString("N0", CultureInfo.InvariantCulture);
     }
+
+    protected override bool PropsEqual(Component other)
+        => other is KtLineChart o
+            && KtProps.SameSequence(Labels, o.Labels)
+            && KtProps.SameLineSeries(Series, o.Series)
+            && Height == o.Height
+            && ShowFrame == o.ShowFrame
+            && ShowLegend == o.ShowLegend
+            && ShowArea == o.ShowArea
+            && ShowDots == o.ShowDots
+            && Equals(TickFormatter, o.TickFormatter)
+            && Equals(FormatValue, o.FormatValue);
+
+    protected override void AdoptProps(Component other)
+    {
+        var o = (KtLineChart)other;
+        Labels = o.Labels;
+        Series = o.Series;
+        Height = o.Height;
+        ShowFrame = o.ShowFrame;
+        ShowLegend = o.ShowLegend;
+        ShowArea = o.ShowArea;
+        ShowDots = o.ShowDots;
+        TickFormatter = o.TickFormatter;
+        FormatValue = o.FormatValue;
+    }
 }
