@@ -195,7 +195,7 @@ public partial class MainView
     }
 
     string NavItemClass(string id) => ActivePageId == id
-        ? "kt-nav-active h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-transparent text-white hover:bg-transparent hover:text-white"
+        ? "kt-nav-active h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-accent-subtle text-accent-strong hover:bg-accent-subtle hover:text-accent-strong"
         : "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-medium";
 
     static string NormalizePage(string? page)

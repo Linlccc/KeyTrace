@@ -17,33 +17,21 @@ internal sealed class TrayPreviewView : Component
         Div desktop = new()
         {
             Class = "kt-shell",
-            Style = "position: relative; width: 100vw; height: 100vh; overflow: hidden; background-image: linear-gradient(135deg, #14113a 0%, #2b1d6e 34%, #5b2bd6 64%, #c2459f 100%);",
+            Style = "position: relative; width: 100vw; height: 100vh; overflow: hidden; background-image: linear-gradient(160deg, #23262b 0%, #1b1d21 45%, #141518 100%);",
         };
-        desktop.Children.Add(new Div
-        {
-            Style = "position: absolute; left: -160px; top: -200px; width: 620px; height: 620px; border-radius: 9999px; background-image: radial-gradient(circle at 50% 50%, rgba(124, 92, 255, 0.50) 0%, rgba(124, 92, 255, 0) 68%);",
-        });
-        desktop.Children.Add(new Div
-        {
-            Style = "position: absolute; right: -180px; top: -160px; width: 640px; height: 640px; border-radius: 9999px; background-image: radial-gradient(circle at 50% 50%, rgba(255, 105, 180, 0.42) 0%, rgba(255, 105, 180, 0) 68%);",
-        });
-        desktop.Children.Add(new Div
-        {
-            Style = "position: absolute; left: 30%; bottom: -220px; width: 560px; height: 560px; border-radius: 9999px; background-image: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.34) 0%, rgba(56, 189, 248, 0) 68%);",
-        });
 
         // 模拟桌面上的一个窗口轮廓，让弹窗投影有参照
         Div ghost = new()
         {
-            Style = "position: absolute; left: 44px; top: 48px; width: 300px; height: 210px; border-radius: 14px; background-color: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.14);",
+            Style = "position: absolute; left: 44px; top: 48px; width: 300px; height: 210px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10);",
         };
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 14px; width: 90px; height: 10px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.28);" });
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 38px; width: 180px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.16);" });
-        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 56px; width: 140px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.12);" });
+        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 14px; width: 90px; height: 10px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.20);" });
+        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 38px; width: 180px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.12);" });
+        ghost.Children.Add(new Div { Style = "position: absolute; left: 14px; top: 56px; width: 140px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.09);" });
         desktop.Children.Add(ghost);
 
         string popupStyle = Opaque
-            ? $"position: absolute; right: 10px; bottom: 56px; width: {windowWidth}px; height: {windowHeight}px; border-radius: 8px; overflow: hidden;"
+            ? $"position: absolute; right: 10px; bottom: 56px; width: {windowWidth}px; height: {windowHeight}px; border-radius: 4px; overflow: hidden;"
             : $"position: absolute; right: 10px; bottom: 56px; width: {windowWidth}px; height: {windowHeight}px;";
         Div popup = new() { Style = popupStyle };
         popup.Children.Add(new TrayMenuView { Transparent = !Opaque });
@@ -51,14 +39,14 @@ internal sealed class TrayPreviewView : Component
 
         Div taskbar = new()
         {
-            Style = "position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px; background-color: rgba(10, 8, 26, 0.82); border-top: 1px solid rgba(255, 255, 255, 0.08);",
+            Style = "position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px; background-color: rgba(16, 17, 19, 0.92); border-top: 1px solid rgba(255, 255, 255, 0.06);",
         };
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.25);" });
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.25);" });
-        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.25);" });
+        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.18);" });
+        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.18);" });
+        taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18);" });
         Div active = new()
         {
-            Style = "position: relative; width: 34px; height: 34px; margin-left: 6px; border-radius: 10px; background-image: linear-gradient(135deg, #8b5cf6 0%, #6d3bff 48%, #c04bff 100%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 6px 14px -6px rgba(119, 71, 255, 0.85);",
+            Style = "position: relative; width: 34px; height: 34px; margin-left: 6px; border-radius: 8px; background-image: linear-gradient(135deg, #8b5cf6 0%, #6d3bff 48%, #c04bff 100%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);",
         };
         Div glyphRowA = new() { Style = "position: absolute; left: 8px; top: 10px; display: flex; gap: 2px;" };
         Div glyphRowB = new() { Style = "position: absolute; left: 8px; top: 16px; display: flex; gap: 2px;" };

@@ -1,6 +1,6 @@
 @if (!HasResult && ErrorText is null)
 {
-    <Card Class="kt-card items-center justify-center gap-2 py-16">
+    <Card Class="items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">正在加载输入记录…</text>
     </Card>
 }
@@ -10,10 +10,10 @@ else if (!HasResult && ErrorText is { } loadError)
 }
 else if (CurrentPage is { } page)
 {
-    <Card Class="kt-card">
+    <Card>
         <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                     <Icon Document="@AppIcons.History" Size="16px" />
                 </div>
                 <div class="flex flex-col gap-0.5">
@@ -69,7 +69,7 @@ else if (CurrentPage is { } page)
                                 <text class="font-mono text-[13px] font-medium leading-tight tabular-nums text-foreground">@Fmt.EventTime(row.Item.LocalTime)</text>
                                 <text class="text-[11px] leading-tight text-muted">@Fmt.EventDate(row.Item.LocalTime)</text>
                             </div>
-                            <div class="@KindTileClass(row.Item)" title="@KindLabel(row.Item)">
+                            <div class="kt-tile flex size-8 shrink-0 items-center justify-center rounded-[10px]" title="@KindLabel(row.Item)">
                                 <Icon Document="@KindIcon(row.Item)" Size="14px" />
                             </div>
                             <text class="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground" title="@row.Item.Title">@row.Item.Title</text>

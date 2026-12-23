@@ -10,7 +10,7 @@ using UIText = AwAUI.UI.Text;
 
 namespace KeyTrace.Views;
 
-public sealed record InsightItem(SvgDocument Icon, string Label, string Value, string Tint);
+public sealed record InsightItem(SvgDocument Icon, string Label, string Value);
 
 public sealed record RankedKey(int Rank, KeyCount Item);
 
@@ -159,8 +159,8 @@ public partial class DashboardPage
         : Spark(HourlyValues(snap, false), s_hourPointLabels, ChartTone.Accent, FormatCountPoint);
 
     static Node ClickSparkNode(StatsSnapshot snap) => snap.SpanDays > 1
-        ? Spark(DailyValues(snap, DailyMetric.Clicks), DailyPointLabels(snap), ChartTone.Danger, FormatCountPoint)
-        : Spark(HourlyValues(snap, true), s_hourPointLabels, ChartTone.Danger, FormatCountPoint);
+        ? Spark(DailyValues(snap, DailyMetric.Clicks), DailyPointLabels(snap), ChartTone.Accent, FormatCountPoint)
+        : Spark(HourlyValues(snap, true), s_hourPointLabels, ChartTone.Accent, FormatCountPoint);
 
     static Node WheelLegend(string dotClass, string text)
     {
@@ -174,10 +174,10 @@ public partial class DashboardPage
     {
         var bar = new NodeList();
         bar.Add(new Div { Class = "kt-bar-fill h-full rounded-full", Style = WidthStyle(snap.WheelUp, snap.WheelSteps) });
-        bar.Add(new Div { Class = "kt-bar-fill-pink h-full rounded-full", Style = WidthStyle(snap.WheelDown, snap.WheelSteps) });
+        bar.Add(new Div { Class = "kt-bar-fill-alt h-full rounded-full", Style = WidthStyle(snap.WheelDown, snap.WheelSteps) });
         var legend = new NodeList();
         legend.Add(WheelLegend("kt-bar-fill", "向上 " + Fmt.Pct(snap.WheelUp, snap.WheelSteps)));
-        legend.Add(WheelLegend("kt-bar-fill-pink", "向下 " + Fmt.Pct(snap.WheelDown, snap.WheelSteps)));
+        legend.Add(WheelLegend("kt-bar-fill-alt", "向下 " + Fmt.Pct(snap.WheelDown, snap.WheelSteps)));
         var children = new NodeList();
         children.Add(new Div { Class = "flex h-2 w-full overflow-hidden rounded-full bg-surface-muted", Children = bar });
         children.Add(new Div { Class = "flex items-center justify-between", Children = legend });
@@ -188,7 +188,7 @@ public partial class DashboardPage
     {
         if (snap.WheelSteps <= 0) return FooterNote("暂无滚轮记录");
         if (snap.SpanDays > 1)
-            return Spark(DailyValues(snap, DailyMetric.Wheel), DailyPointLabels(snap), ChartTone.Warning, FormatStepsPoint);
+            return Spark(DailyValues(snap, DailyMetric.Wheel), DailyPointLabels(snap), ChartTone.Accent, FormatStepsPoint);
         return WheelSplit(snap);
     }
 
@@ -199,7 +199,7 @@ public partial class DashboardPage
         var children = new NodeList();
         children.Add(new Div
         {
-            Class = "kt-tile kt-tint-emerald flex size-7 shrink-0 items-center justify-center rounded-[9px]",
+            Class = "kt-tile flex size-7 shrink-0 items-center justify-center rounded-[9px]",
             Children = [new Icon { Document = AppIcons.Move, Size = "14px" }],
         });
         var col = new NodeList();
@@ -213,7 +213,7 @@ public partial class DashboardPage
     {
         if (snap.MoveDistancePx <= 0) return FooterNote("暂无移动记录");
         if (snap.SpanDays > 1)
-            return Spark(DailyValues(snap, DailyMetric.Move), DailyPointLabels(snap), ChartTone.Success, FormatDistancePoint);
+            return Spark(DailyValues(snap, DailyMetric.Move), DailyPointLabels(snap), ChartTone.Accent, FormatDistancePoint);
         return MoveFields(snap);
     }
 
@@ -285,26 +285,26 @@ public partial class DashboardPage
     {
         List<InsightItem> items =
         [
-            new(AppIcons.Clock, $"活跃时长（空闲阈值 {snap.IdleGapMinutes} 分钟）", snap.ActiveMinutes > 0 ? Fmt.Duration(snap.ActiveMinutes) : "—", "kt-tint-violet"),
+            new(AppIcons.Clock, $"活跃时长（空闲阈值 {snap.IdleGapMinutes} 分钟）", snap.ActiveMinutes > 0 ? Fmt.Duration(snap.ActiveMinutes) : "—"),
             new(AppIcons.Flame, "高峰时段",
-                snap.PeakHour is { } peak ? $"{Fmt.HourRange(peak.Hour)} · {Fmt.Compact(peak.Total)} 次" : "—", "kt-tint-amber"),
+                snap.PeakHour is { } peak ? $"{Fmt.HourRange(peak.Hour)} · {Fmt.Compact(peak.Total)} 次" : "—"),
             new(AppIcons.Keyboard, "最常用按键",
-                snap.TopKey is { } top ? $"{KeyCatalog.GetKeyName(top.Key)} · {Fmt.Compact(top.Count)} 次（{Fmt.Pct(top.Count, snap.KeyPresses)}）" : "—", "kt-tint-violet"),
+                snap.TopKey is { } top ? $"{KeyCatalog.GetKeyName(top.Key)} · {Fmt.Compact(top.Count)} 次（{Fmt.Pct(top.Count, snap.KeyPresses)}）" : "—"),
         ];
 
         if (snap.SpanDays > 1)
         {
             items.Add(new(AppIcons.Trophy, "最活跃日期",
-                snap.PeakDay is { } day ? $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · {Fmt.Compact(day.Total)} 次" : "—", "kt-tint-amber"));
+                snap.PeakDay is { } day ? $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · {Fmt.Compact(day.Total)} 次" : "—"));
         }
         else
         {
             items.Add(new(AppIcons.Activity, "按键频率",
-                snap.ActiveMinutes > 0 ? $"每活跃分钟 {Fmt.PerMinute(snap.KeyPresses, snap.ActiveMinutes)} 次" : "—", "kt-tint-cyan"));
+                snap.ActiveMinutes > 0 ? $"每活跃分钟 {Fmt.PerMinute(snap.KeyPresses, snap.ActiveMinutes)} 次" : "—"));
         }
         items.Add(new(AppIcons.Calendar, "连续活跃",
-            snap.StreakDays > 0 ? $"连续 {snap.StreakDays} 天（截至今天）" : "—", "kt-tint-emerald"));
-        items.Add(new(AppIcons.Zap, "最近一次输入", LastEventText(snap.LastEventLocal), "kt-tint-pink"));
+            snap.StreakDays > 0 ? $"连续 {snap.StreakDays} 天（截至今天）" : "—"));
+        items.Add(new(AppIcons.Zap, "最近一次输入", LastEventText(snap.LastEventLocal)));
         return items;
     }
 
@@ -322,8 +322,8 @@ public partial class DashboardPage
         }
         return
         [
-            new BarSeries("keys", "按键", keys),
-            new BarSeries("clicks", "点击", clicks),
+            new BarSeries("keys", "按键", keys, ChartPalette.Accent),
+            new BarSeries("clicks", "点击", clicks, ChartPalette.Muted),
         ];
     }
 
@@ -364,8 +364,8 @@ public partial class DashboardPage
         }
         return
         [
-            new BarSeries("keys", "按键", keys),
-            new BarSeries("clicks", "点击", clicks),
+            new BarSeries("keys", "按键", keys, ChartPalette.Accent),
+            new BarSeries("clicks", "点击", clicks, ChartPalette.Muted),
         ];
     }
 
@@ -386,10 +386,10 @@ public partial class DashboardPage
         long right = snap.ButtonClicks(MouseButton.Button2);
         long middle = snap.ButtonClicks(MouseButton.Button3);
         long side = snap.ButtonClicks(MouseButton.Button4) + snap.ButtonClicks(MouseButton.Button5);
-        if (left > 0) data.Add(new("左键", left));
-        if (right > 0) data.Add(new("右键", right));
-        if (middle > 0) data.Add(new("中键", middle));
-        if (side > 0) data.Add(new("侧键", side));
+        if (left > 0) data.Add(new("左键", left, ChartPalette.Accent));
+        if (right > 0) data.Add(new("右键", right, ChartPalette.Muted));
+        if (middle > 0) data.Add(new("中键", middle, ChartPalette.AccentLight));
+        if (side > 0) data.Add(new("侧键", side, ChartPalette.MutedLight));
         return data;
     }
 

@@ -196,7 +196,7 @@ public sealed class TrayMenuHost : IDisposable
     {
         if (window.Host is not { } host) return;
         host.ClearColor = ThemeManager.IsDark(AppServices.Prefs.Theme)
-            ? Color.FromRgb(19, 16, 38)
+            ? Color.FromRgb(26, 25, 23)
             : Color.FromRgb(255, 255, 255);
     }
 }

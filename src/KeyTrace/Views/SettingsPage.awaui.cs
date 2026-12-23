@@ -702,8 +702,8 @@ public partial class SettingsPage
     bool IsThemeSelected(string value) => ThemeValue == value;
 
     string ThemeCardClass(ThemeCard card) => IsThemeSelected(card.Value)
-        ? "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-accent bg-surface p-3 shadow-raised ring-2 ring-accent-subtle transition-all"
-        : "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-border bg-surface p-3 transition-all hover:border-accent/50 hover:shadow-raised";
+        ? "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-accent bg-surface p-3 ring-2 ring-accent-subtle transition-colors"
+        : "relative flex cursor-pointer flex-col gap-3 rounded-panel border border-border bg-surface p-3 transition-colors hover:border-border-strong";
 
     static SvgDocument ThemeIcon(string value) => value switch
     {

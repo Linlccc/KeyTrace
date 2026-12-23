@@ -1,12 +1,12 @@
 @if (Loading && Snapshot is null)
 {
-    <Card Class="kt-card items-center justify-center gap-2 py-16">
+    <Card Class="items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">正在加载统计数据…</text>
     </Card>
 }
 else if (Snapshot is not { } snap)
 {
-    <Card Class="kt-card items-center justify-center gap-2 py-16">
+    <Card Class="items-center justify-center gap-2 py-16">
         <text class="text-sm text-secondary">暂无统计数据</text>
     </Card>
 }
@@ -16,10 +16,10 @@ else
         <LiveStrip />
 
         <div class="grid grid-cols-4 gap-4">
-            <MetricCard Class="kt-metric kt-metric-accent kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="按键次数" Value="@KeysValue(snap)" Delta="@(KeyDelta(snap)?.Text)" DeltaPositive="@(KeyDelta(snap)?.Positive)" Subtext="@KeysFoot(snap)" Icon="@AppIcons.Keyboard" Footer="@KeySparkNode(snap)" />
-            <MetricCard Class="kt-metric kt-metric-pink kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="鼠标点击" Value="@ClicksValue(snap)" Delta="@(ClickDelta(snap)?.Text)" DeltaPositive="@(ClickDelta(snap)?.Positive)" Subtext="@ClicksFoot(snap)" Icon="@AppIcons.PointerClick" Footer="@ClickSparkNode(snap)" />
-            <MetricCard Class="kt-metric kt-metric-amber kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="滚轮滚动" Value="@WheelValue(snap)" Delta="@(WheelDelta(snap)?.Text)" DeltaPositive="@(WheelDelta(snap)?.Positive)" Subtext="@WheelFoot(snap)" Icon="@AppIcons.Mouse" Footer="@WheelFootNode(snap)" />
-            <MetricCard Class="kt-metric kt-metric-green kt-hover-lift hover:border-accent/40 hover:shadow-raised" Label="鼠标移动距离" Value="@MoveValue(snap)" Delta="@(MoveDelta(snap)?.Text)" DeltaPositive="@(MoveDelta(snap)?.Positive)" Subtext="@MoveFoot(snap)" Icon="@AppIcons.Move" Footer="@MoveFootNode(snap)" />
+            <MetricCard Label="按键次数" Value="@KeysValue(snap)" Delta="@(KeyDelta(snap)?.Text)" DeltaPositive="@(KeyDelta(snap)?.Positive)" Subtext="@KeysFoot(snap)" Icon="@AppIcons.Keyboard" Footer="@KeySparkNode(snap)" />
+            <MetricCard Label="鼠标点击" Value="@ClicksValue(snap)" Delta="@(ClickDelta(snap)?.Text)" DeltaPositive="@(ClickDelta(snap)?.Positive)" Subtext="@ClicksFoot(snap)" Icon="@AppIcons.PointerClick" Footer="@ClickSparkNode(snap)" />
+            <MetricCard Label="滚轮滚动" Value="@WheelValue(snap)" Delta="@(WheelDelta(snap)?.Text)" DeltaPositive="@(WheelDelta(snap)?.Positive)" Subtext="@WheelFoot(snap)" Icon="@AppIcons.Mouse" Footer="@WheelFootNode(snap)" />
+            <MetricCard Label="鼠标移动距离" Value="@MoveValue(snap)" Delta="@(MoveDelta(snap)?.Text)" DeltaPositive="@(MoveDelta(snap)?.Positive)" Subtext="@MoveFoot(snap)" Icon="@AppIcons.Move" Footer="@MoveFootNode(snap)" />
         </div>
 
         @if (!HasAnyData(snap))
@@ -29,10 +29,10 @@ else
         else
         {
             <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-stretch gap-4">
-                <Card Class="kt-card">
+                <Card>
                     <CardHeader Class="flex-row items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                                 <Icon Document="@AppIcons.Activity" Size="16px" />
                             </div>
                             <div class="flex flex-col gap-0.5">
@@ -50,10 +50,10 @@ else
                     </CardFooter>
                 </Card>
 
-                <Card Class="kt-card">
+                <Card>
                     <CardHeader Class="flex-row items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="kt-tile kt-tint-amber flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                                 <Icon Document="@AppIcons.Sparkles" Size="16px" />
                             </div>
                             <div class="flex flex-col gap-0.5">
@@ -67,7 +67,7 @@ else
                             @foreach (var item in Insights(snap))
                             {
                                 <div @key="item.Label" class="flex items-center gap-3 border-b border-border-subtle py-2.5 last:border-b-0">
-                                    <div class="kt-tile @item.Tint flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+                                    <div class="kt-tile flex size-8 shrink-0 items-center justify-center rounded-[10px]">
                                         <Icon Document="@item.Icon" Size="15px" />
                                     </div>
                                     <div class="flex min-w-0 flex-col">
@@ -82,10 +82,10 @@ else
             </div>
 
             <div class="grid grid-cols-2 items-stretch gap-4">
-                <Card Class="kt-card">
+                <Card>
                     <CardHeader Class="flex-row items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="kt-tile kt-tint-pink flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                                 <Icon Document="@AppIcons.Trophy" Size="16px" />
                             </div>
                             <div class="flex flex-col gap-0.5">
@@ -122,10 +122,10 @@ else
 
                 @if (snap.SpanDays > 1)
                 {
-                    <Card Class="kt-card">
+                    <Card>
                         <CardHeader Class="flex-row items-start justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <div class="kt-tile kt-tint-cyan flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                                <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                                     <Icon Document="@AppIcons.TrendingUp" Size="16px" />
                                 </div>
                                 <div class="flex flex-col gap-0.5">
@@ -145,10 +145,10 @@ else
                 }
                 else
                 {
-                    <Card Class="kt-card">
+                    <Card>
                         <CardHeader Class="flex-row items-start justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <div class="kt-tile kt-tint-indigo flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                                <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
                                     <Icon Document="@AppIcons.Mouse" Size="16px" />
                                 </div>
                                 <div class="flex flex-col gap-0.5">

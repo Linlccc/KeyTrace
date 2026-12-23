@@ -13,7 +13,7 @@ public sealed record TrayCallbacks(
     Action OpenDataDir,
     Action Exit);
 
-/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，单击唤出 Aurora Glass 菜单。</summary>
+/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，单击唤出托盘菜单。</summary>
 public sealed class TrayService : IDisposable
 {
     readonly TrayIcon _icon;

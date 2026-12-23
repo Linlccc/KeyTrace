@@ -383,13 +383,6 @@ public partial class HistoryPage
         _ => "滚轮",
     };
 
-    static string KindTileClass(InputEventItem item) => item.Kind switch
-    {
-        InputEventKind.Key => "kt-tile kt-tint-violet flex size-8 shrink-0 items-center justify-center rounded-[10px]",
-        InputEventKind.Mouse => "kt-tile kt-tint-pink flex size-8 shrink-0 items-center justify-center rounded-[10px]",
-        _ => "kt-tile kt-tint-cyan flex size-8 shrink-0 items-center justify-center rounded-[10px]",
-    };
-
     string AnchorLabel()
     {
         if (_anchor.Value is not { } anchor) return "";

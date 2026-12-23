@@ -165,9 +165,7 @@ public partial class TrayMenuView
 
     SvgDocument PauseIcon => IsPausedNow ? AppIcons.Play : AppIcons.Pause;
 
-    string PauseTileClass() => IsPausedNow
-        ? "kt-tile kt-tint-emerald kt-tray-action-tile"
-        : "kt-tile kt-tint-amber kt-tray-action-tile";
+    string PauseTileClass() => "kt-tray-action-tile";
 
     string PauseItemClass() => CanTogglePause ? "kt-tray-item" : "kt-tray-item kt-tray-item-disabled";
 

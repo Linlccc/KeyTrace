@@ -315,7 +315,7 @@ public partial class MousePage
         int n = snap.Hourly.Count;
         double[] clicks = new double[n];
         for (int i = 0; i < n; i++) clicks[i] = snap.Hourly[i].Clicks;
-        return [new BarSeries("clicks", "点击", clicks)];
+        return [new BarSeries("clicks", "点击", clicks, ChartPalette.Accent)];
     }
 
     static IReadOnlyList<BarSeries> WheelDaySeries(StatsSnapshot snap)
@@ -330,8 +330,8 @@ public partial class MousePage
         }
         return
         [
-            new BarSeries("up", "向上", up),
-            new BarSeries("down", "向下", down),
+            new BarSeries("up", "向上", up, ChartPalette.Accent),
+            new BarSeries("down", "向下", down, ChartPalette.Muted),
         ];
     }
 
