@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTraceNext.Native;
@@ -8,7 +9,7 @@ namespace KeyTraceNext;
 
 public sealed record NavCell(string Id, KeyCap? Cap);
 
-public sealed record RankedCombo(int Rank, ComboCount Item, string Name);
+public sealed record RankedCombo(int Rank, ComboCount Item, string Name, string Key);
 
 public partial class KeyboardPage
 {
@@ -127,7 +128,10 @@ public partial class KeyboardPage
             IReadOnlyList<ComboCount> combos = snap.Combos;
             RankedCombo[] list = new RankedCombo[combos.Count];
             for (int i = 0; i < combos.Count; i++)
-                list[i] = new RankedCombo(i + 1, combos[i], Hotkeys.ComboPrefix(combos[i].Mods) + KeyCatalog.GetKeyName(combos[i].Key));
+            {
+                string key = $"{combos[i].Key}-{combos[i].Mods}";
+                list[i] = new RankedCombo(i + 1, combos[i], Hotkeys.ComboPrefix(combos[i].Mods) + KeyCatalog.GetKeyName(combos[i].Key), key);
+            }
             return list;
         }
     }
@@ -204,6 +208,8 @@ public partial class KeyboardPage
         return _pressed.Count > 0 ? $"当前按下 {_pressed.Count} 个键" : "实时按键监听中";
     }
 
+    static string KeysValue(StatsSnapshot snap) => Fmt.Num(snap.KeyPresses) + " 次";
+
     static string UsedValue(StatsSnapshot snap) => snap.UsedKeyCount + " / " + KeyCatalog.LayoutKeys.Count;
 
     static string TopKeyValue(StatsSnapshot snap) => snap.TopKey is { } top ? KeyCatalog.GetKeyName(top.Key) : "—";
@@ -236,11 +242,14 @@ public partial class KeyboardPage
         return rank == 1 ? "最常用按键" : rank is >= 2 and <= 3 ? $"高频 Top {rank}" : "已使用";
     }
 
-    string ActiveBadgeClass()
+    BadgeVariant ActiveBadgeVariant
     {
-        if (ActiveCount <= 0) return "badge badge-muted";
-        int rank = KeyRankOf(ActiveKey);
-        return rank == 1 ? "badge" : rank <= 3 ? "badge badge-good" : "badge badge-muted";
+        get
+        {
+            if (ActiveCount <= 0) return BadgeVariant.Default;
+            int rank = KeyRankOf(ActiveKey);
+            return rank == 1 ? BadgeVariant.Accent : rank <= 3 ? BadgeVariant.Success : BadgeVariant.Secondary;
+        }
     }
 
     string ActiveRankText()

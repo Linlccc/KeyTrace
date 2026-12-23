@@ -1,6 +1,15 @@
 # KeyTraceNext
 
-基于 **AwAUI + .NET 11 + C# 14** 的键盘 / 鼠标使用统计桌面工具，参考 KeyTrace 的功能定位，但在统计维度、交互细节与界面设计上做了全面升级。
+基于 **AwAUI + AwA.Arc + .NET 11 + C# 14** 的键盘 / 鼠标使用统计桌面工具，参考 KeyTrace 的功能定位，但在统计维度、交互细节与界面设计上做了全面升级。
+
+## 界面实现（AwA.Arc）
+
+整个界面直接基于 [AwA.Arc](https://awaui.com/arc) 构建：
+
+- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Violet` 语义 token（浅色 / 深色自动切换），字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
+- **Arc 组件**：导航按钮、`Card`、`MetricCard`、`Badge`、`Button`、`Switch`、`Input`、`SearchField`、`DatePicker`、`SegmentedControl`、`ChipGroup`、`Alert`、`EmptyState` 等；数据可视化使用 Arc Charts 的 `BarChart` / `LineChart` / `DonutChart`。
+- **Tailwind v4 样式管线**：`Styles/app.css` 通过 `@theme inline` 把 `--arc-*` 语义色映射为 Tailwind 工具类（`bg-surface`、`text-muted`、`border-border-subtle`、`rounded-panel`、`shadow-resting` 等），并补充键盘热力图 / 键帽等局部样式。项目文件里通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `.awaui` 标记和 C# 代码中的类名一起编译进 `KeyTraceTailwind` 样式表，因此标记里的任意值写法（如 `w-[236px]`、`grid-cols-4`）都能生效。
+- **图表**：柱状图展示分时 / 每日按键与点击趋势，折线图展示每日移动距离趋势，环形图展示点击构成；均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
 
 ## 功能特性
 
@@ -78,7 +87,7 @@ dotnet run --project tools/KeyTraceNext.Preview -- --page dashboard --theme ligh
 | `--theme` | `light` | `light` / `dark` |
 | `--range` | `today` | `today` / `yesterday` / `7d` / `30d` / `month` / `custom` |
 | `--width` / `--height` | `1280` / `830` | 窗口尺寸 |
-| `--frames` | `12` | 渲染帧数 |
+| `--frames` | `48` | 渲染帧数 |
 | `--out` | `{page}-{theme}.png` | 输出路径 |
 | `--empty` | - | 使用空数据源展示空状态 |
 | `--paused` | - | 以暂停状态渲染 |
@@ -92,7 +101,7 @@ Release 配置默认启用 NativeAOT，发布产物为原生可执行文件（�
 dotnet publish src/KeyTraceNext -c Release -r win-x64 -o artifacts/KeyTraceNext-1.0.0-win-x64
 ```
 
-产物约 18 MB：`KeyTraceNext.exe`（NativeAOT 编译，约 15 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。
+产物约 22 MB：`KeyTraceNext.exe`（NativeAOT 编译，约 18.5 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization 并裁剪 DevTools / 诊断功能）。
 - 发布托管版本：追加 `-p:PublishAot=false`。

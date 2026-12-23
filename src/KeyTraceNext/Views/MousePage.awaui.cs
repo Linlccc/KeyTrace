@@ -1,27 +1,25 @@
 using System.Globalization;
-using AwAUI.Svg;
+using AwA.Arc;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
 
 namespace KeyTraceNext;
 
-public sealed record MouseButtonBar(string Name, long Count, string DotClass, string FillClass);
+public sealed record MouseButtonBar(string Name, long Count, string ColorClass);
 
 public partial class MousePage
 {
-    const int PlotHeight = 138;
-
     public StatsSnapshot? Snapshot { get; set; }
 
     public bool Loading { get; set; }
 
     static IReadOnlyList<MouseButtonBar> ButtonBars(StatsSnapshot snap) =>
     [
-        new("左键", snap.ButtonClicks(MouseButton.Button1), "dot-indigo", ""),
-        new("右键", snap.ButtonClicks(MouseButton.Button2), "dot-sky", "fill-sky"),
-        new("中键", snap.ButtonClicks(MouseButton.Button3), "dot-amber", "fill-amber"),
-        new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "dot-emerald", "fill-emerald"),
-        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "dot-rose", "fill-rose"),
+        new("左键", snap.ButtonClicks(MouseButton.Button1), "bg-accent"),
+        new("右键", snap.ButtonClicks(MouseButton.Button2), "bg-series-1"),
+        new("中键", snap.ButtonClicks(MouseButton.Button3), "bg-series-2"),
+        new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "bg-series-3"),
+        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "bg-series-4"),
     ];
 
     static IReadOnlyList<MouseButtonBar> Segments(StatsSnapshot snap)
@@ -32,8 +30,17 @@ public partial class MousePage
         return segments;
     }
 
-    static string BarFillClass(MouseButtonBar bar)
-        => bar.FillClass.Length == 0 ? "rank-bar-fill" : "rank-bar-fill " + bar.FillClass;
+    static string DotClass(MouseButtonBar bar) => "size-2.5 shrink-0 rounded-full " + bar.ColorClass;
+
+    static string FillClass(MouseButtonBar bar) => "h-full rounded-full " + bar.ColorClass;
+
+    static string SegClass(MouseButtonBar bar) => "h-full " + bar.ColorClass;
+
+    static string ClicksValue(StatsSnapshot snap) => Fmt.Num(snap.MouseClicks) + " 次";
+
+    static string WheelValue(StatsSnapshot snap) => Fmt.Num(snap.WheelSteps) + " 格";
+
+    static string MoveValue(StatsSnapshot snap) => Fmt.DistanceText(snap.MoveDistancePx);
 
     static string ClicksFoot(StatsSnapshot snap)
     {
@@ -62,6 +69,8 @@ public partial class MousePage
         double pct = (double)snap.ButtonClicks(MouseButton.Button1) / snap.MouseClicks * 100;
         return pct.ToString("0.#", CultureInfo.InvariantCulture);
     }
+
+    static string LeftShareMetric(StatsSnapshot snap) => LeftShareValue(snap) + "%";
 
     static string LeftShareFoot(StatsSnapshot snap)
     {
@@ -94,11 +103,6 @@ public partial class MousePage
         return best;
     }
 
-    static string ClickHourTip(HourlyBucket hour) => $"{hour.Hour:00}:00 · 点击 {Fmt.Num(hour.Clicks)} 次";
-
-    static string ClickHourClass(HourlyBucket hour, StatsSnapshot snap)
-        => PeakClickHour(snap) is { } peak && peak.Hour == hour.Hour ? "hour-tick is-peak" : "hour-tick";
-
     static string PeakClickRange(StatsSnapshot snap)
         => PeakClickHour(snap) is { } peak ? $"{Fmt.HourRange(peak.Hour)} · {Fmt.Compact(peak.Clicks)} 次" : "—";
 
@@ -113,35 +117,45 @@ public partial class MousePage
             ? $"横向滚轮：{Fmt.Num(snap.WheelHorizontalSteps)} 格 · {Fmt.Num(snap.WheelHorizontalEvents)} 次事件"
             : "横向滚轮：未检测到左右轻推操作";
 
-    static string MoveHeightStyle(double value, double max, int plotHeight)
+    static IReadOnlyList<BarSeries> ClickHourSeries(StatsSnapshot snap)
     {
-        if (value <= 0 || max <= 0) return "height:0px";
-        int px = (int)Math.Round(value / max * plotHeight);
-        int min = value >= max ? 5 : 3;
-        if (px < min) px = min;
-        return "height:" + px.ToString(CultureInfo.InvariantCulture) + "px";
+        int n = snap.Hourly.Count;
+        double[] clicks = new double[n];
+        for (int i = 0; i < n; i++) clicks[i] = snap.Hourly[i].Clicks;
+        return [new BarSeries("clicks", "点击", clicks)];
     }
 
-    static string TrendTick(DailyBucket day, StatsSnapshot snap)
+    static IReadOnlyList<BarSeries> WheelDaySeries(StatsSnapshot snap)
     {
-        int days = snap.Daily.Count;
-        int index = day.Date.DayNumber - snap.Daily[0].Date.DayNumber;
-        int step = Math.Max(1, (int)Math.Ceiling(days / 6.0));
-        bool show = index % step == 0 || (index == days - 1 && (index % step) >= step / 2);
-        return show ? Fmt.DateSlash(day.Date) : "";
+        int n = snap.Daily.Count;
+        double[] up = new double[n];
+        double[] down = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            up[i] = snap.Daily[i].WheelUp;
+            down[i] = snap.Daily[i].WheelDown;
+        }
+        return
+        [
+            new BarSeries("up", "向上", up),
+            new BarSeries("down", "向下", down),
+        ];
     }
 
-    static string WheelTickClass(DailyBucket day, StatsSnapshot snap)
-        => snap.PeakWheelDay is { } peak && peak.Date == day.Date ? "hour-tick is-peak" : "hour-tick";
+    static IReadOnlyList<LineSeries> MoveDaySeries(StatsSnapshot snap)
+    {
+        int n = snap.Daily.Count;
+        double[] meters = new double[n];
+        for (int i = 0; i < n; i++) meters[i] = Fmt.PxToMeters(snap.Daily[i].MoveDistancePx);
+        return [new LineSeries("移动距离", meters)];
+    }
 
-    static string MoveTickClass(DailyBucket day, StatsSnapshot snap)
-        => snap.PeakMoveDay is { } peak && peak.Date == day.Date ? "hour-tick is-peak" : "hour-tick";
+    static string FormatMeterTick(double meters)
+        => meters >= 1000
+            ? (meters / 1000).ToString("0.#", CultureInfo.InvariantCulture) + "km"
+            : Math.Round(meters).ToString("0", CultureInfo.InvariantCulture) + "m";
 
-    static string WheelDayTip(DailyBucket day)
-        => $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · 向上 {Fmt.Num(day.WheelUp)} 格 · 向下 {Fmt.Num(day.WheelDown)} 格 · 共 {Fmt.Num(day.WheelSteps)} 格";
-
-    static string MoveDayTip(DailyBucket day)
-        => $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · 移动 {Fmt.DistanceText(day.MoveDistancePx)}";
+    static string FormatMeterValue(double meters) => Fmt.DistanceText(meters * Fmt.PixelsPerMeter);
 
     static string WheelTrendPeak(StatsSnapshot snap)
         => snap.PeakWheelDay is { } peak ? $"峰值 {Fmt.ShortDate(peak.Date)} {Fmt.Weekday(peak.Date)} · {Fmt.Compact(peak.WheelSteps)} 格" : "—";

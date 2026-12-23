@@ -1,3 +1,4 @@
+using AwA.Arc;
 using AwAUI.UI;
 using KeyTraceNext.Services;
 
@@ -50,21 +51,13 @@ public partial class LiveStrip
         _ => "启动中",
     };
 
-    string LiveChipClass()
+    BadgeVariant LiveBadgeVariant => Status switch
     {
-        string cls = "live-chip";
-        if (Status == RecordingStatus.Paused) cls += " is-paused";
-        else if (Status is RecordingStatus.Error or RecordingStatus.NoPermission) cls += " is-error";
-        return cls;
-    }
-
-    string LiveDotClass()
-    {
-        string cls = "live-dot";
-        if (Status == RecordingStatus.Paused) cls += " is-paused";
-        else if (Status is RecordingStatus.Error or RecordingStatus.NoPermission) cls += " is-error";
-        return cls;
-    }
+        RecordingStatus.Running => BadgeVariant.Success,
+        RecordingStatus.Paused => BadgeVariant.Warning,
+        RecordingStatus.Error or RecordingStatus.NoPermission => BadgeVariant.Danger,
+        _ => BadgeVariant.Default,
+    };
 
     string SubText => Status switch
     {

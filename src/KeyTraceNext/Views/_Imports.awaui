@@ -1,7 +1,7 @@
 @using System.Globalization
-@using AwAUI.Controls
-@using AwAUI.Controls.Primitives
-@using AwAUI.Themes.Fluent
+@using AwA.Arc
+@using AwA.Arc.Fonts
+@using AwA.Arc.Motion
 @using AwAUI.Svg
 @using KeyTraceNext.Models
 @using KeyTraceNext.Native

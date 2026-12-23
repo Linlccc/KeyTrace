@@ -1,8 +1,8 @@
+using AwA.Arc.Fonts;
 using AwAUI;
 using AwAUI.Desktop;
 using AwAUI.DevTools;
 using AwAUI.Platform;
-using AwAUI.Themes.Fluent;
 using AwAUI.UI;
 using KeyTraceNext.Services;
 
@@ -31,7 +31,7 @@ public static class Program
                 .UseShutdownMode(ShutdownMode.OnExplicitShutdown)
                 .ConfigureHost((host, ctx) =>
                 {
-                    host.UseFluentTheme();
+                    ctx.TextEngine.UseArcFonts();
                     DevToolsPanel panel = DevToolsPanel.Attach(host, ctx.Platform, ctx.Renderer, ctx.TextEngine);
                     if (openDevTools) panel.Open();
                 })

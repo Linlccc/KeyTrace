@@ -1,452 +1,408 @@
-<div class="page">
+<div class="flex flex-col gap-4">
     @if (Notice is { Length: > 0 } notice)
     {
-        <div class="set-note">
-            <div class="@NoticeBoxClass()" style="width:24px;height:24px;border-radius:8px">
-                <Icon Document="@NoticeIcon()" Size="13px" />
-            </div>
-            <text>@notice</text>
-        </div>
+        <Alert Tone="@NoticeAlertTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
     }
 
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-indigo">
-                <Icon Document="@AppIcons.Power" Size="15px" />
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Power" Size="16px" />
             </div>
-            <div class="set-head-copy">
-                <text class="set-title">启动与托盘</text>
-                <text class="set-subtitle">控制应用的启动方式与后台驻留行为</text>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">启动与托盘</CardTitle>
+                <CardDescription>控制应用的启动方式与后台驻留行为</CardDescription>
             </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">开机自启动</text>
-                    <text class="set-desc">登录系统后自动在后台启动 KeyTraceNext</text>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">开机自启动</text>
+                        <text class="text-xs leading-relaxed text-secondary">登录系统后自动在后台启动 KeyTraceNext</text>
+                    </div>
+                    <Switch Checked="@_autoStart.Value" CheckedChanged="OnAutoStartChanged" Disabled="@(!AppServices.AutoStartSupported)" />
                 </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@_autoStart.Value" IsCheckedChanged="OnAutoStartChanged" IsEnabled="@AppServices.AutoStartSupported" />
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">静默启动</text>
+                        <text class="text-xs leading-relaxed text-secondary">开机自启动时不弹出主窗口，直接在托盘后台运行</text>
+                    </div>
+                    <Switch Checked="@SilentStart" CheckedChanged="OnSilentStartChanged" />
                 </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">静默启动</text>
-                    <text class="set-desc">开机自启动时不弹出主窗口，直接在托盘后台运行</text>
-                </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@SilentStart" IsCheckedChanged="OnSilentStartChanged" />
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">关闭窗口时最小化到托盘</text>
-                    <text class="set-desc">关闭主窗口后继续在后台记录，可从托盘图标重新打开或退出</text>
-                </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@CloseToTray" IsCheckedChanged="OnCloseToTrayChanged" />
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">关闭窗口时最小化到托盘</text>
+                        <text class="text-xs leading-relaxed text-secondary">关闭主窗口后继续在后台记录，可从托盘图标重新打开或退出</text>
+                    </div>
+                    <Switch Checked="@CloseToTray" CheckedChanged="OnCloseToTrayChanged" />
                 </div>
             </div>
-        </div>
-    </div>
+        </CardContent>
+    </Card>
 
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-sky">
-                <Icon Document="@AppIcons.Sliders" Size="15px" />
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Sliders" Size="16px" />
             </div>
-            <div class="set-head-copy">
-                <text class="set-title">记录</text>
-                <text class="set-subtitle">暂停控制、全局快捷键、采集范围与数据保留策略</text>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">记录</CardTitle>
+                <CardDescription>暂停控制、全局快捷键、采集范围与数据保留策略</CardDescription>
             </div>
-            <div class="@RecordingBadgeClass()" style="margin-left:auto;align-self:center">
-                <text>@RecordingBadgeText()</text>
-            </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">暂停记录</text>
-                    <text class="set-desc">@PauseDesc</text>
-                </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@IsPausedNow" IsCheckedChanged="OnPauseChanged" IsEnabled="@CanToggleRecording" />
-                </div>
-            </div>
-            <div class="set-row is-stack">
-                <div class="set-info">
-                    <text class="set-label">全局快捷键</text>
-                    <text class="set-desc">@HotkeyDesc()</text>
-                </div>
-                <div class="hotkey-panel">
-                    <div @ref="_hotkeyRef" class="@HotkeyBoxClass()" role="button" tabindex="0" @onclick="OnHotkeyBoxClick" @onkeydown="OnHotkeyKeyDown" @onblur="OnHotkeyBlur">
-                        <div class="hotkey-box-ico">
-                            @if (HotkeyDisabled)
-                            {
-                                <Icon Document="@AppIcons.KeyboardOff" Size="18px" />
-                            }
-                            else
-                            {
-                                <Icon Document="@AppIcons.Keyboard" Size="18px" />
-                            }
-                        </div>
-                        <div class="hotkey-box-copy">
-                            <text class="@HotkeyValueClass()">@HotkeyValueText()</text>
-                            <text class="hotkey-box-sub">@HotkeyBoxSubText()</text>
-                        </div>
-                        <div class="hotkey-box-state">
-                            <text>@HotkeyActionText()</text>
-                        </div>
+            <Badge Variant="@RecordingBadgeVariant" Class="ml-auto shrink-0">@RecordingBadgeText()</Badge>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">暂停记录</text>
+                        <text class="text-xs leading-relaxed text-secondary">@PauseDesc</text>
                     </div>
-                    <div class="hotkey-actions">
-                        <div class="btn" role="button" tabindex="0" @onclick="ResetHotkeyToDefault">
-                            <Icon Document="@AppIcons.Refresh" Size="13px" />
-                            <text>恢复默认</text>
+                    <Switch Checked="@IsPausedNow" CheckedChanged="OnPauseChanged" Disabled="@(!CanToggleRecording)" />
+                </div>
+                <div class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">全局快捷键</text>
+                        <text class="text-xs leading-relaxed text-secondary">@HotkeyDesc()</text>
+                    </div>
+                    <div class="flex flex-col gap-3 rounded-panel border border-border-subtle bg-surface-muted/50 p-3.5">
+                        <div @ref="_hotkeyRef" class="@HotkeyBoxClass()" role="button" tabindex="0" @onclick="OnHotkeyBoxClick" @onkeydown="OnHotkeyKeyDown" @onblur="OnHotkeyBlur">
+                            <div class="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-border-subtle bg-surface text-secondary">
+                                @if (HotkeyDisabled)
+                                {
+                                    <Icon Document="@AppIcons.KeyboardOff" Size="18px" />
+                                }
+                                else
+                                {
+                                    <Icon Document="@AppIcons.Keyboard" Size="18px" />
+                                }
+                            </div>
+                            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <text class="@HotkeyValueClass()">@HotkeyValueText()</text>
+                                <text class="text-xs text-muted">@HotkeyBoxSubText()</text>
+                            </div>
+                            <text class="shrink-0 text-xs font-medium text-secondary">@HotkeyActionText()</text>
                         </div>
-                        <div class="@HotkeyDisableBtnClass()" role="button" tabindex="0" @onclick="DisableHotkey">
-                            <Icon Document="@AppIcons.KeyboardOff" Size="13px" />
-                            <text>禁用快捷键</text>
-                        </div>
-                        <div class="hotkey-spacer"></div>
-                        <div class="@HotkeyBadgeClass()">
-                            <text>@HotkeyBadgeText()</text>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => ResetHotkeyToDefault())">
+                                <Icon Document="@AppIcons.Refresh" Size="13px" />
+                                <text>恢复默认</text>
+                            </Button>
+                            <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(HotkeyDisabled || HotkeyCapturing)" OnClick="@(_ => DisableHotkey())">
+                                <Icon Document="@AppIcons.KeyboardOff" Size="13px" />
+                                <text>禁用快捷键</text>
+                            </Button>
+                            <div class="flex-1"></div>
+                            <Badge Variant="@HotkeyBadgeVariant">@HotkeyBadgeText()</Badge>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="set-row is-stack">
-                <div class="set-info">
-                    <text class="set-label">空闲判定阈值</text>
-                    <text class="set-desc">连续超过该时长没有任何键鼠输入时视为空闲，空闲时段不计入活跃时长；修改后立即重新计算</text>
+                <div class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">空闲判定阈值</text>
+                        <text class="text-xs leading-relaxed text-secondary">连续超过该时长没有任何键鼠输入时视为空闲，空闲时段不计入活跃时长；修改后立即重新计算</text>
+                    </div>
+                    <ChipGroup Options="@IdleOptions" Value="@IdleValue" ValueChanged="OnIdleValueChanged" />
                 </div>
-                <div class="pill-group">
-                    @foreach (var choice in IdleChoices)
-                    {
-                        <div @key="choice.Minutes" class="@IdleClass(choice.Minutes)" role="button" tabindex="0" @onclick="() => SelectIdleGap(choice.Minutes)">@choice.Label</div>
-                    }
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">记录键盘事件</text>
+                        <text class="text-xs leading-relaxed text-secondary">关闭后不再统计按键次数与按键排行，已有历史数据保持不变</text>
+                    </div>
+                    <Switch Checked="@RecordKeyboard" CheckedChanged="OnRecordKeyboardChanged" />
                 </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">记录键盘事件</text>
-                    <text class="set-desc">关闭后不再统计按键次数与按键排行，已有历史数据保持不变</text>
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">记录鼠标事件</text>
+                        <text class="text-xs leading-relaxed text-secondary">关闭后不再统计点击、滚轮与移动距离，已有历史数据保持不变</text>
+                    </div>
+                    <Switch Checked="@RecordMouse" CheckedChanged="OnRecordMouseChanged" />
                 </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@RecordKeyboard" IsCheckedChanged="OnRecordKeyboardChanged" />
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">记录鼠标事件</text>
-                    <text class="set-desc">关闭后不再统计点击、滚轮与移动距离，已有历史数据保持不变</text>
-                </div>
-                <div class="set-control">
-                    <ToggleSwitch IsChecked="@RecordMouse" IsCheckedChanged="OnRecordMouseChanged" />
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">数据保留时长</text>
+                        <text class="text-xs leading-relaxed text-secondary">超过保留期限的历史记录会在启动后自动清理</text>
+                    </div>
+                    <ChipGroup Options="@RetentionOptions" Value="@RetentionValue" ValueChanged="OnRetentionValueChanged" />
                 </div>
             </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">数据保留时长</text>
-                    <text class="set-desc">超过保留期限的历史记录会在启动后自动清理</text>
-                </div>
-                <div class="set-control">
-                    <div class="pill-group">
-                        @foreach (var choice in s_retentionChoices)
+        </CardContent>
+    </Card>
+
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Shield" Size="16px" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">隐私与排除应用</CardTitle>
+                <CardDescription>切到指定应用时自动暂停记录，避免采集密码管理器等敏感窗口</CardDescription>
+            </div>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">排除的应用</text>
+                        <text class="text-xs leading-relaxed text-secondary">@ExcludedHint()</text>
+                    </div>
+                    <div class="flex flex-col gap-3 rounded-panel border border-border-subtle bg-surface-muted/50 p-3.5">
+                        @if (ExcludedApps.Count == 0)
                         {
-                            <div @key="choice.Option" class="@RetentionClass(choice.Option)" role="button" tabindex="0" @onclick="() => SelectRetention(choice.Option)">@choice.Label</div>
+                            <text class="text-xs leading-relaxed text-muted">尚未排除任何应用。常见的敏感应用如 KeePass.exe、1Password.exe、Bitwarden.exe 可加入此处。</text>
                         }
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-emerald">
-                <Icon Document="@AppIcons.Shield" Size="15px" />
-            </div>
-            <div class="set-head-copy">
-                <text class="set-title">隐私与排除应用</text>
-                <text class="set-subtitle">切到指定应用时自动暂停记录，避免采集密码管理器等敏感窗口</text>
-            </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row is-stack">
-                <div class="set-info">
-                    <text class="set-label">排除的应用</text>
-                    <text class="set-desc">@ExcludedHint()</text>
-                </div>
-                <div class="excl-panel">
-                    @if (ExcludedApps.Count == 0)
-                    {
-                        <text class="excl-empty">尚未排除任何应用。常见的敏感应用如 KeePass.exe、1Password.exe、Bitwarden.exe 可加入此处。</text>
-                    }
-                    else
-                    {
-                        <div class="excl-list">
-                            @foreach (var app in ExcludedApps)
-                            {
-                                <div @key="app" class="excl-chip" title="@app">
-                                    <text class="excl-name">@app</text>
-                                    <div class="excl-x" role="button" title="移除" tabindex="0" @onclick="() => RemoveExcluded(app)">
-                                        <Icon Document="@AppIcons.X" Size="10px" />
+                        else
+                        {
+                            <div class="flex flex-wrap gap-2">
+                                @foreach (var app in ExcludedApps)
+                                {
+                                    <div @key="app" class="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface py-1 pl-3 pr-1 text-[13px] font-medium text-foreground shadow-resting" title="@app">
+                                        <text class="max-w-[220px] truncate">@app</text>
+                                        <div class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-pill text-muted transition-colors hover:bg-surface-muted hover:text-danger" role="button" title="移除" tabindex="0" @onclick="() => RemoveExcluded(app)">
+                                            <Icon Document="@AppIcons.X" Size="10px" />
+                                        </div>
                                     </div>
-                                </div>
-                            }
-                        </div>
-                    }
-                    <div class="excl-add-row">
-                        <div class="excl-input">
-                            <TextBox Watermark="输入进程名，例如 chrome.exe" Text="@ExcludedInput" TextChanged="OnExcludedInputChanged" OnSubmit="OnExcludedSubmit" />
-                        </div>
-                        <div class="btn" role="button" tabindex="0" @onclick="AddExcluded">
-                            <Icon Document="@AppIcons.Plus" Size="14px" />
-                            <text>添加</text>
-                        </div>
-                        <div class="@CaptureButtonClass()" role="button" tabindex="0" @onclick="OnCaptureForeground">
-                            <Icon Document="@AppIcons.Target" Size="14px" />
-                            <text>@CaptureButtonText()</text>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-note">
-                    <div class="mini-ico ico-indigo" style="width:24px;height:24px;border-radius:8px">
-                        <Icon Document="@AppIcons.Info" Size="13px" />
-                    </div>
-                    <text>只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。</text>
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-note">
-                    <div class="mini-ico ico-amber" style="width:24px;height:24px;border-radius:8px">
-                        <Icon Document="@AppIcons.Alert" Size="13px" />
-                    </div>
-                    <text>以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTraceNext。</text>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-amber">
-                <Icon Document="@AppIcons.Palette" Size="15px" />
-            </div>
-            <div class="set-head-copy">
-                <text class="set-title">外观</text>
-                <text class="set-subtitle">界面主题与配色风格</text>
-            </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">主题</text>
-                    <text class="set-desc">跟随系统会随操作系统的深浅色模式自动切换，修改后立即生效</text>
-                </div>
-                <div class="set-control">
-                    <div class="seg-group">
-                        <div class="@ThemeClass(ThemeMode.System)" role="button" tabindex="0" @onclick="() => SelectTheme(ThemeMode.System)">
-                            <Icon Document="@AppIcons.Monitor" Size="18px" />
-                            <text class="seg-label">跟随系统</text>
-                        </div>
-                        <div class="@ThemeClass(ThemeMode.Light)" role="button" tabindex="0" @onclick="() => SelectTheme(ThemeMode.Light)">
-                            <Icon Document="@AppIcons.Sun" Size="18px" />
-                            <text class="seg-label">浅色</text>
-                        </div>
-                        <div class="@ThemeClass(ThemeMode.Dark)" role="button" tabindex="0" @onclick="() => SelectTheme(ThemeMode.Dark)">
-                            <Icon Document="@AppIcons.Moon" Size="18px" />
-                            <text class="seg-label">深色</text>
+                                }
+                            </div>
+                        }
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="min-w-[220px] max-w-[360px] flex-1">
+                                <Input Value="@ExcludedInput" ValueChanged="OnExcludedInputChanged" Placeholder="输入进程名，例如 chrome.exe" Size="@ControlSize.Small" OnSubmit="OnExcludedSubmit" />
+                            </div>
+                            <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => AddExcluded())">
+                                <Icon Document="@AppIcons.Plus" Size="14px" />
+                                <text>添加</text>
+                            </Button>
+                            <Button Variant="@CaptureButtonVariant" Size="@ControlSize.Small" Disabled="@AppServices.IsDemo" OnClick="@(_ => OnCaptureForeground())">
+                                <Icon Document="@AppIcons.Target" Size="14px" />
+                                <text>@CaptureButtonText()</text>
+                            </Button>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-sky">
-                <Icon Document="@AppIcons.Database" Size="15px" />
-            </div>
-            <div class="set-head-copy">
-                <text class="set-title">导出与备份</text>
-                <text class="set-subtitle">导出统计报表与原始事件，或备份 / 恢复本地数据库</text>
-            </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">导出统计报表</text>
-                    <text class="set-desc">按当前时间范围（@RangeLabel）导出汇总数据：CSV 适合表格查看，JSON 包含全部分布、排行与排行明细</text>
-                </div>
-                <div class="set-control">
-                    <div class="@IoBtnClass()" role="button" tabindex="0" @onclick="() => ExportSummary(false)">
-                        <Icon Document="@AppIcons.Download" Size="14px" />
-                        <text>汇总 CSV</text>
-                    </div>
-                    <div class="@IoBtnClass()" role="button" tabindex="0" @onclick="() => ExportSummary(true)">
-                        <Icon Document="@AppIcons.Download" Size="14px" />
-                        <text>完整 JSON</text>
-                    </div>
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">导出原始事件</text>
-                    <text class="set-desc">按当前时间范围（@RangeLabel）导出全部键盘、鼠标与滚轮事件明细为 CSV 文件</text>
-                </div>
-                <div class="set-control">
-                    <div class="@IoBtnClass()" role="button" tabindex="0" @onclick="ExportEvents">
-                        <Icon Document="@AppIcons.Download" Size="14px" />
-                        <text>事件 CSV</text>
-                    </div>
-                </div>
-            </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">备份与恢复数据库</text>
-                    <text class="set-desc">备份会生成与当前数据库一致的完整快照；恢复会用所选备份覆盖当前全部数据，恢复前请先做好备份</text>
-                </div>
-                <div class="set-control">
-                    <div class="@IoBtnClass()" role="button" tabindex="0" @onclick="Backup">
-                        <Icon Document="@AppIcons.Upload" Size="14px" />
-                        <text>备份数据库…</text>
-                    </div>
-                    <div class="@RestoreBtnClass()" role="button" tabindex="0" @onclick="OnRestoreClick">
-                        <Icon Document="@AppIcons.Refresh" Size="14px" />
-                        <text>@RestoreButtonText()</text>
-                    </div>
-                </div>
-            </div>
-            @if (!IoAvailable)
-            {
-                <div class="set-row">
-                    <div class="set-note">
-                        <div class="mini-ico ico-amber" style="width:24px;height:24px;border-radius:8px">
+                <div class="py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
+                        <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-secondary">
                             <Icon Document="@AppIcons.Info" Size="13px" />
                         </div>
-                        <text>当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。</text>
+                        <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。</text>
                     </div>
                 </div>
-            }
-        </div>
-    </div>
+                <div class="py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
+                        <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-warning">
+                            <Icon Document="@AppIcons.Alert" Size="13px" />
+                        </div>
+                        <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTraceNext。</text>
+                    </div>
+                </div>
+            </div>
+        </CardContent>
+    </Card>
 
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-emerald">
-                <Icon Document="@AppIcons.HardDrive" Size="15px" />
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Palette" Size="16px" />
             </div>
-            <div class="set-head-copy">
-                <text class="set-title">数据与存储</text>
-                <text class="set-subtitle">本地存储位置、数据规模与清理</text>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">外观</CardTitle>
+                <CardDescription>界面主题与配色风格</CardDescription>
             </div>
-        </div>
-        <div class="set-rows">
-            <div class="set-row is-stack">
-                <div class="set-info">
-                    <text class="set-label">数据存储位置</text>
-                    <text class="set-desc">所有统计数据保存在本机 SQLite 数据库中，不联网、不上传</text>
-                </div>
-                <div class="dir-box">
-                    <text class="dir-path" title="@AppServices.DataDir">@AppServices.DataDir</text>
-                    <div class="btn" role="button" @onclick="OpenDataDir">
-                        <Icon Document="@AppIcons.FolderOpen" Size="14px" />
-                        <text>打开目录</text>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex flex-wrap items-center justify-between gap-4 py-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">主题</text>
+                        <text class="text-xs leading-relaxed text-secondary">跟随系统会随操作系统的深浅色模式自动切换，修改后立即生效</text>
                     </div>
-                    <div class="btn" role="button" @onclick="OnRefreshStorage">
-                        <Icon Document="@AppIcons.Refresh" Size="14px" />
-                        <text>刷新</text>
-                    </div>
+                    <SegmentedControl Options="@ThemeOptions" Value="@ThemeValue" ValueChanged="OnThemeValueChanged" />
                 </div>
             </div>
-            <div class="set-row is-stack">
-                <div class="set-info">
-                    <text class="set-label">本地数据概况</text>
-                    <text class="set-desc">数据库占用空间与已记录的事件数量</text>
-                </div>
-                <div class="data-grid">
-                    <div class="data-tile">
-                        <text class="data-tile-label">数据库大小</text>
-                        <text class="data-tile-val">@StorageSizeText()</text>
-                    </div>
-                    <div class="data-tile">
-                        <text class="data-tile-label">按键事件</text>
-                        <text class="data-tile-val">@KeyEventsText()</text>
-                    </div>
-                    <div class="data-tile">
-                        <text class="data-tile-label">鼠标事件</text>
-                        <text class="data-tile-val">@MouseEventsText()</text>
-                    </div>
-                    <div class="data-tile">
-                        <text class="data-tile-label">最早记录</text>
-                        <text class="data-tile-val">@OldestText()</text>
-                    </div>
-                </div>
+        </CardContent>
+    </Card>
+
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Database" Size="16px" />
             </div>
-            <div class="set-row">
-                <div class="set-info">
-                    <text class="set-label">清空全部记录</text>
-                    <text class="set-desc">删除数据库中的全部按键、鼠标与移动记录，此操作无法撤销</text>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">导出与备份</CardTitle>
+                <CardDescription>导出统计报表与原始事件，或备份 / 恢复本地数据库</CardDescription>
+            </div>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">导出统计报表</text>
+                        <text class="text-xs leading-relaxed text-secondary">按当前时间范围（@RangeLabel）导出汇总数据：CSV 适合表格查看，JSON 包含全部分布、排行与排行明细</text>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(!IoAvailable || IoBusy)" OnClick="@(_ => ExportSummary(false))">
+                            <Icon Document="@AppIcons.Download" Size="14px" />
+                            <text>汇总 CSV</text>
+                        </Button>
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(!IoAvailable || IoBusy)" OnClick="@(_ => ExportSummary(true))">
+                            <Icon Document="@AppIcons.Download" Size="14px" />
+                            <text>完整 JSON</text>
+                        </Button>
+                    </div>
                 </div>
-                <div class="set-control">
-                    <div class="@ClearButtonClass()" role="button" @onclick="OnClearClick">
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">导出原始事件</text>
+                        <text class="text-xs leading-relaxed text-secondary">按当前时间范围（@RangeLabel）导出全部键盘、鼠标与滚轮事件明细为 CSV 文件</text>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(!IoAvailable || IoBusy)" OnClick="@(_ => ExportEvents())">
+                            <Icon Document="@AppIcons.Download" Size="14px" />
+                            <text>事件 CSV</text>
+                        </Button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">备份与恢复数据库</text>
+                        <text class="text-xs leading-relaxed text-secondary">备份会生成与当前数据库一致的完整快照；恢复会用所选备份覆盖当前全部数据，恢复前请先做好备份</text>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" Disabled="@(!IoAvailable || IoBusy)" OnClick="@(_ => Backup())">
+                            <Icon Document="@AppIcons.Upload" Size="14px" />
+                            <text>备份数据库…</text>
+                        </Button>
+                        <Button Variant="@ButtonVariant.Danger" Size="@ControlSize.Small" Disabled="@(!IoAvailable || IoBusy)" Class="@RestoreButtonClass" OnClick="@(_ => OnRestoreClick())">
+                            <Icon Document="@AppIcons.Refresh" Size="14px" />
+                            <text>@RestoreButtonText()</text>
+                        </Button>
+                    </div>
+                </div>
+                @if (!IoAvailable)
+                {
+                    <div class="py-3.5 first:pt-0 last:pb-0">
+                        <div class="flex items-start gap-2.5 rounded-control bg-surface-muted/60 px-3.5 py-3">
+                            <div class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface text-warning">
+                                <Icon Document="@AppIcons.Info" Size="13px" />
+                            </div>
+                            <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。</text>
+                        </div>
+                    </div>
+                }
+            </div>
+        </CardContent>
+    </Card>
+
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.HardDrive" Size="16px" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">数据与存储</CardTitle>
+                <CardDescription>本地存储位置、数据规模与清理</CardDescription>
+            </div>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="flex flex-col divide-y divide-border-subtle">
+                <div class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">数据存储位置</text>
+                        <text class="text-xs leading-relaxed text-secondary">所有统计数据保存在本机 SQLite 数据库中，不联网、不上传</text>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-2.5">
+                        <text class="min-w-[200px] flex-1 truncate font-mono text-xs text-secondary" title="@AppServices.DataDir">@AppServices.DataDir</text>
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => OpenDataDir())">
+                            <Icon Document="@AppIcons.FolderOpen" Size="14px" />
+                            <text>打开目录</text>
+                        </Button>
+                        <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => OnRefreshStorage())">
+                            <Icon Document="@AppIcons.Refresh" Size="14px" />
+                            <text>刷新</text>
+                        </Button>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">本地数据概况</text>
+                        <text class="text-xs leading-relaxed text-secondary">数据库占用空间与已记录的事件数量</text>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3">
+                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                            <text class="text-xs text-muted">数据库大小</text>
+                            <text class="text-base font-semibold tabular-nums text-foreground">@StorageSizeText()</text>
+                        </div>
+                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                            <text class="text-xs text-muted">按键事件</text>
+                            <text class="text-base font-semibold tabular-nums text-foreground">@KeyEventsText()</text>
+                        </div>
+                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                            <text class="text-xs text-muted">鼠标事件</text>
+                            <text class="text-base font-semibold tabular-nums text-foreground">@MouseEventsText()</text>
+                        </div>
+                        <div class="flex flex-col gap-1 rounded-control border border-border-subtle bg-surface-muted/60 px-4 py-3">
+                            <text class="text-xs text-muted">最早记录</text>
+                            <text class="text-base font-semibold tabular-nums text-foreground">@OldestText()</text>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-6 py-3.5 first:pt-0 last:pb-0">
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="text-sm font-medium text-foreground">清空全部记录</text>
+                        <text class="text-xs leading-relaxed text-secondary">删除数据库中的全部按键、鼠标与移动记录，此操作无法撤销</text>
+                    </div>
+                    <Button Variant="@ButtonVariant.Danger" Size="@ControlSize.Small" Disabled="@_clearBusy.Value" Class="@ClearButtonClass" OnClick="@(_ => OnClearClick())">
                         <Icon Document="@AppIcons.Trash" Size="14px" />
                         <text>@ClearButtonText()</text>
-                    </div>
+                    </Button>
                 </div>
             </div>
-        </div>
-    </div>
+        </CardContent>
+    </Card>
 
-    <div class="card set-card">
-        <div class="set-head">
-            <div class="card-icon ico-slate">
-                <Icon Document="@AppIcons.Info" Size="15px" />
+    <Card>
+        <CardHeader Class="flex-row items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-strong">
+                <Icon Document="@AppIcons.Info" Size="16px" />
             </div>
-            <div class="set-head-copy">
-                <text class="set-title">关于 KeyTraceNext</text>
-                <text class="set-subtitle">轻量、纯本地的键盘与鼠标使用统计工具</text>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <CardTitle Class="text-base">关于 KeyTraceNext</CardTitle>
+                <CardDescription>轻量、纯本地的键盘与鼠标使用统计工具</CardDescription>
             </div>
             @if (AppServices.IsDemo)
             {
-                <div class="badge badge-warn" style="margin-left:auto;align-self:center">
-                    <text>演示数据</text>
-                </div>
+                <Badge Variant="@BadgeVariant.Warning" Class="ml-auto shrink-0">演示数据</Badge>
             }
-        </div>
-        <div class="set-rows">
-            <div class="set-row is-stack">
-                <div class="about-grid">
-                    <div class="about-item">
-                        <text class="about-key">版本</text>
-                        <text class="about-val">v@(AppConstants.Version)</text>
-                    </div>
-                    <div class="about-item">
-                        <text class="about-key">技术栈</text>
-                        <text class="about-val">.NET 11 · C# 14 · AwAUI</text>
-                    </div>
-                    <div class="about-item">
-                        <text class="about-key">数据存储</text>
-                        <text class="about-val">SQLite 本地数据库</text>
-                    </div>
-                    <div class="about-item">
-                        <text class="about-key">全局快捷键</text>
-                        <text class="about-val">@HotkeyAboutText()</text>
-                    </div>
-                    <div class="about-item">
-                        <text class="about-key">运行模式</text>
-                        <text class="about-val">@(AppServices.IsDemo ? "演示数据" : "实时记录")</text>
-                    </div>
-                    <div class="about-item">
-                        <text class="about-key">应用标识</text>
-                        <text class="about-val">@AppConstants.AppId</text>
-                    </div>
+        </CardHeader>
+        <CardContent Class="pb-5 pt-1">
+            <div class="grid grid-cols-3 gap-x-6 gap-y-4 py-2">
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">版本</text>
+                    <text class="text-[13px] font-medium text-foreground">v@(AppConstants.Version)</text>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">技术栈</text>
+                    <text class="text-[13px] font-medium text-foreground">.NET 11 · C# 14 · AwA.Arc</text>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">数据存储</text>
+                    <text class="text-[13px] font-medium text-foreground">SQLite 本地数据库</text>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">全局快捷键</text>
+                    <text class="text-[13px] font-medium text-foreground">@HotkeyAboutText()</text>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">运行模式</text>
+                    <text class="text-[13px] font-medium text-foreground">@RunModeText</text>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <text class="text-xs text-muted">应用标识</text>
+                    <text class="text-[13px] font-medium text-foreground">@AppConstants.AppId</text>
                 </div>
             </div>
-        </div>
-    </div>
+        </CardContent>
+    </Card>
 </div>

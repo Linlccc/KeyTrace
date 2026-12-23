@@ -1,25 +1,28 @@
 using System.Globalization;
+using AwA.Arc;
 using AwAUI.Platform;
-using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
 
 namespace KeyTraceNext;
 
-public sealed record RetentionChoice(RetentionOption Option, string Label);
-
-public sealed record IdleGapChoice(int Minutes, string Label);
-
 public partial class SettingsPage
 {
-    static readonly RetentionChoice[] s_retentionChoices =
+    static readonly ChipOption[] s_retentionOptions =
     [
-        new(RetentionOption.Days30, "30 天"),
-        new(RetentionOption.Days90, "90 天"),
-        new(RetentionOption.Days180, "180 天"),
-        new(RetentionOption.Days365, "365 天"),
-        new(RetentionOption.Forever, "永久"),
+        new("Days30", "30 天"),
+        new("Days90", "90 天"),
+        new("Days180", "180 天"),
+        new("Days365", "365 天"),
+        new("Forever", "永久"),
+    ];
+
+    static readonly SegmentedOption[] s_themeOptions =
+    [
+        new("System", "跟随系统", AppIcons.Monitor),
+        new("Light", "浅色", AppIcons.Sun),
+        new("Dark", "深色", AppIcons.Moon),
     ];
 
     static readonly int[] s_idlePresets = [1, 3, 5, 10, 15, 30];
@@ -193,21 +196,15 @@ public partial class SettingsPage
         _noticeRev.Value++;
     }
 
-    string NoticeBoxClass() => "mini-ico " + NoticeTone switch
+    AlertTone NoticeAlertTone => NoticeTone switch
     {
-        "ok" => "ico-emerald",
-        "warn" => "ico-amber",
-        "error" => "ico-rose",
-        _ => "ico-indigo",
+        "ok" => AlertTone.Success,
+        "warn" => AlertTone.Warning,
+        "error" => AlertTone.Danger,
+        _ => AlertTone.Info,
     };
 
-    SvgDocument NoticeIcon() => NoticeTone switch
-    {
-        "ok" => AppIcons.CircleCheck,
-        "warn" => AppIcons.Alert,
-        "error" => AppIcons.Alert,
-        _ => AppIcons.Info,
-    };
+    void DismissNotice() => SetNotice(null);
 
     void OnAutoStartChanged(bool value)
     {
@@ -247,29 +244,35 @@ public partial class SettingsPage
         SetNotice($"空闲阈值已调整为 {minutes} 分钟", "info");
     }
 
-    IReadOnlyList<IdleGapChoice> IdleChoices
+    IReadOnlyList<ChipOption> IdleOptions
     {
         get
         {
             int current = IdleGapMinutes;
-            List<IdleGapChoice> choices = [];
+            List<ChipOption> options = [];
             bool added = false;
             foreach (int minutes in s_idlePresets)
             {
                 if (!added && current < minutes && current != 0)
                 {
-                    choices.Add(new IdleGapChoice(current, $"{current} 分钟"));
+                    options.Add(new ChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
                     added = true;
                 }
-                choices.Add(new IdleGapChoice(minutes, $"{minutes} 分钟"));
+                options.Add(new ChipOption(minutes.ToString(CultureInfo.InvariantCulture), $"{minutes} 分钟"));
                 if (minutes == current) added = true;
             }
-            if (!added) choices.Add(new IdleGapChoice(current, $"{current} 分钟"));
-            return choices;
+            if (!added) options.Add(new ChipOption(current.ToString(CultureInfo.InvariantCulture), $"{current} 分钟"));
+            return options;
         }
     }
 
-    string IdleClass(int minutes) => IdleGapMinutes == minutes ? "pill-opt is-active" : "pill-opt";
+    string IdleValue => IdleGapMinutes.ToString(CultureInfo.InvariantCulture);
+
+    void OnIdleValueChanged(string value)
+    {
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int minutes) && minutes > 0)
+            SelectIdleGap(minutes);
+    }
 
     void OnPauseChanged(bool paused)
     {
@@ -323,15 +326,21 @@ public partial class SettingsPage
 
     string HotkeyBoxClass()
     {
-        if (HotkeyCapturing) return "hotkey-box is-capturing";
-        return HotkeyDisabled ? "hotkey-box is-off" : "hotkey-box";
+        if (HotkeyCapturing) return "flex cursor-pointer items-center gap-3 rounded-control border-2 border-accent bg-accent-subtle/40 px-4 py-3 outline-none transition-colors";
+        return HotkeyDisabled
+            ? "flex cursor-pointer items-center gap-3 rounded-control border border-dashed border-border-strong bg-surface px-4 py-3 outline-none transition-colors hover:border-accent"
+            : "flex cursor-pointer items-center gap-3 rounded-control border border-border bg-surface px-4 py-3 outline-none transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-focus-ring";
     }
 
     string HotkeyValueClass()
     {
         if (HotkeyCapturing)
-            return HotkeyCaptureText().StartsWith("请按下新的", StringComparison.Ordinal) ? "hotkey-value is-capturing" : "hotkey-value is-capturing is-error";
-        return HotkeyDisabled ? "hotkey-value is-off" : "hotkey-value";
+        {
+            return HotkeyCaptureText().StartsWith("请按下新的", StringComparison.Ordinal)
+                ? "text-[15px] font-semibold tracking-wide text-accent-strong"
+                : "text-[15px] font-semibold tracking-wide text-danger";
+        }
+        return HotkeyDisabled ? "text-[15px] font-semibold tracking-wide text-muted" : "text-[15px] font-semibold tracking-wide text-foreground";
     }
 
     string HotkeyValueText()
@@ -355,8 +364,6 @@ public partial class SettingsPage
         if (!AppServices.HotkeySupported) return "当前平台不支持全局快捷键注册";
         return AppServices.HotkeyRegistered ? "注册成功，可随时切换记录状态" : "注册失败：组合可能已被其他程序占用，请更换";
     }
-
-    string HotkeyDisableBtnClass() => HotkeyDisabled || HotkeyCapturing ? "btn is-disabled" : "btn";
 
     void OnHotkeyBoxClick()
     {
@@ -454,11 +461,15 @@ public partial class SettingsPage
         SetNotice("全局快捷键已禁用", "info");
     }
 
-    string HotkeyBadgeClass()
+    BadgeVariant HotkeyBadgeVariant
     {
-        if (HotkeyDisabled) return "badge badge-muted";
-        if (!AppServices.HotkeySupported) return "badge badge-warn";
-        return AppServices.HotkeyRegistered ? "badge badge-good" : "badge badge-bad";
+        get
+        {
+            _ = _prefsRev.Value;
+            if (HotkeyDisabled) return BadgeVariant.Default;
+            if (!AppServices.HotkeySupported) return BadgeVariant.Warning;
+            return AppServices.HotkeyRegistered ? BadgeVariant.Success : BadgeVariant.Danger;
+        }
     }
 
     string HotkeyBadgeText()
@@ -520,11 +531,7 @@ public partial class SettingsPage
         SetNotice($"已从排除列表移除 {name}", "info");
     }
 
-    string CaptureButtonClass()
-    {
-        if (AppServices.IsDemo) return "btn is-disabled";
-        return _captureCount.Value > 0 ? "btn is-primary" : "btn";
-    }
+    ButtonVariant CaptureButtonVariant => !AppServices.IsDemo && _captureCount.Value > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary;
 
     string CaptureButtonText()
     {
@@ -623,6 +630,24 @@ public partial class SettingsPage
         if (CurrentRetention != option) AppServices.Prefs.SetRetention(option);
     }
 
+    IReadOnlyList<SegmentedOption> ThemeOptions => s_themeOptions;
+
+    string ThemeValue => CurrentTheme.ToString();
+
+    void OnThemeValueChanged(string value)
+    {
+        if (Enum.TryParse(value, out ThemeMode mode)) SelectTheme(mode);
+    }
+
+    IReadOnlyList<ChipOption> RetentionOptions => s_retentionOptions;
+
+    string RetentionValue => CurrentRetention.ToString();
+
+    void OnRetentionValueChanged(string value)
+    {
+        if (Enum.TryParse(value, out RetentionOption option)) SelectRetention(option);
+    }
+
     // ---------- 存储与导出备份 ----------
 
     void OpenDataDir()
@@ -642,18 +667,13 @@ public partial class SettingsPage
         }
     }
 
-    string IoBtnClass()
+    string RestoreButtonClass
     {
-        _ = _ioBusy.Value;
-        return !IoAvailable || _ioBusy.Value ? "btn is-disabled" : "btn";
-    }
-
-    string RestoreBtnClass()
-    {
-        _ = _ioBusy.Value;
-        _ = _restoreStep.Value;
-        if (!IoAvailable || _ioBusy.Value) return "btn is-disabled";
-        return _restoreStep.Value != 0 ? "btn is-danger-armed" : "btn is-danger";
+        get
+        {
+            _ = _restoreStep.Value;
+            return _restoreStep.Value != 0 ? "border-danger bg-danger text-background hover:border-danger hover:bg-danger hover:text-background" : "";
+        }
     }
 
     string RestoreButtonText()
@@ -963,20 +983,19 @@ public partial class SettingsPage
         }
     }
 
-    string ThemeClass(ThemeMode mode) => CurrentTheme == mode ? "seg-card is-active" : "seg-card";
-
-    string RetentionClass(RetentionOption option) => CurrentRetention == option ? "pill-opt is-active" : "pill-opt";
-
-    string RecordingBadgeClass()
+    BadgeVariant RecordingBadgeVariant
     {
-        _ = _liveRev.Value;
-        return AppServices.Live.Status switch
+        get
         {
-            RecordingStatus.Running => "badge badge-good",
-            RecordingStatus.Paused => "badge badge-warn",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "badge badge-bad",
-            _ => "badge badge-muted",
-        };
+            _ = _liveRev.Value;
+            return AppServices.Live.Status switch
+            {
+                RecordingStatus.Running => BadgeVariant.Success,
+                RecordingStatus.Paused => BadgeVariant.Warning,
+                RecordingStatus.Error or RecordingStatus.NoPermission => BadgeVariant.Danger,
+                _ => BadgeVariant.Default,
+            };
+        }
     }
 
     string RecordingBadgeText()
@@ -985,7 +1004,9 @@ public partial class SettingsPage
         return AppServices.Live.StatusTitle;
     }
 
-    string ClearButtonClass() => _clearStep.Value != 0 ? "btn is-danger-armed" : "btn is-danger";
+    string ClearButtonClass => _clearStep.Value != 0 ? "border-danger bg-danger text-background hover:border-danger hover:bg-danger hover:text-background" : "";
+
+    string RunModeText => AppServices.IsDemo ? "演示数据" : "实时记录";
 
     string ClearButtonText()
     {

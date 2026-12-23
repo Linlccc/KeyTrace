@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwA.Arc;
 using AwAUI.Svg;
 using KeyTraceNext.Models;
 using KeyTraceNext.Native;
@@ -7,20 +8,17 @@ using SharpHook.Data;
 
 namespace KeyTraceNext;
 
-public sealed record InsightItem(SvgDocument Icon, string IconClass, string Label, string Value);
-
-public sealed record MouseSlice(string DotClass, long Count);
-
-public sealed record MouseDistItem(string Name, long Count, string DotClass);
+public sealed record InsightItem(SvgDocument Icon, string Label, string Value);
 
 public sealed record RankedKey(int Rank, KeyCount Item);
 
-public sealed record KpiDelta(string Class, string Text);
+public sealed record KpiDelta(bool? Positive, string Text);
 
 public partial class DashboardPage
 {
-    const int PlotHeight = 138;
     const int TopKeyCount = 7;
+
+    static readonly string[] s_hourLabels = BuildHourLabels();
 
     public StatsSnapshot? Snapshot { get; set; }
 
@@ -39,20 +37,32 @@ public partial class DashboardPage
         }
     }
 
-    internal static string HeightStyle(long value, long max, int plotHeight)
+    static string[] BuildHourLabels()
     {
-        if (value <= 0 || max <= 0) return "height:0px";
-        int px = (int)Math.Round((double)value / max * plotHeight);
-        int min = value >= max ? 5 : 3;
-        if (px < min) px = min;
-        return "height:" + px.ToString(CultureInfo.InvariantCulture) + "px";
+        string[] labels = new string[24];
+        for (int i = 0; i < labels.Length; i++) labels[i] = i.ToString("00", CultureInfo.InvariantCulture);
+        return labels;
     }
+
+    internal static string RankBadgeClass(int rank) => rank <= 3
+        ? "flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-accent-subtle text-[11px] font-semibold tabular-nums text-accent-strong"
+        : "flex size-6 shrink-0 items-center justify-center rounded-[8px] bg-surface-muted text-[11px] font-semibold tabular-nums text-secondary";
 
     internal static string WidthStyle(long part, long total)
     {
         if (part <= 0 || total <= 0) return "width:0%";
         return "width:" + ((double)part / total * 100).ToString("0.###", CultureInfo.InvariantCulture) + "%";
     }
+
+    internal static string FormatCompact(double value) => Fmt.Compact((long)Math.Round(value));
+
+    static string KeysValue(StatsSnapshot snap) => Fmt.Num(snap.KeyPresses) + " 次";
+
+    static string ClicksValue(StatsSnapshot snap) => Fmt.Num(snap.MouseClicks) + " 次";
+
+    static string WheelValue(StatsSnapshot snap) => Fmt.Num(snap.WheelSteps) + " 格";
+
+    static string MoveValue(StatsSnapshot snap) => Fmt.DistanceText(snap.MoveDistancePx);
 
     string KeysFoot(StatsSnapshot snap)
         => snap.ActiveMinutes > 0 ? $"每活跃分钟 {Fmt.PerMinute(snap.KeyPresses, snap.ActiveMinutes)} 次" : "暂无活跃时长数据";
@@ -84,13 +94,13 @@ public partial class DashboardPage
         string prefix = string.IsNullOrEmpty(snap.PreviousLabel) ? "较上一周期" : "较" + snap.PreviousLabel;
         if (previous <= 0)
             return current <= 0
-                ? new KpiDelta("kpi-delta is-flat", prefix + " 持平")
-                : new KpiDelta("kpi-delta is-up", prefix + " 新增");
+                ? new KpiDelta(null, prefix + " 持平")
+                : new KpiDelta(true, prefix + " 新增");
         double pct = (current - previous) / previous * 100;
-        if (Math.Abs(pct) < 0.05) return new KpiDelta("kpi-delta is-flat", prefix + " 持平");
-        string arrow = pct > 0 ? "▲" : "▼";
-        string text = $"{prefix} {arrow}{Math.Abs(pct).ToString("0.0", CultureInfo.InvariantCulture)}%";
-        return new KpiDelta(pct > 0 ? "kpi-delta is-up" : "kpi-delta is-down", text);
+        if (Math.Abs(pct) < 0.05) return new KpiDelta(null, prefix + " 持平");
+        string sign = pct > 0 ? "+" : "-";
+        string text = $"{prefix} {sign}{Math.Abs(pct).ToString("0.0", CultureInfo.InvariantCulture)}%";
+        return new KpiDelta(pct > 0, text);
     }
 
     static KpiDelta? KeyDelta(StatsSnapshot snap) => snap.Previous is { } p ? Delta(snap.KeyPresses, p.KeyPresses, snap) : null;
@@ -116,34 +126,49 @@ public partial class DashboardPage
     {
         List<InsightItem> items =
         [
-            new(AppIcons.Clock, "ico-indigo", $"活跃时长（空闲阈值 {snap.IdleGapMinutes} 分钟）", snap.ActiveMinutes > 0 ? Fmt.Duration(snap.ActiveMinutes) : "—"),
-            new(AppIcons.Flame, "ico-amber", "高峰时段",
+            new(AppIcons.Clock, $"活跃时长（空闲阈值 {snap.IdleGapMinutes} 分钟）", snap.ActiveMinutes > 0 ? Fmt.Duration(snap.ActiveMinutes) : "—"),
+            new(AppIcons.Flame, "高峰时段",
                 snap.PeakHour is { } peak ? $"{Fmt.HourRange(peak.Hour)} · {Fmt.Compact(peak.Total)} 次" : "—"),
-            new(AppIcons.Keyboard, "ico-emerald", "最常用按键",
+            new(AppIcons.Keyboard, "最常用按键",
                 snap.TopKey is { } top ? $"{KeyCatalog.GetKeyName(top.Key)} · {Fmt.Compact(top.Count)} 次（{Fmt.Pct(top.Count, snap.KeyPresses)}）" : "—"),
         ];
 
         if (snap.SpanDays > 1)
         {
-            items.Add(new(AppIcons.Trophy, "ico-rose", "最活跃日期",
+            items.Add(new(AppIcons.Trophy, "最活跃日期",
                 snap.PeakDay is { } day ? $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · {Fmt.Compact(day.Total)} 次" : "—"));
         }
         else
         {
-            items.Add(new(AppIcons.Activity, "ico-rose", "按键频率",
+            items.Add(new(AppIcons.Activity, "按键频率",
                 snap.ActiveMinutes > 0 ? $"每活跃分钟 {Fmt.PerMinute(snap.KeyPresses, snap.ActiveMinutes)} 次" : "—"));
         }
-        items.Add(new(AppIcons.Calendar, "ico-sky", "连续活跃",
+        items.Add(new(AppIcons.Calendar, "连续活跃",
             snap.StreakDays > 0 ? $"连续 {snap.StreakDays} 天（截至今天）" : "—"));
-        items.Add(new(AppIcons.Zap, "ico-indigo", "最近一次输入", LastEventText(snap.LastEventLocal)));
+        items.Add(new(AppIcons.Zap, "最近一次输入", LastEventText(snap.LastEventLocal)));
         return items;
     }
 
-    string HourTip(HourlyBucket bucket)
-        => $"{bucket.Hour:00}:00 · 按键 {Fmt.Num(bucket.Keys)} · 点击 {Fmt.Num(bucket.Clicks)}";
+    internal static IReadOnlyList<string> HourLabels => s_hourLabels;
 
-    string HourTickClass(HourlyBucket bucket, StatsSnapshot snap)
-        => snap.PeakHour is { } peak && peak.Hour == bucket.Hour ? "hour-tick is-peak" : "hour-tick";
+    static IReadOnlyList<BarSeries> HourSeries(StatsSnapshot snap)
+    {
+        int n = snap.Hourly.Count;
+        double[] keys = new double[n];
+        double[] clicks = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            keys[i] = snap.Hourly[i].Keys;
+            clicks[i] = snap.Hourly[i].Clicks;
+        }
+        return
+        [
+            new BarSeries("keys", "按键", keys),
+            new BarSeries("clicks", "点击", clicks),
+        ];
+    }
+
+    static string PeakHourText(StatsSnapshot snap) => snap.PeakHour is { } peak ? Fmt.HourRange(peak.Hour) : "—";
 
     string HourFoot(StatsSnapshot snap)
     {
@@ -153,45 +178,63 @@ public partial class DashboardPage
             : $"累计 {Fmt.Num(total)} 次操作";
     }
 
-    string DayTip(DailyBucket day)
-        => $"{Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · 按键 {Fmt.Num(day.Keys)} · 点击 {Fmt.Num(day.Clicks)}";
-
-    static string DayTick(DailyBucket day, StatsSnapshot snap)
+    internal static IReadOnlyList<string> DayLabels(StatsSnapshot snap)
     {
-        int days = snap.Daily.Count;
-        int index = day.Date.DayNumber - snap.Daily[0].Date.DayNumber;
-        int step = Math.Max(1, (int)Math.Ceiling(days / 6.0));
-        bool show = index % step == 0 || (index == days - 1 && (index % step) >= step / 2);
-        return show ? Fmt.DateSlash(day.Date) : "";
+        string[] labels = new string[snap.Daily.Count];
+        // 长周期柱状图的类目标签槽位很窄，月份/日期写法会被截断成省略号，改用“日”标签
+        bool compact = labels.Length > 14;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            DateOnly date = snap.Daily[i].Date;
+            labels[i] = compact
+                ? date.Day.ToString(CultureInfo.InvariantCulture) + "日"
+                : Fmt.DateSlash(date);
+        }
+        return labels;
     }
 
-    static string DayTickClass(DailyBucket day, StatsSnapshot snap)
-        => snap.PeakDay is { } peak && peak.Date == day.Date ? "hour-tick is-peak" : "hour-tick";
+    static IReadOnlyList<BarSeries> DaySeries(StatsSnapshot snap)
+    {
+        int n = snap.Daily.Count;
+        double[] keys = new double[n];
+        double[] clicks = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            keys[i] = snap.Daily[i].Keys;
+            clicks[i] = snap.Daily[i].Clicks;
+        }
+        return
+        [
+            new BarSeries("keys", "按键", keys),
+            new BarSeries("clicks", "点击", clicks),
+        ];
+    }
+
+    static string PeakDayText(StatsSnapshot snap)
+        => snap.PeakDay is { } day
+            ? $"峰值 {Fmt.ShortDate(day.Date)} {Fmt.Weekday(day.Date)} · {Fmt.Compact(day.Total)} 次"
+            : "峰值 —";
 
     static long AvgPerDay(StatsSnapshot snap)
         => snap.SpanDays <= 0 ? 0 : (long)Math.Round((double)(snap.KeyPresses + snap.MouseClicks) / snap.SpanDays);
 
-    static IReadOnlyList<MouseSlice> MouseSegments(StatsSnapshot snap)
+    static string AvgPerDayText(StatsSnapshot snap) => snap.SpanDays > 0 ? $"日均 {Fmt.Num(AvgPerDay(snap))} 次" : "日均 —";
+
+    static IReadOnlyList<ChartDatum> MouseDonut(StatsSnapshot snap)
     {
-        List<MouseSlice> slices = [];
+        List<ChartDatum> data = [];
         long left = snap.ButtonClicks(MouseButton.Button1);
         long right = snap.ButtonClicks(MouseButton.Button2);
         long middle = snap.ButtonClicks(MouseButton.Button3);
         long side = snap.ButtonClicks(MouseButton.Button4) + snap.ButtonClicks(MouseButton.Button5);
-        if (left > 0) slices.Add(new("dot-indigo", left));
-        if (right > 0) slices.Add(new("dot-sky", right));
-        if (middle > 0) slices.Add(new("dot-amber", middle));
-        if (side > 0) slices.Add(new("dot-emerald", side));
-        return slices;
+        if (left > 0) data.Add(new("左键", left));
+        if (right > 0) data.Add(new("右键", right));
+        if (middle > 0) data.Add(new("中键", middle));
+        if (side > 0) data.Add(new("侧键", side));
+        return data;
     }
 
-    static IReadOnlyList<MouseDistItem> MouseTiles(StatsSnapshot snap) =>
-    [
-        new("左键", snap.ButtonClicks(MouseButton.Button1), "dot-indigo"),
-        new("右键", snap.ButtonClicks(MouseButton.Button2), "dot-sky"),
-        new("中键", snap.ButtonClicks(MouseButton.Button3), "dot-amber"),
-        new("侧键", snap.ButtonClicks(MouseButton.Button4) + snap.ButtonClicks(MouseButton.Button5), "dot-emerald"),
-    ];
+    static string ClicksHintText(StatsSnapshot snap) => $"共 {Fmt.Num(snap.MouseClicks)} 次点击";
 
     static bool HasAnyData(StatsSnapshot snap)
         => snap.KeyPresses + snap.MouseClicks + snap.WheelEvents > 0;

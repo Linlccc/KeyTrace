@@ -1,13 +1,14 @@
 using System;
 using System.Globalization;
 using System.IO;
+using AwA.Arc;
+using AwA.Arc.Fonts;
 using AwAUI;
 using AwAUI.Headless;
 using AwAUI.Imaging;
 using AwAUI.Platform;
 using AwAUI.Render;
 using AwAUI.Text;
-using AwAUI.Themes.Fluent;
 using AwAUI.UI;
 using KeyTraceNext.Models;
 using KeyTraceNext.Services;
@@ -26,7 +27,7 @@ internal static class Program
         RangeKind range = ParseRange(Option(args, "--range"));
         int width = IntOption(args, "--width", 1280);
         int height = IntOption(args, "--height", 830);
-        int frames = IntOption(args, "--frames", 12);
+        int frames = IntOption(args, "--frames", 48);
         string output = Option(args, "--out") ?? $"{page}-{theme}.png";
         bool empty = Has(args, "--empty");
         bool paused = Has(args, "--paused");
@@ -63,7 +64,7 @@ internal static class Program
                     Console.Error.WriteLine(d);
                     if (d.Severity == DiagnosticSeverity.Error) errorCount++;
                 };
-                host.UseFluentTheme();
+                host.Root.UseArcFonts();
             },
         };
 
@@ -88,6 +89,7 @@ internal static class Program
     static TextEngine CreateTextEngine()
     {
         var fonts = new FontCollection { SystemFonts = SystemFonts.Default };
+        fonts.UseArcFonts();
         return new DefaultTextEngine(fonts);
     }
 
@@ -121,6 +123,14 @@ internal sealed class PreviewApplication : Application
     public PreviewApplication(string page) => InitialPage = page;
 
     public string InitialPage { get; }
+
+    public override void Initialize()
+    {
+        ArcBundleControls.Register();
+        ArcControls.Register();
+        ArcTheme.Register();
+        KeyTraceTailwind.Register();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

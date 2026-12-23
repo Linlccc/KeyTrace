@@ -1,3 +1,4 @@
+using AwA.Arc;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTraceNext.Native;
@@ -27,6 +28,16 @@ public partial class MainView
         RangeKind.ThisMonth,
         RangeKind.Custom,
     ];
+
+    static readonly SegmentedOption[] s_rangeOptions = BuildRangeOptions();
+
+    static SegmentedOption[] BuildRangeOptions()
+    {
+        var options = new SegmentedOption[s_rangeKinds.Length];
+        for (int i = 0; i < s_rangeKinds.Length; i++)
+            options[i] = new SegmentedOption(s_rangeKinds[i].ToString(), RangeSelection.KindLabel(s_rangeKinds[i]));
+        return options;
+    }
 
     readonly State<string?> _pageId = new((string?)null);
     readonly State<StatsSnapshot?> _snapshot = new((StatsSnapshot?)null);
@@ -68,21 +79,25 @@ public partial class MainView
 
     bool ShowRangeSelector => ActivePageId != "settings";
 
-    DateTime? CustomStart
+    IReadOnlyList<SegmentedOption> RangeOptions => s_rangeOptions;
+
+    string ActiveKindValue => ActiveKind.ToString();
+
+    DateOnly? CustomStartDate
     {
         get
         {
             _ = _rangeRev.Value;
-            return AppServices.Range.CustomStart;
+            return DateOnly.FromDateTime(AppServices.Range.CustomStart);
         }
     }
 
-    DateTime? CustomEnd
+    DateOnly? CustomEndDate
     {
         get
         {
             _ = _rangeRev.Value;
-            return AppServices.Range.CustomEnd;
+            return DateOnly.FromDateTime(AppServices.Range.CustomEnd);
         }
     }
 
@@ -159,16 +174,16 @@ public partial class MainView
         RecordingStatus status = AppServices.Live.Status;
         return status switch
         {
-            RecordingStatus.Running => "status-dot is-running",
-            RecordingStatus.Paused => "status-dot is-paused",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "status-dot is-error",
-            _ => "status-dot",
+            RecordingStatus.Running => "size-2.5 shrink-0 rounded-full bg-success ring-4 ring-success-subtle",
+            RecordingStatus.Paused => "size-2.5 shrink-0 rounded-full bg-warning ring-4 ring-warning-subtle",
+            RecordingStatus.Error or RecordingStatus.NoPermission => "size-2.5 shrink-0 rounded-full bg-danger ring-4 ring-danger-subtle",
+            _ => "size-2.5 shrink-0 rounded-full bg-border-strong ring-4 ring-surface-muted",
         };
     }
 
-    string NavItemClass(string id) => ActivePageId == id ? "nav-item is-active" : "nav-item";
-
-    string RangeClass(RangeKind kind) => ActiveKind == kind ? "range-btn is-active" : "range-btn";
+    string NavItemClass(string id) => ActivePageId == id
+        ? "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-accent-subtle text-accent-strong hover:bg-accent-subtle hover:text-accent-strong"
+        : "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-medium";
 
     static string NormalizePage(string? page)
     {
@@ -214,17 +229,14 @@ public partial class MainView
         AppServices.Range.Select(kind);
     }
 
-    void OnCustomStartChanged(DateTime? date)
+    void OnRangeValueChanged(string value)
     {
-        if (date is null) return;
-        AppServices.Range.SelectCustom(date.Value, AppServices.Range.CustomEnd);
+        if (Enum.TryParse(value, out RangeKind kind)) SelectRange(kind);
     }
 
-    void OnCustomEndChanged(DateTime? date)
-    {
-        if (date is null) return;
-        AppServices.Range.SelectCustom(AppServices.Range.CustomStart, date.Value);
-    }
+    void OnCustomStartChanged(DateOnly date) => AppServices.Range.SelectCustom(date.ToDateTime(TimeOnly.MinValue), AppServices.Range.CustomEnd);
+
+    void OnCustomEndChanged(DateOnly date) => AppServices.Range.SelectCustom(AppServices.Range.CustomStart, date.ToDateTime(TimeOnly.MinValue));
 
     void OnTogglePause() => AppServices.TogglePause();
 

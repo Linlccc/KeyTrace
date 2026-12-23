@@ -1,53 +1,52 @@
-<div class="live-strip">
-    <div class="live-main">
-        <div class="live-title-row">
-            <div class="@LiveDotClass()"></div>
-            <text class="live-title">今日实时</text>
-            <text class="@LiveChipClass()">@StatusText</text>
+<Card Class="flex-row flex-wrap items-center gap-5 px-5 py-4">
+    <div class="flex min-w-[170px] flex-col gap-1">
+        <div class="flex items-center gap-2">
+            <text class="text-sm font-semibold tracking-tight text-foreground">今日实时</text>
+            <Badge Variant="@LiveBadgeVariant" ShowDot="true">@StatusText</Badge>
         </div>
-        <text class="live-sub">@SubText</text>
+        <text class="text-xs leading-relaxed text-muted">@SubText</text>
     </div>
-    <div class="live-divider"></div>
-    <div class="live-metrics">
-        <div class="live-metric">
-            <div class="live-metric-ico ico-indigo">
+    <div class="h-10 w-px shrink-0 bg-border-subtle"></div>
+    <div class="flex flex-1 flex-wrap items-center gap-x-6 gap-y-3">
+        <div class="flex items-center gap-2.5">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-muted text-secondary">
                 <Icon Document="@AppIcons.Keyboard" Size="15px" />
             </div>
-            <div class="live-metric-copy">
-                <text class="live-metric-val">@Fmt.Num(_counters.Value.Keys)</text>
-                <text class="live-metric-label">今日按键</text>
+            <div class="flex flex-col">
+                <text class="text-[15px] font-semibold leading-tight tabular-nums text-foreground">@Fmt.Num(_counters.Value.Keys)</text>
+                <text class="text-[11px] leading-tight text-muted">今日按键</text>
             </div>
         </div>
-        <div class="live-metric">
-            <div class="live-metric-ico ico-sky">
+        <div class="flex items-center gap-2.5">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-muted text-secondary">
                 <Icon Document="@AppIcons.PointerClick" Size="15px" />
             </div>
-            <div class="live-metric-copy">
-                <text class="live-metric-val">@Fmt.Num(_counters.Value.Clicks)</text>
-                <text class="live-metric-label">今日点击</text>
+            <div class="flex flex-col">
+                <text class="text-[15px] font-semibold leading-tight tabular-nums text-foreground">@Fmt.Num(_counters.Value.Clicks)</text>
+                <text class="text-[11px] leading-tight text-muted">今日点击</text>
             </div>
         </div>
-        <div class="live-metric">
-            <div class="live-metric-ico ico-amber">
+        <div class="flex items-center gap-2.5">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-muted text-secondary">
                 <Icon Document="@AppIcons.Mouse" Size="15px" />
             </div>
-            <div class="live-metric-copy">
-                <text class="live-metric-val">@Fmt.Num(_counters.Value.WheelSteps) 格</text>
-                <text class="live-metric-label">滚轮滚动</text>
+            <div class="flex flex-col">
+                <text class="text-[15px] font-semibold leading-tight tabular-nums text-foreground">@Fmt.Num(_counters.Value.WheelSteps) 格</text>
+                <text class="text-[11px] leading-tight text-muted">滚轮滚动</text>
             </div>
         </div>
-        <div class="live-metric">
-            <div class="live-metric-ico ico-emerald">
+        <div class="flex items-center gap-2.5">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-muted text-secondary">
                 <Icon Document="@AppIcons.Move" Size="15px" />
             </div>
-            <div class="live-metric-copy">
-                <text class="live-metric-val">@Fmt.DistanceText(_counters.Value.DistancePx)</text>
-                <text class="live-metric-label">鼠标旅程</text>
+            <div class="flex flex-col">
+                <text class="text-[15px] font-semibold leading-tight tabular-nums text-foreground">@Fmt.DistanceText(_counters.Value.DistancePx)</text>
+                <text class="text-[11px] leading-tight text-muted">鼠标旅程</text>
             </div>
         </div>
     </div>
-    <div class="live-clock">
-        <text class="live-time">@Fmt.EventTime(_now.Value)</text>
-        <text class="live-date">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
+    <div class="flex shrink-0 flex-col items-end">
+        <text class="font-mono text-lg font-semibold leading-tight tabular-nums text-foreground">@Fmt.EventTime(_now.Value)</text>
+        <text class="text-[11px] text-muted">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
     </div>
-</div>
+</Card>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwA.Arc;
 using AwAUI.UI;
 using KeyTraceNext.Native;
 using KeyTraceNext.Services;
@@ -223,14 +224,6 @@ public partial class HistoryPage
         RequestReload();
     }
 
-    void ClearSearch()
-    {
-        if (_search.Value.Length == 0) return;
-        _search.Value = "";
-        _page.Value = 0;
-        RequestReload();
-    }
-
     void JumpTo(DateTime time)
     {
         _anchor.Value = time;
@@ -338,6 +331,23 @@ public partial class HistoryPage
         }
     }
 
+    string FilterValue => _filter.Value;
+
+    IReadOnlyList<ChipOption> FilterOptions
+    {
+        get
+        {
+            EventPage page = CurrentPage;
+            return
+            [
+                new ChipOption("all", $"全部 {Fmt.Compact(page.KeyTotal + page.MouseTotal + page.WheelTotal)}"),
+                new ChipOption("key", $"键盘 {Fmt.Compact(page.KeyTotal)}"),
+                new ChipOption("mouse", $"鼠标 {Fmt.Compact(page.MouseTotal)}"),
+                new ChipOption("wheel", $"滚轮 {Fmt.Compact(page.WheelTotal)}"),
+            ];
+        }
+    }
+
     IReadOnlyList<EventRow> Rows
     {
         get
@@ -350,13 +360,19 @@ public partial class HistoryPage
         }
     }
 
-    string FilterClass(string id) => _filter.Value == id ? "filter-chip is-active" : "filter-chip";
+    string EmptyTitle => IsFiltered ? "当前筛选条件下没有事件" : "该时间范围内还没有输入事件";
 
-    static string KindClass(InputEventItem item) => item.Kind switch
+    string EmptyDescription => IsFiltered
+        ? "调整筛选条件、清除搜索词或取消时间定位后再试。"
+        : "切换时间范围，或保持应用在后台运行以开始记录。";
+
+    string? EmptyActionLabel => IsFiltered ? "重置筛选" : null;
+
+    static BadgeVariant KindVariant(InputEventItem item) => item.Kind switch
     {
-        InputEventKind.Key => "kind-chip kind-key",
-        InputEventKind.Mouse => "kind-chip kind-mouse",
-        _ => "kind-chip kind-wheel",
+        InputEventKind.Key => BadgeVariant.Secondary,
+        InputEventKind.Mouse => BadgeVariant.Default,
+        _ => BadgeVariant.Success,
     };
 
     static string KindLabel(InputEventItem item) => item.Kind switch
@@ -403,8 +419,4 @@ public partial class HistoryPage
         EventPage page = CurrentPage;
         return $"第 {page.PageIndex + 1} / {page.PageCount} 页";
     }
-
-    string PrevClass() => CurrentPage.PageIndex > 0 ? "btn pager-btn" : "btn pager-btn is-disabled";
-
-    string NextClass() => CurrentPage.PageIndex < CurrentPage.PageCount - 1 ? "btn pager-btn" : "btn pager-btn is-disabled";
 }
