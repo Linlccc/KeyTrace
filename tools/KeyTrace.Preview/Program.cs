@@ -4,6 +4,7 @@ using System.IO;
 using AwA.Arc;
 using AwA.Arc.Fonts;
 using AwAUI;
+using AwAUI.Graphics;
 using AwAUI.Headless;
 using AwAUI.Imaging;
 using AwAUI.Platform;
@@ -11,6 +12,7 @@ using AwAUI.Render;
 using AwAUI.Text;
 using AwAUI.UI;
 using KeyTrace.Models;
+using KeyTrace.Native;
 using KeyTrace.Services;
 
 namespace KeyTrace.Preview;
@@ -23,6 +25,8 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
         string page = Option(args, "--page") ?? "dashboard";
+        if (string.Equals(page, "logo", StringComparison.OrdinalIgnoreCase))
+            return ExportLogo(args);
         bool isTray = string.Equals(page, "tray", StringComparison.OrdinalIgnoreCase);
         string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
         RangeKind range = ParseRange(Option(args, "--range"));
@@ -86,6 +90,24 @@ internal static class Program
         PngCodec.Save(framebuffer, fullOutput);
         Console.WriteLine($"Wrote {fullOutput} ({framebuffer.Width}x{framebuffer.Height} px, page={page}, theme={theme}, range={range}, errors={errorCount})");
         return errorCount == 0 ? 0 : 1;
+    }
+
+    static int ExportLogo(string[] args)
+    {
+        int size = Math.Clamp(IntOption(args, "--size", 512), 16, 1024);
+        AppIconState state = (Option(args, "--state") ?? "active").ToLowerInvariant() switch
+        {
+            "paused" => AppIconState.Paused,
+            "warning" => AppIconState.Warning,
+            _ => AppIconState.Active,
+        };
+        bool badge = Has(args, "--badge");
+        string output = Path.GetFullPath(Option(args, "--out") ?? "logo.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+        using var bitmap = Bitmap.FromRgbaUnpremultiplied(AppIconFactory.RenderIconRgba(state, size, badge), new PixelSize(size, size));
+        PngCodec.Save(bitmap, output);
+        Console.WriteLine($"Wrote {output} ({size}x{size} px, page=logo, state={state}, badge={badge})");
+        return 0;
     }
 
     static TextEngine CreateTextEngine()

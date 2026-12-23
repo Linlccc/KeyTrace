@@ -485,7 +485,7 @@
     <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
             <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
-                <Icon Document="@AppIcons.Info" Size="16px" />
+                <Icon Document="@AppIcons.LogoMark" Size="19px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <CardTitle Class="text-base">关于 KeyTrace</CardTitle>

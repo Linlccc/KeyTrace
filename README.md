@@ -1,6 +1,10 @@
-# KeyTrace · 键鼠使用统计
+<p align="center">
+  <img src="docs/logo/logo.svg" width="112" height="112" alt="KeyTrace logo" />
+</p>
 
-> 基于 **AwAUI + AwA.Arc + .NET 11 + C# 14** 构建的键盘 / 鼠标使用统计桌面工具，**AwAUI 24 小时 AI 造物赛**参赛作品 `#AwAUI24H`。
+<h1 align="center">KeyTrace · 键鼠使用统计</h1>
+
+<p align="center">基于 <strong>AwAUI + AwA.Arc + .NET 11 + C# 14</strong> 构建的键盘 / 鼠标使用统计桌面工具 · <strong>AwAUI 24 小时 AI 造物赛</strong>参赛作品 <code>#AwAUI24H</code></p>
 
 KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用「Aurora Glass」极光玻璃视觉风格与浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
 
@@ -102,6 +106,7 @@ KeyTrace/
 ├─ KeyTrace.slnx
 ├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
 ├─ global.json                    # SDK 11.0.100
+├─ docs/logo/                     # 品牌 Logo：矢量母版 logo.svg 与 PNG 导出
 ├─ docs/screenshots/              # README 界面截图
 ├─ src/KeyTrace/
 │  ├─ Program.cs / App.cs         # 入口与 AwAUI 应用生命周期
@@ -122,9 +127,15 @@ KeyTrace/
 dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --out preview/dashboard-light.png
 ```
 
+`--page logo` 不走界面渲染，而是直接调用生产渲染器 `AppIconFactory` 导出品牌图标（任意尺寸、支持状态与角标）：
+
+```powershell
+dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs/logo/logo.png
+```
+
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `--page` | `dashboard` | `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟桌面与任务栏上） |
+| `--page` | `dashboard` | `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟桌面与任务栏上）/ `logo`（导出品牌图标） |
 | `--theme` | `light` | `light` / `dark` |
 | `--range` | `today` | `today` / `yesterday` / `7d` / `30d` / `month` / `custom` |
 | `--width` / `--height` | `1280` / `830` | 窗口尺寸（`tray` 默认 `720` / `560`） |
@@ -134,6 +145,9 @@ dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --
 | `--paused` | - | 以暂停状态渲染 |
 | `--opaque` | - | 托盘菜单以不透明回退模式渲染（直角贴边、无投影边距） |
 | `--switch-theme` | - | 渲染中途切换到相反主题，验证运行时主题切换 |
+| `--size` | `512` | `logo` 模式输出尺寸（16–1024） |
+| `--state` | `active` | `logo` 模式状态配色：`active` / `paused` / `warning` |
+| `--badge` | - | `logo` 模式附加托盘状态角标（记录中 / 已暂停 / 异常） |
 
 ## 发布
 
@@ -147,6 +161,20 @@ dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-wi
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization 并裁剪 DevTools / 诊断功能）。
 - 发布托管版本：追加 `-p:PublishAot=false`。
+
+## 品牌 Logo
+
+<p align="left">
+  <img src="docs/logo/logo.png" width="96" height="96" alt="KeyTrace logo 512" />
+  <img src="docs/logo/logo-256.png" width="56" height="56" alt="KeyTrace logo 256" />
+</p>
+
+- **设计概念（Key + Trace）**：圆角「键帽」极光底板承载一枚 K 形轨迹徽标。底板沿用侧边栏品牌砖的 `#8B5CF6 → #6D3BFF → #C04BFF` 135° 渐变，叠加左上高光、右下极光粉反射、右上极光青点缀，以及键帽顶面内嵌高光与底边暗部；徽标由竖干与一条连续折线右臂构成 K，右下端点是一枚「白环粉芯」的轨迹节点——寓意每一次按键与点击都被连成一条可回看的轨迹。
+- **应用位置**：
+  - 应用图标 / 任务栏图标：`AppIconFactory` 以解析式 SDF 直接光栅化（任意尺寸无损导出，不依赖图片资源）；
+  - 系统托盘图标：徽标略缩小并向左上让位，右下角叠加状态角标；记录中（极光紫 + 绿点）、已暂停（冷灰 + 琥珀）、异常（暖橙 + 红点）三套配色，轨迹节点芯色随状态呼应；
+  - 侧边栏、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 矢量内联图标（白 K + 粉芯节点），随主题与尺寸缩放保持锐利。
+- **资源文件**：矢量母版 `docs/logo/logo.svg`（64×64 设计坐标，默认按 512 导出）；`docs/logo/logo.png`（512×512）与 `docs/logo/logo-256.png`（256×256）由 `tools/KeyTrace.Preview --page logo` 从生产渲染器直接生成，与程序内图标像素级一致。
 
 ## 第三方库声明
 
@@ -162,10 +190,11 @@ dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-wi
 | `Microsoft.Data.Sqlite` | 11.0.1 | 本地 SQLite 存储（运行时随包分发 `e_sqlite3.dll`，SQLite 本体为 Public Domain） | MIT，Microsoft |
 | `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 3.1.0 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
 | `Microsoft.NET.Test.Sdk` | 17.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |
+| Lucide 图标路径（内联于 `AppIcons.cs`） | - | 界面内的线性功能图标（键盘、鼠标、设置、日历等，24×24 描边路径） | ISC License，<https://lucide.dev> |
 
 ## 素材与字体说明
 
-- **图标**：应用图标、托盘图标以及界面内的全部矢量图标均由代码在运行时超采样光栅化生成（见 `src/KeyTrace/Native/IconFactory.cs`、`src/KeyTrace/Native/AppIcons.cs`），仓库不包含任何外部图片资源。
+- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（键帽极光底板 + K 形轨迹徽标）由 `src/KeyTrace/Native/IconFactory.cs` 解析式 SDF 直接光栅化生成，任意尺寸实时渲染；界面内的功能图标为内联 SVG 路径（`src/KeyTrace/Native/AppIcons.cs`，Lucide 风格）；仓库不包含任何外部位图素材作为运行依赖。
 - **字体**：界面字体为 AwA.Arc 自带的 Geist / Geist Mono（SIL OFL 1.1，Vercel），通过 `AwAUI.Arc.Fonts` 包引入。
 - **图形**：图表、键盘热力图、鼠标示意图、托盘菜单背景等全部由 AwAUI / AwA.Arc 实时绘制；未使用外部音乐、视频或其他第三方素材。
 

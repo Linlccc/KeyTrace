@@ -6,7 +6,7 @@
             <div class="relative flex flex-col gap-3 px-3.5 pb-3.5 pt-3.5">
                 <div class="flex items-center gap-2.5">
                     <div class="kt-tray-brand">
-                        <Icon Document="@AppIcons.Keyboard" Size="17px" />
+                        <Icon Document="@AppIcons.LogoMark" Size="19px" />
                     </div>
                     <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                         <text class="truncate text-[14px] font-semibold leading-none tracking-tight text-white">KeyTrace</text>

@@ -8,7 +8,7 @@
     <div class="kt-sidebar relative z-10 flex w-[236px] shrink-0 flex-col border-r border-border-subtle px-3.5 py-5">
         <div class="flex items-center gap-2.5 px-1.5 pb-2">
             <div class="kt-brand-tile flex size-10 shrink-0 items-center justify-center rounded-[13px]">
-                <Icon Document="@AppIcons.Keyboard" Size="20px" />
+                <Icon Document="@AppIcons.LogoMark" Size="22px" />
             </div>
             <div class="flex min-w-0 flex-col">
                 <text class="truncate text-[15px] font-semibold leading-tight tracking-tight text-foreground">KeyTrace</text>
