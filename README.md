@@ -12,25 +12,14 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 
 > 以下截图由项目自带的无头渲染工具 `tools/KeyTrace.Preview` 对真实界面实际渲染生成（用法见「无头预览」）。
 
-| 总览 · 浅色 | 总览 · 深色 |
-| --- | --- |
-| ![总览 · 浅色](docs/screenshots/dashboard-light.png) | ![总览 · 深色](docs/screenshots/dashboard-dark.png) |
-
-| 键盘热力图 · 浅色 | 键盘热力图 · 深色 |
-| --- | --- |
-| ![键盘热力图 · 浅色](docs/screenshots/keyboard-light.png) | ![键盘热力图 · 深色](docs/screenshots/keyboard-dark.png) |
-
-| 鼠标分析 · 深色 | 输入记录 · 浅色 |
-| --- | --- |
-| ![鼠标分析 · 深色](docs/screenshots/mouse-dark.png) | ![输入记录 · 浅色](docs/screenshots/history-light.png) |
-
-| 设置 · 浅色 | 设置 · 深色 |
-| --- | --- |
-| ![设置 · 浅色](docs/screenshots/settings-light.png) | ![设置 · 深色](docs/screenshots/settings-dark.png) |
-
-| 托盘菜单 · 浅色 | 托盘菜单 · 深色 |
-| --- | --- |
-| ![托盘菜单 · 浅色](docs/screenshots/tray-light.png) | ![托盘菜单 · 深色](docs/screenshots/tray-dark.png) |
+| 界面 | 浅色 | 深色 |
+| --- | --- | --- |
+| 总览 | ![总览 · 浅色](docs/screenshots/dashboard-light.png) | ![总览 · 深色](docs/screenshots/dashboard-dark.png) |
+| 键盘热力图 | ![键盘热力图 · 浅色](docs/screenshots/keyboard-light.png) | ![键盘热力图 · 深色](docs/screenshots/keyboard-dark.png) |
+| 鼠标分析 | ![鼠标分析 · 浅色](docs/screenshots/mouse-light.png) | ![鼠标分析 · 深色](docs/screenshots/mouse-dark.png) |
+| 输入记录 | ![输入记录 · 浅色](docs/screenshots/history-light.png) | ![输入记录 · 深色](docs/screenshots/history-dark.png) |
+| 设置 | ![设置 · 浅色](docs/screenshots/settings-light.png) | ![设置 · 深色](docs/screenshots/settings-dark.png) |
+| 托盘菜单 | ![托盘菜单 · 浅色](docs/screenshots/tray-light.png) | ![托盘菜单 · 深色](docs/screenshots/tray-dark.png) |
 
 ## 界面实现（AwA.Arc）
 
