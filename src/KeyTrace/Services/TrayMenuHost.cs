@@ -120,12 +120,20 @@ public sealed class TrayMenuHost : IDisposable
         _window = window;
         window.Show();
 
-        if (transparent && !SupportsTransparent(window))
+        if (transparent)
         {
-            view.UseOpaqueFallback();
-            window.Resize(new Size(TrayMenuView.PanelWidth, TrayMenuView.PanelHeight));
-            window.Position = new Point(panelX, panelY);
-            transparent = false;
+            if (window.Host is { } host)
+            {
+                // Arc 主题给 :root 铺了不透明底色，透明托盘的阴影边距需要根元素让出透明通道
+                host.Root.RootElement.SetStyleOverride("background-color", "transparent");
+            }
+            if (!SupportsTransparent(window))
+            {
+                view.UseOpaqueFallback();
+                window.Resize(new Size(TrayMenuView.PanelWidth, TrayMenuView.PanelHeight));
+                window.Position = new Point(panelX, panelY);
+                transparent = false;
+            }
         }
         // 先接入 AwAUI 系统外观偏好（跨平台），再据此决定不透明窗口的底色
         ThemeManager.AttachFromWindow(window);
