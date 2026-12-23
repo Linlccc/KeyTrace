@@ -128,6 +128,13 @@ public partial class TrayMenuView
         _ => "kt-hero-dot kt-hero-dot-idle",
     };
 
+    string StatusTagClass() => Status switch
+    {
+        RecordingStatus.Paused => "kt-hero-tag kt-hero-tag-warn",
+        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero-tag kt-hero-tag-danger",
+        _ => "kt-hero-tag",
+    };
+
     string StatusText
     {
         get

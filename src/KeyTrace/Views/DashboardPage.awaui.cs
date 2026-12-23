@@ -199,7 +199,7 @@ public partial class DashboardPage
         var children = new NodeList();
         children.Add(new Div
         {
-            Class = "kt-tile flex size-7 shrink-0 items-center justify-center rounded-[9px]",
+            Class = "kt-tile flex size-7 shrink-0 items-center justify-center",
             Children = [new Icon { Document = AppIcons.Move, Size = "14px" }],
         });
         var col = new NodeList();

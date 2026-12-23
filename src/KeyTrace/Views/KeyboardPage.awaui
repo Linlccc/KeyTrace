@@ -14,16 +14,16 @@ else
 {
     <div class="flex flex-col gap-4">
         <div class="grid grid-cols-4 gap-4">
-            <MetricCard Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
-            <MetricCard Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
-            <MetricCard Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
-            <MetricCard Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
+            <StatCard Index="01" Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
+            <StatCard Index="02" Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
+            <StatCard Index="03" Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
+            <StatCard Index="04" Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
         </div>
 
         <Card>
-            <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
+            <CardHeader Class="kt-card-head flex-row flex-wrap items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                    <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                         <Icon Document="@AppIcons.Keyboard" Size="16px" />
                     </div>
                     <div class="flex flex-col gap-0.5">
@@ -157,9 +157,9 @@ else
 
         <div class="grid grid-cols-2 items-stretch gap-4">
             <Card>
-                <CardHeader Class="flex-row items-start justify-between gap-3">
+                <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                        <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                             <Icon Document="@AppIcons.Trophy" Size="16px" />
                         </div>
                         <div class="flex flex-col gap-0.5">
@@ -195,9 +195,9 @@ else
             </Card>
 
             <Card>
-                <CardHeader Class="flex-row items-start justify-between gap-3">
+                <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                        <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                             <Icon Document="@AppIcons.Info" Size="16px" />
                         </div>
                         <div class="flex flex-col gap-0.5">
@@ -205,11 +205,11 @@ else
                             <CardDescription>@KeyCatalog.GetKeyName(ActiveKey)</CardDescription>
                         </div>
                     </div>
-                    <Badge Variant="@ActiveBadgeVariant" Class="mt-1 shrink-0">@ActiveBadgeText()</Badge>
+                    <div class="@KtTags.Class(ActiveBadgeVariant) mt-1 shrink-0"><text>@ActiveBadgeText()</text></div>
                 </CardHeader>
                 <CardContent Class="pb-5 pt-1">
                     <div class="flex items-center gap-4">
-                        <div class="kt-key-preview flex min-w-[140px] shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] px-5 py-4">
+                        <div class="kt-key-preview flex min-w-[140px] shrink-0 flex-col items-center justify-center gap-1 px-5 py-4">
                             <text class="text-2xl font-bold leading-none">@ActiveLegend</text>
                             <text class="text-xs font-medium tabular-nums opacity-85">@Fmt.Num(ActiveCount) 次</text>
                         </div>
@@ -242,9 +242,9 @@ else
         </div>
 
         <Card>
-            <CardHeader Class="flex-row items-start justify-between gap-3">
+            <CardHeader Class="kt-card-head flex-row items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                    <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                         <Icon Document="@AppIcons.Zap" Size="16px" />
                     </div>
                     <div class="flex flex-col gap-0.5">

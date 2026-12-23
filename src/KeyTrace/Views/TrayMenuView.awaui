@@ -7,47 +7,47 @@
                         <Icon Document="@AppIcons.LogoMark" Size="19px" />
                     </div>
                     <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                        <text class="truncate text-[14px] font-semibold leading-none tracking-tight text-foreground">KeyTrace</text>
-                        <div class="kt-hero-pill kt-tray-pill">
+                        <text class="truncate text-[14px] font-semibold leading-none tracking-tight">KeyTrace</text>
+                        <div class="@StatusTagClass()">
                             <div class="@HeroDotClass()"></div>
                             <text>@StatusText</text>
                         </div>
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1">
-                        <text class="font-mono text-[19px] font-semibold leading-none tabular-nums text-foreground">@ClockText</text>
-                        <text class="text-[10.5px] leading-none text-muted">@DateText</text>
+                        <text class="font-mono text-[19px] font-semibold leading-none tabular-nums">@ClockText</text>
+                        <text class="kt-ink-muted font-mono text-[10px] leading-none">@DateText</text>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
                     <div class="kt-tray-stat" title="@KeysTitle">
-                        <div class="flex items-center gap-1.5 text-muted">
+                        <div class="kt-ink-muted flex items-center gap-1.5">
                             <Icon Document="@AppIcons.Keyboard" Size="12px" />
                             <text class="text-[10.5px] font-medium leading-none">今日按键</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums text-foreground">@KeysText</text>
-                            <text class="text-[10px] font-medium leading-none text-muted">次</text>
+                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@KeysText</text>
+                            <text class="kt-ink-muted text-[10px] font-medium leading-none">次</text>
                         </div>
                     </div>
                     <div class="kt-tray-stat" title="@ClicksTitle">
-                        <div class="flex items-center gap-1.5 text-muted">
+                        <div class="kt-ink-muted flex items-center gap-1.5">
                             <Icon Document="@AppIcons.PointerClick" Size="12px" />
                             <text class="text-[10.5px] font-medium leading-none">今日点击</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums text-foreground">@ClicksText</text>
-                            <text class="text-[10px] font-medium leading-none text-muted">次</text>
+                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@ClicksText</text>
+                            <text class="kt-ink-muted text-[10px] font-medium leading-none">次</text>
                         </div>
                     </div>
                     <div class="kt-tray-stat" title="@WheelTitle">
-                        <div class="flex items-center gap-1.5 text-muted">
+                        <div class="kt-ink-muted flex items-center gap-1.5">
                             <Icon Document="@AppIcons.Mouse" Size="12px" />
                             <text class="text-[10.5px] font-medium leading-none">今日滚轮</text>
                         </div>
                         <div class="flex items-baseline gap-1">
-                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums text-foreground">@WheelText</text>
-                            <text class="text-[10px] font-medium leading-none text-muted">格</text>
+                            <text class="text-[17px] font-bold leading-none tracking-tight tabular-nums">@WheelText</text>
+                            <text class="kt-ink-muted text-[10px] font-medium leading-none">格</text>
                         </div>
                     </div>
                 </div>

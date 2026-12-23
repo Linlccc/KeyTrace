@@ -6,7 +6,7 @@
 
 <p align="center">基于 <strong>AwAUI + AwA.Arc + .NET 11 + C# 14</strong> 构建的键盘 / 鼠标使用统计桌面工具 · <strong>AwAUI 24 小时 AI 造物赛</strong>参赛作品 <code>#AwAUI24H</code></p>
 
-KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用中性暖灰底 + 单一蓝色强调的克制界面风格与浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
+KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用「记录仪 / 输入账本」式的视觉语言——暖档案纸底、墨色仪器外壳与单一信号蓝，方正硬朗的几何与等宽读数贯穿浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
 
 ## 界面截图
 
@@ -25,11 +25,11 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 
 整个界面直接基于 [AwA.Arc](https://awaui.com/arc) 构建：
 
-- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Blue` 语义 token（浅色 / 深色自动切换），并在 `.kt-shell` 覆盖中性底色、文字、边框、圆角与图表系列色；字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
-- **Arc 组件**：导航按钮、`Card`、`MetricCard`、`Badge`、`Button`、`Switch`、`Input`、`SearchField`、`DatePicker`、`SegmentedControl`、`ChipGroup`、`Alert`、`EmptyState` 等；数据可视化使用 Arc Charts 的 `BarChart` / `LineChart` / `DonutChart`。
-- **Tailwind v4 样式管线**：`Styles/app.css` 通过 `@theme inline` 把 `--arc-*` 语义色映射为 Tailwind 工具类（`bg-surface`、`text-muted`、`border-border-subtle`、`rounded-panel`、`shadow-resting` 等），并补充键盘热力图 / 键帽等局部样式。项目文件里通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `.awaui` 标记和 C# 代码中的类名一起编译进 `KeyTraceTailwind` 样式表，因此标记里的任意值写法（如 `w-[236px]`、`grid-cols-4`）都能生效。
-- **视觉设计**：以「暖中性底 + 单一蓝色强调」为原则——纸白 / 暖炭底色、细边框、极轻阴影与克制圆角（控件 8px、面板 12px），颜色只用于强调操作与表达状态（绿 / 琥珀 / 红），不使用渐变、光晕或毛玻璃装饰。今日实时面板为中性表面，含状态点、状态胶囊与浅灰统计块（暂停 / 异常时以左侧状态色条提示）；图标瓷砖统一为单色浅灰底板，进度条、排名徽章、键帽与主题预览均使用强调色或中性灰；键盘页采用扁平键帽与中性底座，组合键以键帽胶囊呈现；设置页提供浅色 / 深色 / 跟随系统三张中性化主题预览卡；托盘菜单与主界面共用同一套中性表面与细边框；浅色 / 深色各有一套 token 覆盖，随主题整体切换。
-- **图表**：柱状图展示分时 / 每日按键与点击趋势（强调蓝 + 中性石板灰两个系列），折线图展示每日移动距离趋势，环形图以蓝 / 灰明度阶梯展示点击构成；指标卡内嵌 `Sparkline` 迷你趋势图（统一使用强调色，带入场绘制与悬浮提示，单日范围下滚轮改为上下方向对比条、移动改为足球场折算），均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
+- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Blue` 语义 token（浅色 / 深色自动切换），并在 `.kt-shell` 覆盖纸色 / 墨色底色、文字、边框、方正圆角（控件 4px、面板 6px）与图表系列色；字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
+- **Arc 组件**：`Card`、`Button`、`Switch`、`Input`、`SearchField`、`DatePicker`、`ChipGroup`、`Alert`、`EmptyState` 等；索引侧栏、页签顶栏、墨色实时读数条、账本式指标卡（`StatCard`）与状态标签（`KtTags`）为项目自绘；数据可视化使用 Arc Charts 的 `BarChart` / `LineChart` / `DonutChart` 与 `Sparkline`。
+- **Tailwind v4 样式管线**：`Styles/app.css` 通过 `@theme inline` 把 `--arc-*` 语义色映射为 Tailwind 工具类（`bg-surface`、`text-muted`、`border-border-subtle`、`rounded-panel`、`rounded-control` 等），并补充键盘热力图 / 键帽等局部样式。项目文件里通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `.awaui` 标记和 C# 代码中的类名一起编译进 `KeyTraceTailwind` 样式表，因此标记里的任意值写法（如 `w-[236px]`、`grid-cols-4`）都能生效。
+- **视觉设计**：以「记录仪 / 输入账本（Input Ledger）」为概念——暖档案纸底 + 墨色仪器外壳（侧栏、实时读数条、托盘头部）+ 单一信号蓝；扁平、细边框、几乎去阴影，圆角压缩为方正几何（控件 4px、面板 6px、图标砖 3px、标签 2px），颜色只用于强调操作与表达状态（绿 / 琥珀 / 红），不使用渐变、光晕或毛玻璃装饰。侧栏为墨色索引面板，导航以编号 `01`–`05` 索引当前页面并在激活项左侧亮起蓝色刻度；顶栏用编号页签（`01`–`05`）与等宽 sheet code 标明当前页，时间范围切换为反色方块分段控件；「今日实时」为墨色读数条，含方形状态指示、等宽时钟与四格读数（竖分隔线 + 大号等宽数字；暂停 / 异常时左侧状态色条并切换状态标签）；指标卡为自绘账本式卡片（编号 + 标签 + 方框图标、大号读数、涨跌标签、页脚迷你图 / 对比条）；事件流为账本式行列表（序号、等宽时间、方框图标、标题、详情与悬停「定位」标签）；键盘 / 鼠标页采用扁平键帽与实心蓝键帽预览、方形热力色标；设置页提供浅色 / 深色 / 跟随系统三张同步为墨色侧栏 + 墨色读数条的缩略主题预览卡；托盘菜单与主界面共用同一套墨色头部与方正几何；浅色 / 深色各有一套 token 覆盖，随主题整体切换。
+- **图表**：柱状图展示分时 / 每日按键与点击趋势（信号蓝 + 暖石中性色两个系列），折线图展示每日移动距离趋势，环形图以蓝 / 暖石灰阶展示点击构成；指标卡内嵌 `Sparkline` 迷你趋势图（统一使用强调色，带入场绘制与悬浮提示，单日范围下滚轮改为上下方向对比条、移动改为足球场折算），均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
 
 ## 功能特性
 

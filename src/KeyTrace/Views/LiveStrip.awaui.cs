@@ -76,6 +76,13 @@ public partial class LiveStrip
         _ => "kt-hero-dot kt-hero-dot-idle",
     };
 
+    string StatusTagClass() => Status switch
+    {
+        RecordingStatus.Paused => "kt-hero-tag kt-hero-tag-warn",
+        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero-tag kt-hero-tag-danger",
+        _ => "kt-hero-tag",
+    };
+
     string SubText => Status switch
     {
         RecordingStatus.Running => "正在后台记录，每秒刷新今日累计",

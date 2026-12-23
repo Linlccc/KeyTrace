@@ -6,17 +6,17 @@ using KeyTrace.Services;
 
 namespace KeyTrace.Views;
 
-public sealed record NavItem(string Id, string Label, SvgDocument Icon);
+public sealed record NavItem(string Id, string Code, string Label, SvgDocument Icon);
 
 public partial class MainView
 {
     public static readonly IReadOnlyList<NavItem> NavItems =
     [
-        new("dashboard", "总览", AppIcons.Dashboard),
-        new("keyboard", "键盘", AppIcons.Keyboard),
-        new("mouse", "鼠标", AppIcons.Mouse),
-        new("history", "记录", AppIcons.History),
-        new("settings", "设置", AppIcons.Settings),
+        new("dashboard", "01", "总览", AppIcons.Dashboard),
+        new("keyboard", "02", "键盘", AppIcons.Keyboard),
+        new("mouse", "03", "鼠标", AppIcons.Mouse),
+        new("history", "04", "记录", AppIcons.History),
+        new("settings", "05", "设置", AppIcons.Settings),
     ];
 
     static readonly RangeKind[] s_rangeKinds =
@@ -28,16 +28,6 @@ public partial class MainView
         RangeKind.ThisMonth,
         RangeKind.Custom,
     ];
-
-    static readonly SegmentedOption[] s_rangeOptions = BuildRangeOptions();
-
-    static SegmentedOption[] BuildRangeOptions()
-    {
-        var options = new SegmentedOption[s_rangeKinds.Length];
-        for (int i = 0; i < s_rangeKinds.Length; i++)
-            options[i] = new SegmentedOption(s_rangeKinds[i].ToString(), RangeSelection.KindLabel(s_rangeKinds[i]));
-        return options;
-    }
 
     readonly State<string?> _pageId = new((string?)null);
     readonly State<StatsSnapshot?> _snapshot = new((StatsSnapshot?)null);
@@ -79,9 +69,20 @@ public partial class MainView
 
     bool ShowRangeSelector => ActivePageId != "settings";
 
-    IReadOnlyList<SegmentedOption> RangeOptions => s_rangeOptions;
+    IReadOnlyList<RangeKind> RangeKinds => s_rangeKinds;
 
-    string ActiveKindValue => ActiveKind.ToString();
+    string CurrentCode
+    {
+        get
+        {
+            string page = ActivePageId;
+            for (int i = 0; i < NavItems.Count; i++)
+                if (NavItems[i].Id == page) return NavItems[i].Code;
+            return "00";
+        }
+    }
+
+    string RangeOptionClass(RangeKind kind) => kind == ActiveKind ? "kt-range-item is-active" : "kt-range-item";
 
     DateOnly? CustomStartDate
     {
@@ -194,9 +195,7 @@ public partial class MainView
         };
     }
 
-    string NavItemClass(string id) => ActivePageId == id
-        ? "kt-nav-active h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-semibold bg-accent-subtle text-accent-strong hover:bg-accent-subtle hover:text-accent-strong"
-        : "h-10 min-h-10 w-full justify-start gap-2.5 rounded-control px-3 font-medium";
+    string NavItemClass(string id) => ActivePageId == id ? "kt-nav-item is-active" : "kt-nav-item";
 
     static string NormalizePage(string? page)
     {
@@ -241,11 +240,6 @@ public partial class MainView
     {
         _ = ActiveKind;
         AppServices.Range.Select(kind);
-    }
-
-    void OnRangeValueChanged(string value)
-    {
-        if (Enum.TryParse(value, out RangeKind kind)) SelectRange(kind);
     }
 
     void OnCustomStartChanged(DateOnly date) => AppServices.Range.SelectCustom(date.ToDateTime(TimeOnly.MinValue), AppServices.Range.CustomEnd);

@@ -7,8 +7,8 @@
     @if (PermissionMissing)
     {
         <Card>
-            <CardHeader Class="flex-row items-center gap-3">
-                <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+            <CardHeader Class="kt-card-head flex-row items-center gap-3">
+                <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                     <Icon Document="@AppIcons.Shield" Size="16px" />
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -32,8 +32,8 @@
     }
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Power" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -69,15 +69,15 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Sliders" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <CardTitle Class="text-base">记录</CardTitle>
                 <CardDescription>暂停控制、全局快捷键、采集范围与数据保留策略</CardDescription>
             </div>
-            <Badge Variant="@RecordingBadgeVariant" Class="ml-auto shrink-0">@RecordingBadgeText()</Badge>
+            <div class="@KtTags.Class(RecordingBadgeVariant) ml-auto shrink-0"><text>@RecordingBadgeText()</text></div>
         </CardHeader>
         <CardContent Class="pb-5 pt-1">
             <div class="flex flex-col divide-y divide-border-subtle">
@@ -95,7 +95,7 @@
                     </div>
                     <div class="flex flex-col gap-3 rounded-panel border border-border-subtle bg-surface-muted/50 p-3.5">
                         <div @ref="_hotkeyRef" class="@HotkeyBoxClass()" role="button" tabindex="0" @onclick="OnHotkeyBoxClick" @onkeydown="OnHotkeyKeyDown" @onblur="OnHotkeyBlur">
-                            <div class="kt-tile flex size-10 shrink-0 items-center justify-center rounded-[12px]">
+                            <div class="kt-tile flex size-9 shrink-0 items-center justify-center">
                                 @if (HotkeyDisabled)
                                 {
                                     <Icon Document="@AppIcons.KeyboardOff" Size="18px" />
@@ -133,7 +133,7 @@
                                 <text>禁用快捷键</text>
                             </Button>
                             <div class="flex-1"></div>
-                            <Badge Variant="@HotkeyBadgeVariant">@HotkeyBadgeText()</Badge>
+                            <div class="@KtTags.Class(HotkeyBadgeVariant)"><text>@HotkeyBadgeText()</text></div>
                         </div>
                     </div>
                 </div>
@@ -170,8 +170,8 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Shield" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -198,9 +198,9 @@
                                 <div class="flex flex-wrap gap-2">
                                     @foreach (var app in ExcludedApps)
                                     {
-                                        <div @key="app" class="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface py-1 pl-3 pr-1 text-[13px] font-medium text-foreground shadow-resting" title="@app">
+                                        <div @key="app" class="inline-flex items-center gap-1.5 rounded-[3px] border border-border-strong bg-surface py-1 pl-2.5 pr-1 text-[13px] font-medium text-foreground" title="@app">
                                             <text class="max-w-[220px] truncate">@app</text>
-                                            <div class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-pill text-muted transition-colors hover:bg-surface-muted hover:text-danger" role="button" title="移除" tabindex="0" @onclick="() => RemoveExcluded(app)">
+                                            <div class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-surface-muted hover:text-danger" role="button" title="移除" tabindex="0" @onclick="() => RemoveExcluded(app)">
                                                 <Icon Document="@AppIcons.X" Size="10px" />
                                             </div>
                                         </div>
@@ -231,7 +231,7 @@
                 </div>
                 <div class="py-3.5 first:pt-0 last:pb-0">
                     <div class="flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
-                        <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center rounded-[8px]">
+                        <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center">
                             <Icon Document="@AppIcons.Info" Size="13px" />
                         </div>
                         <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。</text>
@@ -241,7 +241,7 @@
                 {
                     <div class="py-3.5 first:pt-0 last:pb-0">
                         <div class="flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
-                            <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center rounded-[8px]">
+                            <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center">
                                 <Icon Document="@AppIcons.Alert" Size="13px" />
                             </div>
                             <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTrace。</text>
@@ -253,8 +253,8 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Palette" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -384,8 +384,8 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Database" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -443,7 +443,7 @@
                 {
                     <div class="py-3.5 first:pt-0 last:pb-0">
                         <div class="flex items-start gap-2.5 rounded-control border border-border-subtle bg-surface-muted/60 px-3.5 py-3">
-                            <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center rounded-[8px]">
+                            <div class="mt-0.5 kt-tile flex size-6 shrink-0 items-center justify-center">
                                 <Icon Document="@AppIcons.Info" Size="13px" />
                             </div>
                             <text class="min-w-0 flex-1 text-xs leading-relaxed text-secondary">当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。</text>
@@ -455,8 +455,8 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.HardDrive" Size="16px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -522,8 +522,8 @@
     </Card>
 
     <Card>
-        <CardHeader Class="flex-row items-center gap-3">
-            <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+        <CardHeader Class="kt-card-head flex-row items-center gap-3">
+            <div class="kt-brand-tile flex size-8 shrink-0 items-center justify-center rounded-[4px]">
                 <Icon Document="@AppIcons.LogoMark" Size="19px" />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -532,7 +532,7 @@
             </div>
             @if (AppServices.IsDemo)
             {
-                <Badge Variant="@BadgeVariant.Warning" Class="ml-auto shrink-0">演示数据</Badge>
+                <div class="@KtTags.Class(BadgeVariant.Warning) ml-auto shrink-0"><text>演示数据</text></div>
             }
         </CardHeader>
         <CardContent Class="pb-5 pt-1">

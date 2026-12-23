@@ -1,7 +1,7 @@
 <Card>
-    <CardHeader Class="flex-row flex-wrap items-start justify-between gap-3">
+    <CardHeader Class="kt-card-head flex-row flex-wrap items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-            <div class="kt-tile flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+            <div class="kt-tile flex size-8 shrink-0 items-center justify-center">
                 <Icon Document="@AppIcons.Monitor" Size="16px" />
             </div>
             <div class="flex flex-col gap-0.5">
@@ -62,7 +62,7 @@
                     @if (map.OnScreen && map.Active is { } active)
                     {
                         <div class="flex items-center gap-3">
-                            <div class="kt-key-preview flex size-[54px] shrink-0 items-center justify-center rounded-[14px]">
+                            <div class="kt-key-preview flex size-[54px] shrink-0 items-center justify-center">
                                 <Icon Document="@AppIcons.Monitor" Size="20px" />
                             </div>
                             <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -70,7 +70,7 @@
                                     <text class="truncate text-lg font-semibold leading-tight tracking-tight text-foreground">@active.Label</text>
                                     @if (active.IsPrimary)
                                     {
-                                        <Badge Variant="@BadgeVariant.Accent" Class="shrink-0">主屏</Badge>
+                                        <div class="kt-tag kt-tag-accent shrink-0"><text>主屏</text></div>
                                     }
                                 </div>
                                 <text class="truncate text-xs text-secondary">@ActiveSubtitle(active)</text>
@@ -99,7 +99,7 @@
                     else
                     {
                         <div class="flex items-center gap-3">
-                            <div class="kt-tile flex size-[54px] shrink-0 items-center justify-center rounded-[14px]">
+                            <div class="kt-tile flex size-[54px] shrink-0 items-center justify-center">
                                 <Icon Document="@AppIcons.Monitor" Size="20px" />
                             </div>
                             <div class="flex min-w-0 flex-1 flex-col gap-1">
