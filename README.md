@@ -59,7 +59,7 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 - **主题**：跟随系统 / 浅色 / 深色 三档，在设置页以像素风缩略预览卡片选择，实时切换；内容面板与滚动条随主题整体切换，自绘标题栏、HUD、底部快捷栏与今日实时页的输入舞台作为常暗街机框架保持统一外观。
 - **设置**：开机自启动、静默启动、关闭窗口最小化到托盘、暂停 / 继续记录、全局快捷键录制（支持重新录制 / 恢复默认 / 禁用，并显示注册状态，区分平台不支持 / 按键不支持 / 配置无效 / 被占用）、分别开关键盘与鼠标记录、空闲判定阈值（1–120 分钟）、数据保留时长（30 / 90 / 180 / 365 天 / 永久，到期自动清理并回收磁盘空间）、排除应用（仅 Windows：命中时自动暂停记录，支持手动添加或捕获前台应用，附提权窗口 UIPI 限制说明）、macOS 辅助功能权限卡片（打开系统设置 / 重新检测权限）、数据目录打开（AwAUI `Launcher`，不可用时回退系统 Shell）、本地数据概况、两步确认清空全部记录。
 - **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续（目前仅 Windows）；macOS 非静默启动时弹出“辅助功能”授权提示，未授权时持续检测并在授权后自动开始记录，可在设置页打开系统设置或重新检测；Linux 钩子启动失败时提示检查 `/dev/input` 与 `/dev/uinput` 权限或改用 X11 会话，并记录实际加载的钩子后端，Wayland 下通过相对移动事件统计指针距离；托盘图标随记录状态切换像素配色（记录中珊瑚键帽 + 叶绿角标 / 已暂停海绿键帽 + 金黄角标 / 异常金黄键帽 + 珊瑚角标），单击（左键）直接唤出与主界面同风格的自绘像素托盘菜单，不再有双击行为——头部面板展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为无圆角、2px 墨框 + 硬投影的透明像素面板，软件渲染或透明不可用时自动回退为不透明窗口；弹窗位置由 AwAUI `Screens` 工作区计算（Windows / Linux 贴近主显示器右下角，macOS 贴近主显示器右上角），经 AwAUI `Window.Activate()` 激活到前台，点击其他位置或失焦（`Deactivated`）自动关闭；单实例运行，重复启动唤起已有窗口（无托盘环境也可借此重新呼出主窗口）。
-- **其他**：界面功能图标为内联的 16×16 像素 SVG（整像素矩形路径，无第三方图标库）；应用 / 托盘图标由代码按 16×16 像素网格最近邻放大生成，无图片资源依赖。
+- **其他**：界面功能图标为内联的 16×16 像素 SVG（整像素矩形路径，无第三方图标库）；应用 / 托盘图标由代码按 16×16 像素网格最近邻放大生成，Windows 可执行文件与 macOS `.app` 另内嵌由同一渲染器导出的 `.ico` / `.icns`。
 
 ## 运行步骤
 
@@ -68,8 +68,8 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 - **.NET SDK 11.0.100**（`global.json` 已固定 `11.0.100` 并设置 `rollForward: latestFeature`，更新的 11.0.x 功能带亦可直接使用）
 - **Windows 10 / 11 x64**（本项目在 Windows 11 x64 上开发与验证）、**macOS 12+（x64 / arm64）**、**Linux x64 / arm64**；工程按目标 RID 条件引用 AwAUI `Desktop.Windows` / `Desktop.macOS` / `Desktop.Linux` 桌面后端，SharpHook 与 AwAUI 本身均为跨平台库
   - **跨平台实现**：托盘单击菜单与托盘定位（AwAUI `Screens`）、屏幕与指针板块的显示器枚举（AwAUI `Screens`，Windows / macOS / X11 分别读取显示器布局与缩放）、弹窗激活（`Window.Activate()`）与失焦关闭（`Deactivated`）、无系统边框的自绘标题栏（`WindowDecorations.ExtendClientArea` + `data-window-region` 声明式命中测试，`Window.Minimize()` / `ToggleMaximize()` / `Close()`，macOS 通过 `TitleBarInsets` 避让系统交通灯）、原生窗口主题深浅色（`Window.Theme`）、系统深浅色偏好监听（`IAppearancePreference`，X11 / Wayland 经平台服务接入，Windows / macOS 在窗口挂载时提前接入，避免非 Windows 首屏浅色闪烁）、数据目录打开（AwAUI `Launcher`，不可用时回退系统 Shell）、全局快捷键（`GlobalHotKeyService`）、开机自启动（AutoLaunch：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）均走 AwAUI / 跨平台库能力，不依赖项目内 P/Invoke
-  - **macOS**：输入监听需要授予「辅助功能」权限。非静默启动时通过 SharpHook `UioHookProvider.IsAxApiEnabled(true)` 弹出系统授权提示；未授权时状态为“缺少权限”，看门狗每 2 秒检测并在授权后自动启动钩子，设置页提供“打开系统设置”与“重新检测权限”。快捷键主键范围按 macOS 过滤（不支持 F13–F24 / Insert / PrintScreen / Pause，注册失败时区分按键不支持 / 配置无效 / 被占用），界面与快捷键修饰键显示为 Option / Cmd。发布包为托管自包含，首次运行若被 Gatekeeper 拦截可对解压目录执行 `xattr -dr com.apple.quarantine <目录>`；AutoLaunch 1.0.1 生成 LaunchAgent plist 时未对路径做 XML 转义，请将程序放在不含 `&` / `<` 等字符的路径下
-  - **Linux**：X11 会话使用 XRecord 后端；Wayland 会话使用 SharpHook 的 libinput / uinput 后端，需要当前用户可访问 `/dev/input` 与 `/dev/uinput`（加入 `input` 组并配置 udev 规则），否则启动失败时界面会提示并周期性重试，日志会记录请求与实际加载的后端。Wayland 指针移动通过相对移动事件统计，点击 / 滚轮事件的坐标可能为 (0,0)（不影响计数与移动距离），且系统不提供全局指针绝对坐标，鼠标页「屏幕与指针」板块仅展示显示器布局。托盘基于 StatusNotifierItem，GNOME 需安装 AppIndicator 扩展；无托盘图标时关闭主窗口将退出应用，重新启动会通过单实例机制唤起已有实例的主窗口
+  - **macOS**：输入监听需要授予「辅助功能」权限。非静默启动时通过 SharpHook `UioHookProvider.IsAxApiEnabled(true)` 弹出系统授权提示；未授权时状态为“缺少权限”，看门狗每 2 秒检测并在授权后自动启动钩子，设置页提供“打开系统设置”与“重新检测权限”。快捷键主键范围按 macOS 过滤（不支持 F13–F24 / Insert / PrintScreen / Pause，注册失败时区分按键不支持 / 配置无效 / 被占用），界面与快捷键修饰键显示为 Option / Cmd。发布包为 NativeAOT 并打包成 `KeyTrace.app`（ad-hoc 签名）；首次打开若被 Gatekeeper 拦截可执行 `xattr -dr com.apple.quarantine KeyTrace.app`；AutoLaunch 1.0.1 生成 LaunchAgent plist 时未对路径做 XML 转义，请将程序放在不含 `&` / `<` 等字符的路径下
+  - **Linux**：X11 会话使用 XRecord 后端；Wayland 会话使用 SharpHook 的 libinput / uinput 后端，需要当前用户可访问 `/dev/input` 与 `/dev/uinput`（加入 `input` 组并配置 udev 规则），否则启动失败时界面会提示并周期性重试，日志会记录请求与实际加载的后端。Wayland 指针移动通过相对移动事件统计，点击 / 滚轮事件的坐标可能为 (0,0)（不影响计数与移动距离），且系统不提供全局指针绝对坐标，鼠标页「屏幕与指针」板块仅展示显示器布局。托盘基于 StatusNotifierItem，GNOME 需安装 AppIndicator 扩展；无托盘图标时关闭主窗口将退出应用，重新启动会通过单实例机制唤起已有实例的主窗口；发布包为 NativeAOT 原生可执行文件（Ubuntu 24.04 构建，需 Ubuntu 24.04 或更新的发行版）
   - **仍仅 Windows**：排除应用（前台应用进程识别）、锁屏 / 睡眠自动暂停（`SessionMonitor`，AwAUI 暂无跨平台的会话与电源事件服务）、管理员窗口 UIPI 限制说明（非 Windows 平台设置页会自动隐藏相关控件并给出提示）。托盘菜单目前固定弹在主显示器工作区角落，多显示器场景下非主屏上的托盘图标也会在主屏角落弹出菜单
 - 无需单独安装数据库：SQLite 由 `Microsoft.Data.Sqlite` 内嵌，首次运行自动建库
 
@@ -92,7 +92,7 @@ dotnet run --project src/KeyTrace
 | `--devtools` | 启动时打开 AwAUI DevTools 面板（仅 Debug 构建可用；Release / NativeAOT 默认禁用并裁剪诊断功能） |
 | `--autostart` | 开机自启动调用；配合设置中的「静默启动」只驻留托盘 |
 
-不想安装 .NET SDK 时，可解压「发布」一节生成的 Windows / macOS / Linux 独立包直接运行（Windows 为 NativeAOT 单文件可执行程序，macOS / Linux 为托管自包含包，均无需预装 .NET 运行时）。
+不想安装 .NET SDK 时，可解压「发布」一节生成的独立包直接运行（Windows 为带应用图标的 NativeAOT 可执行程序，macOS 为 `KeyTrace.app`，Linux 为 NativeAOT 原生可执行文件，均无需预装 .NET 运行时）。
 
 ## 测试
 
@@ -111,7 +111,8 @@ KeyTrace/
 ├─ KeyTrace.slnx
 ├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
 ├─ global.json                    # SDK 11.0.100
-├─ .github/workflows/release.yml  # 打 tag 自动测试并发布三平台程序包
+├─ .github/workflows/release.yml  # 打 tag 自动测试并以 NativeAOT 发布三平台程序包（macOS 打包为 .app）
+├─ scripts/package-macos.sh       # 将 macOS NativeAOT 产物组装为 KeyTrace.app 并 ad-hoc 签名
 ├─ docs/logo/                     # 品牌 Logo：像素风矢量母版 logo.svg（16×16 源网格）与 PNG 导出
 ├─ docs/screenshots/              # README 界面截图
 ├─ src/KeyTrace/
@@ -121,9 +122,10 @@ KeyTrace/
 │  ├─ Services/                   # 记录服务、SQLite 存储、实时状态、托盘服务与菜单宿主、字体注册、自启动、组合根
 │  ├─ Styles/app.css              # 像素风设计系统（4px 网格、硬投影、bevel、浅 / 深主题 token）
 │  ├─ Assets/Fonts/               # 内嵌 Fusion Pixel 像素字体及其 OFL / 上游许可证
+│  ├─ Assets/Icons/               # 安装包图标：由 AppIconFactory 导出的 keytrace.ico 与 keytrace.icns
 │  └─ Views/                      # *.awaui 标记页面 + code-behind 与 Components/ 自绘像素组件
 ├─ tests/KeyTrace.Tests/          # xUnit 自动化测试
-└─ tools/KeyTrace.Preview/        # 无头渲染工具：把任意页面渲染为 PNG
+└─ tools/KeyTrace.Preview/        # 无头渲染工具：页面转 PNG、品牌图标与安装包图标导出
 ```
 
 ## 无头预览
@@ -140,14 +142,20 @@ dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --
 dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs/logo/logo.png
 ```
 
+安装包图标（Windows `keytrace.ico` 与 macOS `keytrace.icns`）由同一生产渲染器导出：
+
+```powershell
+dotnet run --project tools/KeyTrace.Preview -- --page iconpack --out src/KeyTrace/Assets/Icons
+```
+
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `--page` | `dashboard` | `dashboard` / `live` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟像素桌面与任务栏上）/ `logo`（导出品牌图标） |
+| `--page` | `dashboard` | `dashboard` / `live` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟像素桌面与任务栏上）/ `logo`（导出品牌图标）/ `iconpack`（导出安装包用的 `keytrace.ico` 与 `keytrace.icns`） |
 | `--theme` | `light` | `light` / `dark` |
 | `--range` | `today` | `today` / `yesterday` / `7d` / `30d` / `month` / `custom` |
 | `--width` / `--height` | `1280` / `830` | 窗口尺寸（`tray` 默认 `720` / `560`） |
 | `--frames` | `48` | 渲染帧数 |
-| `--out` | `{page}-{theme}.png` | 输出路径 |
+| `--out` | `{page}-{theme}.png` | 输出路径（`iconpack` 模式为输出目录） |
 | `--empty` | - | 使用空数据源展示空状态 |
 | `--paused` | - | 以暂停状态渲染 |
 | `--no-permission` | - | 以缺少辅助功能权限状态渲染（展示权限提示与设置页权限卡片） |
@@ -159,17 +167,21 @@ dotnet run --project tools/KeyTrace.Preview -- --page logo --size 512 --out docs
 
 ## 发布
 
-Release 配置默认启用 NativeAOT。Windows 上可直接发布 NativeAOT 原生可执行文件（目标机器无需安装 .NET 运行时），macOS / Linux 使用托管自包含方式发布（含 .NET 运行时，同样无需预装；去掉 `-p:PublishAot=false` 后可在目标系统本地生成 NativeAOT）。
+Release 配置启用 NativeAOT：Windows、macOS、Linux 的 5 个发布包全部为原生可执行文件（目标机器无需安装 .NET 运行时）。Windows 可执行文件内嵌应用 Logo 图标，macOS 产物打包为 `KeyTrace.app`。
 
-**GitHub Actions 自动发布（三平台）**
+**GitHub Actions 自动发布（三平台全 NativeAOT）**
 
-推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵发布 5 个架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件：
+推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵在对应架构的原生运行器上发布 5 个 NativeAOT 架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件：
 
 | 平台 | 运行器 | 发布产物 | 打包方式 |
 | --- | --- | --- | --- |
-| Windows | `windows-latest` | `KeyTrace-<版本>-win-x64.zip` | NativeAOT |
-| Linux | `ubuntu-latest` | `KeyTrace-<版本>-linux-x64.tar.gz`、`KeyTrace-<版本>-linux-arm64.tar.gz` | 托管自包含 |
-| macOS | `macos-latest` | `KeyTrace-<版本>-osx-x64.tar.gz`、`KeyTrace-<版本>-osx-arm64.tar.gz` | 托管自包含 |
+| Windows | `windows-latest` | `KeyTrace-<版本>-win-x64.zip` | NativeAOT，可执行文件内嵌 Logo 图标 |
+| Linux | `ubuntu-24.04` / `ubuntu-24.04-arm` | `KeyTrace-<版本>-linux-x64.tar.gz`、`KeyTrace-<版本>-linux-arm64.tar.gz` | NativeAOT 原生可执行文件 |
+| macOS | `macos-15-intel` / `macos-15` | `KeyTrace-<版本>-osx-x64.tar.gz`、`KeyTrace-<版本>-osx-arm64.tar.gz` | NativeAOT，打包为 `KeyTrace.app` |
+
+- Linux 构建前会安装 `clang` 与 `zlib1g-dev` 作为 NativeAOT 链接工具链；Linux 包在 Ubuntu 24.04 上构建，建议在 Ubuntu 24.04 或更新的发行版运行。
+- macOS 构建后在 macOS 运行器上执行 `scripts/package-macos.sh`：把 NativeAOT 可执行文件与 `e_sqlite3.dylib`、`libuiohook.dylib` 放入 `KeyTrace.app/Contents/MacOS/`，字体许可证放入 `Contents/Resources/LICENSES/`，并写入 `Info.plist`（标识 `com.linlccc.keytrace`、版本号取自标签、最低系统版本 12.0）与 `Contents/Resources/AppIcon.icns`，随后对全部 Mach-O 做 ad-hoc 签名（`codesign --sign -`）并校验。
+- 构建步骤会检查发布目录中不存在 `KeyTrace.dll`，确保产物来自 NativeAOT 而不是托管发布。
 
 ```bash
 git tag v1.0.0
@@ -182,18 +194,20 @@ git push origin v1.0.0
 dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-win-x64
 ```
 
-产物约 21.6 MB：`KeyTrace.exe`（NativeAOT 编译并内嵌 5.1 MB 像素字体，约 18.9 MB）、`e_sqlite3.dll`、`uiohook.dll`，以及 `LICENSES/` 内的字体许可证（Fusion Pixel OFL 与上游 ark-pixel / cubic-11 / galmuri 许可文件）；放在同一目录即可运行。压缩包为 `artifacts/KeyTrace-1.0.0-win-x64.zip`（约 8.3 MB）。
+产物约 21.7 MB：`KeyTrace.exe`（NativeAOT 编译，内嵌 5.1 MB 像素字体与应用图标，约 19.0 MB）、`e_sqlite3.dll`、`uiohook.dll`，以及 `LICENSES/` 内的字体许可证（Fusion Pixel OFL 与上游 ark-pixel / cubic-11 / galmuri 许可文件）；放在同一目录即可运行，资源管理器与任务栏会显示像素键帽 Logo。压缩包为 `artifacts/KeyTrace-1.0.0-win-x64.zip`（约 8.3 MB）。
 
-**macOS / Linux（托管自包含，目标机器无需安装 .NET）**
+**Linux x64 / arm64（NativeAOT）**
 
-```powershell
-dotnet publish src/KeyTrace -c Release -r linux-x64 -p:PublishAot=false --self-contained true -o artifacts/KeyTrace-1.0.0-linux-x64
-dotnet publish src/KeyTrace -c Release -r linux-arm64 -p:PublishAot=false --self-contained true -o artifacts/KeyTrace-1.0.0-linux-arm64
-dotnet publish src/KeyTrace -c Release -r osx-x64 -p:PublishAot=false --self-contained true -o artifacts/KeyTrace-1.0.0-osx-x64
-dotnet publish src/KeyTrace -c Release -r osx-arm64 -p:PublishAot=false --self-contained true -o artifacts/KeyTrace-1.0.0-osx-arm64
+在对应架构的 Linux 构建机（需安装 `clang` 与 `zlib1g-dev`）上执行：
+
+```bash
+dotnet publish src/KeyTrace -c Release -r linux-x64 -o artifacts/KeyTrace-1.0.0-linux-x64
+dotnet publish src/KeyTrace -c Release -r linux-arm64 -o artifacts/KeyTrace-1.0.0-linux-arm64
+tar -czf artifacts/KeyTrace-1.0.0-linux-x64.tar.gz -C artifacts KeyTrace-1.0.0-linux-x64
+tar -czf artifacts/KeyTrace-1.0.0-linux-arm64.tar.gz -C artifacts KeyTrace-1.0.0-linux-arm64
 ```
 
-每个目录约 100 MB，包含对应平台的 .NET 运行时、`KeyTrace` 启动器、原生库（Linux：`libe_sqlite3.so`、`libuiohook*.so`（x11 / xrecord / wayland）；macOS：`libe_sqlite3.dylib`、`libuiohook.dylib`；按 RID 引用对应的 `AwAUI.Desktop.*` 后端）与 `LICENSES/` 字体许可证。归档为 `artifacts/KeyTrace-1.0.0-<rid>.tar.gz`（约 40 MB），已保留可执行权限：
+每个目录包含 NativeAOT 原生可执行文件 `KeyTrace`、原生库（`libe_sqlite3.so`、`libuiohook*.so`（x11 / xrecord / wayland）；按 RID 引用对应的 `AwAUI.Desktop.*` 后端）与 `LICENSES/` 字体许可证。归档保留可执行权限：
 
 ```bash
 tar -xzf KeyTrace-1.0.0-linux-x64.tar.gz
@@ -201,11 +215,41 @@ chmod +x KeyTrace-1.0.0-linux-x64/KeyTrace        # 若通过不保留权限的�
 ./KeyTrace-1.0.0-linux-x64/KeyTrace
 ```
 
-macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarantine KeyTrace-1.0.0-osx-arm64` 后再运行 `KeyTrace-1.0.0-osx-arm64/KeyTrace`，并在“系统设置 → 隐私与安全性 → 辅助功能”中允许 KeyTrace；Linux 使用 Wayland 后端时需按上文配置 `/dev/input` 与 `/dev/uinput` 访问权限。
+**macOS x64 / arm64（NativeAOT + `KeyTrace.app`）**
+
+在对应架构的 macOS 构建机（需安装 Xcode Command Line Tools 提供 `clang` 与 `codesign`）上执行：
+
+```bash
+dotnet publish src/KeyTrace -c Release -r osx-arm64 -o artifacts/KeyTrace-1.0.0-osx-arm64
+bash scripts/package-macos.sh 1.0.0 osx-arm64 artifacts/KeyTrace-1.0.0-osx-arm64 artifacts/KeyTrace-1.0.0-osx-arm64.tar.gz
+# Intel 架构：将 osx-arm64 换成 osx-x64
+```
+
+`scripts/package-macos.sh` 会组装 `KeyTrace.app`：
+
+```text
+KeyTrace.app/Contents/
+├─ Info.plist                      # CFBundleIdentifier=com.linlccc.keytrace、版本、最低 macOS 12.0
+├─ MacOS/KeyTrace                  # NativeAOT 可执行文件
+├─ MacOS/e_sqlite3.dylib
+├─ MacOS/libuiohook.dylib
+└─ Resources/
+   ├─ AppIcon.icns                 # 由 AppIconFactory 导出的像素键帽图标
+   └─ LICENSES/                    # 字体许可证
+```
+
+打包脚本会移除 `.pdb` / `.dbg` / `.dSYM`，用 `plutil -lint` 校验 `Info.plist`，对 `.dylib` 与 `.app` 做 ad-hoc 签名并 `codesign --verify --deep --strict`，最后生成 `artifacts/KeyTrace-1.0.0-<rid>.tar.gz`（归档内顶层为 `KeyTrace.app`）。使用：
+
+```bash
+tar -xzf KeyTrace-1.0.0-osx-arm64.tar.gz
+xattr -dr com.apple.quarantine KeyTrace.app   # 若首次打开被 Gatekeeper 拦截
+open KeyTrace.app
+```
+
+首次运行需在“系统设置 → 隐私与安全性 → 辅助功能”中允许 KeyTrace；可将 `KeyTrace.app` 拖入「应用程序」目录后再打开。Linux 使用 Wayland 后端时需按上文配置 `/dev/input` 与 `/dev/uinput` 访问权限。
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization / InvariantTimezone、移除堆栈符号等体积预设）。
-- 发布托管版本（任意平台）：追加 `-p:PublishAot=false --self-contained true`。
-- 当前本地 `artifacts/`（已加入 `.gitignore`，不随仓库提交）可包含手动发布生成的产物，例如 Windows 包 `KeyTrace-1.0.0-win-x64.zip`（`KeyTrace-1.0.0-win-x64/` 目录与压缩包）；GitHub Actions 的自动发布产物直接挂在对应标签的 GitHub Release 上。
+- 当前本地 `artifacts/`（已加入 `.gitignore`，不随仓库提交）可包含手动发布生成的产物，例如 Windows 包 `KeyTrace-1.0.0-win-x64.zip`、Linux 目录/归档与 macOS `KeyTrace.app` 归档；GitHub Actions 的自动发布产物直接挂在对应标签的 GitHub Release 上。
 
 ## 品牌 Logo
 
@@ -221,6 +265,7 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
   - 系统托盘图标：`AppIconFactory` 带状态角标版本，供托盘窗口与原生托盘 HICON 使用；
   - 顶部 HUD、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 16×16 内联像素 SVG（K 形轨迹 + 2×2 轨迹节点，随品牌砖前景色着色），按 32px 整数倍显示。
 - **资源文件**：像素矢量母版 `docs/logo/logo.svg`（`viewBox="0 0 16 16"`，按色合并的整像素路径，`shape-rendering="crispEdges"`，默认按 512 导出）；`docs/logo/logo.png`（512×512）与 `docs/logo/logo-256.png`（256×256）由 `tools/KeyTrace.Preview --page logo` 从生产渲染器直接生成，与程序内图标像素级一致。
+- **安装包图标资源**：`src/KeyTrace/Assets/Icons/keytrace.ico`（16 / 32 / 48 / 64 / 128 / 256 px，前五档 32 位 DIB、256 px 为 PNG）由 `KeyTrace.csproj` 的 `<ApplicationIcon>` 嵌入 Windows 可执行文件；`keytrace.icns`（16–1024 px，含 16@2x / 32@2x / 128@2x / 256@2x / 512@2x 等 PNG 分块）由 `scripts/package-macos.sh` 复制为 `KeyTrace.app/Contents/Resources/AppIcon.icns`。两者均由 `tools/KeyTrace.Preview --page iconpack` 从 `AppIconFactory` 导出，与运行时图标逐像素一致。
 
 ## 第三方库声明
 
@@ -239,8 +284,8 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 
 ## 素材与字体说明
 
-- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（16×16 像素键帽 + K 形轨迹 + 轨迹节点 + 状态角标）由 `src/KeyTrace/Native/IconFactory.cs` 逐像素生成并按整数倍最近邻放大，任意尺寸硬边无损；界面内的功能图标为 `src/KeyTrace/Native/AppIcons.cs` 中自绘的 16×16 像素内联 SVG 路径（无第三方图标库）；供网页 / 文档使用的像素矢量母版位于 `docs/logo/logo.svg`。仓库不包含任何外部位图素材作为运行依赖。
-- **字体**：界面字体为 **Fusion Pixel 12px Proportional（zh-Hans）**（SIL OFL 1.1，Copyright (c) 2022 TakWolf，版本 2026.11.10，来源 <https://github.com/TakWolf/fusion-pixel-font>），以 5.1 MB OTF 形式嵌入 `KeyTrace` 程序集资源；原始许可证 `OFL.txt` 位于 `src/KeyTrace/Assets/Fonts/`，上游 ark-pixel / cubic-11 / galmuri 许可证位于 `src/KeyTrace/Assets/Fonts/LICENSES/`，构建与发布时复制到输出目录 `LICENSES/`。
+- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（16×16 像素键帽 + K 形轨迹 + 轨迹节点 + 状态角标）由 `src/KeyTrace/Native/IconFactory.cs` 逐像素生成并按整数倍最近邻放大，任意尺寸硬边无损；界面内的功能图标为 `src/KeyTrace/Native/AppIcons.cs` 中自绘的 16×16 像素内联 SVG 路径（无第三方图标库）；供网页 / 文档使用的像素矢量母版位于 `docs/logo/logo.svg`；安装包图标 `src/KeyTrace/Assets/Icons/keytrace.ico` 与 `keytrace.icns` 也由同一像素网格导出，不包含任何外部图片素材。
+- **字体**：界面字体为 **Fusion Pixel 12px Proportional（zh-Hans）**（SIL OFL 1.1，Copyright (c) 2022 TakWolf，版本 2026.11.10，来源 <https://github.com/TakWolf/fusion-pixel-font>），以 5.1 MB OTF 形式嵌入 `KeyTrace` 程序集资源；原始许可证 `OFL.txt` 位于 `src/KeyTrace/Assets/Fonts/`，上游 ark-pixel / cubic-11 / galmuri 许可证位于 `src/KeyTrace/Assets/Fonts/LICENSES/`，构建与发布时复制到输出目录 `LICENSES/`（macOS `.app` 内位于 `Contents/Resources/LICENSES/`）。
 - **图形**：像素柱状图 / 折线图 / 环形图 / Sparkline、键盘热力图、鼠标示意图、像素桌面背景与托盘菜单等全部由 AwAUI 绘图表面与自绘像素组件实时绘制；未使用外部音乐、视频或其他第三方素材。
 
 ## AI 工具声明

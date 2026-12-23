@@ -27,6 +27,8 @@ internal static class Program
         string page = Option(args, "--page") ?? "dashboard";
         if (string.Equals(page, "logo", StringComparison.OrdinalIgnoreCase))
             return ExportLogo(args);
+        if (string.Equals(page, "iconpack", StringComparison.OrdinalIgnoreCase))
+            return ExportIconPack(args);
         bool isTray = string.Equals(page, "tray", StringComparison.OrdinalIgnoreCase);
         bool isLive = string.Equals(page, "live", StringComparison.OrdinalIgnoreCase);
         string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
@@ -141,6 +143,18 @@ internal static class Program
         using var bitmap = Bitmap.FromRgbaUnpremultiplied(AppIconFactory.RenderIconRgba(state, size, badge), new PixelSize(size, size));
         PngCodec.Save(bitmap, output);
         Console.WriteLine($"Wrote {output} ({size}x{size} px, page=logo, state={state}, badge={badge})");
+        return 0;
+    }
+
+    static int ExportIconPack(string[] args)
+    {
+        string dir = Path.GetFullPath(Option(args, "--out") ?? ".");
+        Directory.CreateDirectory(dir);
+        string icoPath = Path.Combine(dir, "keytrace.ico");
+        string icnsPath = Path.Combine(dir, "keytrace.icns");
+        IconPackWriter.WriteIco(icoPath);
+        IconPackWriter.WriteIcns(icnsPath);
+        Console.WriteLine($"Wrote {icoPath} and {icnsPath} (page=iconpack)");
         return 0;
     }
 

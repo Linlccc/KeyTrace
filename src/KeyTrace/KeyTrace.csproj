@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>KeyTrace</RootNamespace>
     <AssemblyName>KeyTrace</AssemblyName>
+    <ApplicationIcon>Assets/Icons/keytrace.ico</ApplicationIcon>
     <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
     <EnableDefaultAwauiItems>false</EnableDefaultAwauiItems>
     <AwAUIDesktopRuntime Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</AwAUIDesktopRuntime>
@@ -11,7 +12,7 @@
     <AwAUIDesktopRuntime Condition="'$(AwAUIDesktopRuntime)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux</AwAUIDesktopRuntime>
   </PropertyGroup>
 
-  <!-- Release 发布默认启用 NativeAOT 并剥离符号；需要托管发布时可传 -p:PublishAot=false -->
+  <!-- Release 发布启用 NativeAOT 并剥离符号 -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PublishAot>true</PublishAot>
     <StripSymbols>true</StripSymbols>

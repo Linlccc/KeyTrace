@@ -48,22 +48,30 @@ jobs:
             os: windows-latest
             archive: zip
           - rid: linux-x64
-            os: ubuntu-latest
+            os: ubuntu-24.04
             archive: tar.gz
           - rid: linux-arm64
-            os: ubuntu-latest
+            os: ubuntu-24.04-arm
             archive: tar.gz
           - rid: osx-x64
-            os: macos-latest
+            os: macos-15-intel
             archive: tar.gz
           - rid: osx-arm64
-            os: macos-latest
+            os: macos-15
             archive: tar.gz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "11.0.x"
+
+      - name: Install Linux NativeAOT toolchain
+        if: startsWith(matrix.rid, 'linux')
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
 
       - name: Publish Windows (NativeAOT)
         if: matrix.rid == 'win-x64'
@@ -75,11 +83,14 @@ jobs:
           $out = "artifacts/KeyTrace-$env:VERSION-$env:RID"
           dotnet publish src/KeyTrace -c Release -r $env:RID -o $out
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path "$out/KeyTrace.dll") {
+            throw "Expected NativeAOT output, but KeyTrace.dll was published."
+          }
           Get-ChildItem $out -Filter *.pdb -Recurse -File | Remove-Item -Force
           Compress-Archive -Path "$out/*" -DestinationPath "artifacts/KeyTrace-$env:VERSION-$env:RID.zip" -Force
 
-      - name: Publish Unix (self-contained)
-        if: matrix.rid != 'win-x64'
+      - name: Publish Linux (NativeAOT)
+        if: startsWith(matrix.rid, 'linux')
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -87,10 +98,31 @@ jobs:
         run: |
           set -euo pipefail
           out="artifacts/KeyTrace-$VERSION-$RID"
-          dotnet publish src/KeyTrace -c Release -r "$RID" -p:PublishAot=false --self-contained true -o "$out"
-          find "$out" -name '*.pdb' -delete
+          dotnet publish src/KeyTrace -c Release -r "$RID" -o "$out"
+          if [ -e "$out/KeyTrace.dll" ]; then
+            echo "Expected NativeAOT output, but KeyTrace.dll was published." >&2
+            exit 1
+          fi
+          find "$out" \( -name '*.pdb' -o -name '*.dbg' \) -type f -delete
+          find "$out" -name '*.dSYM' -type d -prune -exec rm -rf {} +
           chmod +x "$out/KeyTrace"
           tar -czf "artifacts/KeyTrace-$VERSION-$RID.tar.gz" -C artifacts "KeyTrace-$VERSION-$RID"
+
+      - name: Publish macOS (NativeAOT + .app)
+        if: startsWith(matrix.rid, 'osx')
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          out="artifacts/KeyTrace-$VERSION-$RID"
+          dotnet publish src/KeyTrace -c Release -r "$RID" -o "$out"
+          if [ -e "$out/KeyTrace.dll" ]; then
+            echo "Expected NativeAOT output, but KeyTrace.dll was published." >&2
+            exit 1
+          fi
+          bash scripts/package-macos.sh "$VERSION" "$RID" "$out" "artifacts/KeyTrace-$VERSION-$RID.tar.gz"
 
       - name: Upload package
         uses: actions/upload-artifact@v4
