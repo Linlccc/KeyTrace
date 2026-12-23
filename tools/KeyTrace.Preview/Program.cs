@@ -24,7 +24,7 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
-        string page = Option(args, "--page") ?? "dashboard";
+        string page = Option(args, "--page") ?? "live";
         if (string.Equals(page, "logo", StringComparison.OrdinalIgnoreCase))
             return ExportLogo(args);
         if (string.Equals(page, "iconpack", StringComparison.OrdinalIgnoreCase))

@@ -13,8 +13,8 @@ public partial class MainView
 {
     public static readonly IReadOnlyList<NavItem> NavItems =
     [
-        new("dashboard", "01", "总览", AppIcons.Dashboard),
-        new("live", "02", "实时", AppIcons.Activity),
+        new("live", "01", "实时", AppIcons.Activity),
+        new("dashboard", "02", "总览", AppIcons.Dashboard),
         new("keyboard", "03", "键盘", AppIcons.Keyboard),
         new("mouse", "04", "鼠标", AppIcons.Mouse),
         new("history", "05", "记录", AppIcons.History),
@@ -236,10 +236,10 @@ public partial class MainView
 
     static string NormalizePage(string? page)
     {
-        if (string.IsNullOrEmpty(page)) return "dashboard";
+        if (string.IsNullOrEmpty(page)) return "live";
         for (int i = 0; i < NavItems.Count; i++)
             if (NavItems[i].Id == page) return page;
-        return "dashboard";
+        return "live";
     }
 
     protected override void OnMount()
