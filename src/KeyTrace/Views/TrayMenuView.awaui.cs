@@ -38,6 +38,7 @@ public partial class TrayMenuView
         if (!Transparent) _opaque.Value = true;
         _counters.Value = AppServices.Live.Snapshot();
         _now.Value = DateTime.Now;
+        ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
         AppServices.Tick += OnTick;
         AppServices.Live.StatusChanged += OnStatusChanged;
@@ -190,7 +191,7 @@ public partial class TrayMenuView
 
     static string KbdClass(string part)
     {
-        bool modifier = part is "Ctrl" or "Alt" or "Shift" or "Win" or "Cmd";
+        bool modifier = part is "Ctrl" or "Alt" or "Option" or "Shift" or "Win" or "Cmd";
         return modifier ? "kt-kbd kt-kbd-sm kt-kbd-mod" : "kt-kbd kt-kbd-sm";
     }
 }

@@ -1081,7 +1081,7 @@ public sealed class StorageService : IStatsSource
 
         StringBuilder modifiers = new();
         if ((mask & (EventMask.LeftCtrl | EventMask.RightCtrl)) != 0) modifiers.Append("Ctrl + ");
-        if ((mask & (EventMask.LeftAlt | EventMask.RightAlt)) != 0) modifiers.Append("Alt + ");
+        if ((mask & (EventMask.LeftAlt | EventMask.RightAlt)) != 0) modifiers.Append(Hotkeys.AltModifierLabel + " + ");
         if ((mask & (EventMask.LeftShift | EventMask.RightShift)) != 0) modifiers.Append("Shift + ");
         if ((mask & (EventMask.LeftMeta | EventMask.RightMeta)) != 0) modifiers.Append(Hotkeys.MetaModifierLabel + " + ");
         return modifiers.Length == 0 ? state : $"{state} · {modifiers.ToString().TrimEnd(' ', '+')}";

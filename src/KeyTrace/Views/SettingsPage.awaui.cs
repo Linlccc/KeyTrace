@@ -167,7 +167,7 @@ public partial class SettingsPage
             {
                 RecordingStatus.Paused => "记录已暂停，期间的键鼠操作不会被统计",
                 RecordingStatus.Running => "打开后临时暂停全局键鼠监听，再次关闭即可继续记录",
-                RecordingStatus.NoPermission => "缺少系统权限，无法开始记录",
+                RecordingStatus.NoPermission => AppServices.Live.StatusMessage ?? "缺少系统权限，无法开始记录",
                 RecordingStatus.Error => AppServices.Live.StatusMessage ?? "全局输入监听启动失败",
                 _ => "正在初始化全局输入监听",
             };
@@ -332,7 +332,7 @@ public partial class SettingsPage
 
     string HotkeyDesc()
     {
-        if (HotkeyCapturing) return $"正在录制：按下包含 Ctrl / Alt / Shift / {Hotkeys.MetaModifierLabel} 的组合键，按 Esc 取消";
+        if (HotkeyCapturing) return $"正在录制：按下包含 Ctrl / {Hotkeys.AltModifierLabel} / Shift / {Hotkeys.MetaModifierLabel} 的组合键，按 Esc 取消";
         if (HotkeyDisabled) return "全局快捷键已禁用，仍可在“暂停记录”开关、主界面按钮或托盘中切换记录状态";
         return "在系统任意界面按下即可切换暂停 / 继续记录；点击下方快捷键区域可重新录制";
     }
@@ -375,7 +375,13 @@ public partial class SettingsPage
     {
         _ = _prefsRev.Value;
         if (!AppServices.HotkeySupported) return "当前平台不支持全局快捷键注册";
-        return AppServices.HotkeyRegistered ? "注册成功，可随时切换记录状态" : "注册失败：组合可能已被其他程序占用，请更换";
+        if (AppServices.HotkeyRegistered) return "注册成功，可随时切换记录状态";
+        return AppServices.HotkeyFailure switch
+        {
+            HotkeyFailureKind.UnsupportedKey => "当前按键在该平台不支持注册，请更换其他主键",
+            HotkeyFailureKind.Invalid => "快捷键配置无效，请重新录制",
+            _ => "注册失败：组合可能已被其他程序占用，请更换",
+        };
     }
 
     void OnHotkeyBoxClick()
@@ -439,7 +445,7 @@ public partial class SettingsPage
             return;
         }
         _hotkeyCaptureHint = e.Modifiers == KeyModifiers.None
-            ? $"需要同时按住 Ctrl / Alt / Shift / {Hotkeys.MetaModifierLabel} 中的至少一个修饰键"
+            ? $"需要同时按住 Ctrl / {Hotkeys.AltModifierLabel} / Shift / {Hotkeys.MetaModifierLabel} 中的至少一个修饰键"
             : "该按键不支持作为全局快捷键主键，请换一个按键";
         _hotkeyUiRev.Value++;
     }
@@ -481,7 +487,10 @@ public partial class SettingsPage
             _ = _prefsRev.Value;
             if (HotkeyDisabled) return BadgeVariant.Default;
             if (!AppServices.HotkeySupported) return BadgeVariant.Warning;
-            return AppServices.HotkeyRegistered ? BadgeVariant.Success : BadgeVariant.Danger;
+            if (AppServices.HotkeyRegistered) return BadgeVariant.Success;
+            return AppServices.HotkeyFailure is HotkeyFailureKind.UnsupportedKey or HotkeyFailureKind.Invalid
+                ? BadgeVariant.Warning
+                : BadgeVariant.Danger;
         }
     }
 
@@ -489,7 +498,49 @@ public partial class SettingsPage
     {
         if (HotkeyDisabled) return "已禁用";
         if (!AppServices.HotkeySupported) return "平台不支持";
-        return AppServices.HotkeyRegistered ? "已生效" : "注册失败 / 已被占用";
+        if (AppServices.HotkeyRegistered) return "已生效";
+        return AppServices.HotkeyFailure switch
+        {
+            HotkeyFailureKind.UnsupportedKey => "按键不支持",
+            HotkeyFailureKind.Invalid => "配置无效",
+            _ => "注册失败 / 已被占用",
+        };
+    }
+
+    // ---------- 辅助功能权限（macOS）----------
+
+    bool PermissionMissing
+    {
+        get
+        {
+            _ = _liveRev.Value;
+            return AppServices.Live.Status == RecordingStatus.NoPermission;
+        }
+    }
+
+    string PermissionDetail
+    {
+        get
+        {
+            _ = _liveRev.Value;
+            string detail = AppServices.Live.StatusMessage ?? "";
+            return detail.Length > 0 ? detail : PlatformPermission.HookPermissionMessage;
+        }
+    }
+
+    void OnOpenPermissionSettings()
+    {
+        PlatformPermission.RequestHookPermission();
+        PlatformPermission.OpenHookSettings();
+        SetNotice("请在系统设置的“隐私与安全性 → 辅助功能”中允许 KeyTrace，授权后会自动开始记录", "info");
+    }
+
+    void OnRecheckPermission()
+    {
+        if (AppHost.RecheckHookPermission(prompt: false))
+            SetNotice("已获得辅助功能权限，开始记录", "ok");
+        else
+            SetNotice("尚未获得辅助功能权限，请在系统设置中允许 KeyTrace", "warn");
     }
 
     string HotkeyAboutText() => HotkeyDisabled ? "已禁用" : HotkeyText;

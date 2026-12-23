@@ -9,9 +9,16 @@ public static class Hotkeys
     public const string DefaultGestureText = "Control+Alt+KeyP";
 
     public static bool TryParse(string? text, out GlobalHotKeyGesture gesture)
+        => TryParse(text, out gesture, out _);
+
+    public static bool TryParse(string? text, out GlobalHotKeyGesture gesture, out HotkeyParseResult result)
     {
         gesture = default;
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            result = HotkeyParseResult.Empty;
+            return false;
+        }
         KeyModifiers modifiers = KeyModifiers.None;
         PhysicalKey key = PhysicalKey.Unknown;
         foreach (string part in text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -21,7 +28,7 @@ public static class Hotkeys
                 case "ctrl" or "control":
                     modifiers |= KeyModifiers.Control;
                     continue;
-                case "alt":
+                case "alt" or "option":
                     modifiers |= KeyModifiers.Alt;
                     continue;
                 case "shift":
@@ -31,11 +38,29 @@ public static class Hotkeys
                     modifiers |= KeyModifiers.Meta;
                     continue;
             }
-            if (key != PhysicalKey.Unknown) return false;
-            if (!Enum.TryParse(part, ignoreCase: true, out key)) return false;
+            if (key != PhysicalKey.Unknown)
+            {
+                result = HotkeyParseResult.Invalid;
+                return false;
+            }
+            if (!Enum.TryParse(part, ignoreCase: true, out key))
+            {
+                result = HotkeyParseResult.Invalid;
+                return false;
+            }
         }
-        if (modifiers == KeyModifiers.None || !IsSupportedKey(key)) return false;
+        if (modifiers == KeyModifiers.None || key == PhysicalKey.Unknown)
+        {
+            result = HotkeyParseResult.Invalid;
+            return false;
+        }
+        if (!IsSupportedKey(key))
+        {
+            result = HotkeyParseResult.UnsupportedKey;
+            return false;
+        }
         gesture = new GlobalHotKeyGesture(key, modifiers);
+        result = HotkeyParseResult.Ok;
         return true;
     }
 
@@ -53,9 +78,18 @@ public static class Hotkeys
     /// <summary>Meta 修饰键在各平台的显示名称（macOS 为 Cmd，其余为 Win）。</summary>
     public static string MetaModifierLabel => OperatingSystem.IsMacOS() ? "Cmd" : "Win";
 
+    /// <summary>Alt 修饰键在各平台的显示名称（macOS 为 Option，其余为 Alt）。</summary>
+    public static string AltModifierLabel => OperatingSystem.IsMacOS() ? "Option" : "Alt";
+
     /// <summary>与 AwAUI 全局快捷键服务（Win32 RegisterHotKey / macOS Carbon / X11 与 Portal）一致的可注册按键范围。</summary>
-    public static bool IsSupportedKey(PhysicalKey key)
-        => IsFunctionKey(key)
+    public static bool IsSupportedKey(PhysicalKey key) => IsSupportedKey(key, OperatingSystem.IsMacOS());
+
+    internal static bool IsSupportedKey(PhysicalKey key, bool isMacOS)
+    {
+        // macOS Carbon 热键不支持 F13–F24 以及 Insert / PrintScreen / Pause
+        if (isMacOS && (key is (>= PhysicalKey.F13 and <= PhysicalKey.F24) || key is PhysicalKey.Insert or PhysicalKey.PrintScreen or PhysicalKey.Pause))
+            return false;
+        return IsFunctionKey(key)
             || key is (>= PhysicalKey.KeyA and <= PhysicalKey.KeyZ)
                 or (>= PhysicalKey.Digit0 and <= PhysicalKey.Digit9)
                 or PhysicalKey.Space or PhysicalKey.Enter or PhysicalKey.Tab or PhysicalKey.Escape or PhysicalKey.Backspace
@@ -66,13 +100,14 @@ public static class Hotkeys
                 or PhysicalKey.Minus or PhysicalKey.Equal or PhysicalKey.BracketLeft or PhysicalKey.BracketRight
                 or PhysicalKey.Backslash or PhysicalKey.Semicolon or PhysicalKey.Quote or PhysicalKey.Backquote
                 or PhysicalKey.Comma or PhysicalKey.Period or PhysicalKey.Slash;
+    }
 
     /// <summary>例如 “Ctrl + Alt + P”。</summary>
     public static string Format(GlobalHotKeyGesture gesture)
     {
         StringBuilder sb = new();
         if ((gesture.Modifiers & KeyModifiers.Control) != 0) sb.Append("Ctrl + ");
-        if ((gesture.Modifiers & KeyModifiers.Alt) != 0) sb.Append("Alt + ");
+        if ((gesture.Modifiers & KeyModifiers.Alt) != 0) sb.Append(AltModifierLabel).Append(" + ");
         if ((gesture.Modifiers & KeyModifiers.Shift) != 0) sb.Append("Shift + ");
         if ((gesture.Modifiers & KeyModifiers.Meta) != 0) sb.Append(MetaModifierLabel).Append(" + ");
         return sb.Append(KeyLabel(gesture.Key)).ToString();
@@ -127,9 +162,18 @@ public static class Hotkeys
     {
         StringBuilder sb = new();
         if ((mods & 1) != 0) sb.Append("Ctrl + ");
-        if ((mods & 2) != 0) sb.Append("Alt + ");
+        if ((mods & 2) != 0) sb.Append(AltModifierLabel).Append(" + ");
         if ((mods & 4) != 0) sb.Append("Shift + ");
         if ((mods & 8) != 0) sb.Append(MetaModifierLabel).Append(" + ");
         return sb.ToString();
     }
+}
+
+/// <summary>快捷键文本解析结果。</summary>
+public enum HotkeyParseResult
+{
+    Ok,
+    Empty,
+    Invalid,
+    UnsupportedKey,
 }

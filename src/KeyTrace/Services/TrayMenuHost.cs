@@ -126,10 +126,9 @@ public sealed class TrayMenuHost : IDisposable
             window.Position = new Point(panelX, panelY);
             transparent = false;
         }
+        // 先接入 AwAUI 系统外观偏好（跨平台），再据此决定不透明窗口的底色
+        ThemeManager.AttachFromWindow(window);
         if (!transparent) ApplyOpaqueClearColor(window);
-        // 接入 AwAUI 系统外观偏好（跨平台），供“跟随系统”主题解析
-        if (window.Host?.Window.GetFeature<IAppearancePreference>() is { } appearance)
-            ThemeManager.AttachAppearance(appearance);
         window.Activate();
     }
 

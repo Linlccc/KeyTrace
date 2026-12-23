@@ -36,6 +36,7 @@ internal static class Program
         string output = Option(args, "--out") ?? $"{page}-{theme}.png";
         bool empty = Has(args, "--empty");
         bool paused = Has(args, "--paused");
+        bool noPermission = Has(args, "--no-permission");
         bool opaque = Has(args, "--opaque");
         bool switchTheme = Has(args, "--switch-theme");
 
@@ -47,8 +48,15 @@ internal static class Program
         IStatsSource source = empty ? new NullStatsSource() : new DemoStatsSource();
         AppServices.Configure(source, null, isDemo: true);
         AppServices.SetPauseHandler(p => AppServices.Live.SetPaused(p));
-        AppServices.Live.SetStatus(RecordingStatus.Running);
-        if (paused) AppServices.Live.SetPaused(true);
+        if (noPermission)
+        {
+            AppServices.Live.SetStatus(RecordingStatus.NoPermission, PlatformPermission.HookPermissionMessage);
+        }
+        else
+        {
+            AppServices.Live.SetStatus(RecordingStatus.Running);
+            if (paused) AppServices.Live.SetPaused(true);
+        }
         if (!empty || !isTray) AppServices.Live.SeedToday(3421, 1680, 512, 2_180_000);
         AppServices.SetHotkeyState(true, true);
         if (range != RangeKind.Today) AppServices.Range.Select(range);

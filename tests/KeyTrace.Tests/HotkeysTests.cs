@@ -6,7 +6,7 @@ namespace KeyTrace.Tests;
 
 public sealed class HotkeysTests
 {
-    static string Meta(string text) => text.Replace("Win", Hotkeys.MetaModifierLabel);
+    static string Platform(string text) => text.Replace("Win", Hotkeys.MetaModifierLabel).Replace("Alt", Hotkeys.AltModifierLabel);
 
     [Fact]
     public void DefaultGesture_ParsesAndFormats()
@@ -14,13 +14,14 @@ public sealed class HotkeysTests
         Assert.True(Hotkeys.TryParse(Hotkeys.DefaultGestureText, out GlobalHotKeyGesture gesture));
         Assert.Equal(PhysicalKey.KeyP, gesture.Key);
         Assert.Equal(KeyModifiers.Control | KeyModifiers.Alt, gesture.Modifiers);
-        Assert.Equal("Ctrl + Alt + P", Hotkeys.Format(gesture));
-        Assert.Equal("Ctrl + Alt + P", Hotkeys.FormatText(Hotkeys.DefaultGestureText));
+        Assert.Equal(Platform("Ctrl + Alt + P"), Hotkeys.Format(gesture));
+        Assert.Equal(Platform("Ctrl + Alt + P"), Hotkeys.FormatText(Hotkeys.DefaultGestureText));
     }
 
     [Theory]
     [InlineData("ctrl+shift+keyk", PhysicalKey.KeyK, KeyModifiers.Control | KeyModifiers.Shift, "Ctrl + Shift + K")]
     [InlineData("Alt + F5", PhysicalKey.F5, KeyModifiers.Alt, "Alt + F5")]
+    [InlineData("option+keyk", PhysicalKey.KeyK, KeyModifiers.Alt, "Alt + K")]
     [InlineData("Win+Space", PhysicalKey.Space, KeyModifiers.Meta, "Win + Space")]
     [InlineData("meta+digit3", PhysicalKey.Digit3, KeyModifiers.Meta, "Win + 3")]
     [InlineData("cmd+keyk", PhysicalKey.KeyK, KeyModifiers.Meta, "Win + K")]
@@ -30,7 +31,7 @@ public sealed class HotkeysTests
         Assert.True(Hotkeys.TryParse(text, out GlobalHotKeyGesture gesture));
         Assert.Equal(key, gesture.Key);
         Assert.Equal(mods, gesture.Modifiers);
-        Assert.Equal(Meta(formatted), Hotkeys.Format(gesture));
+        Assert.Equal(Platform(formatted), Hotkeys.Format(gesture));
     }
 
     [Theory]
@@ -50,13 +51,32 @@ public sealed class HotkeysTests
     }
 
     [Fact]
+    public void TryParse_ReportsFailureKind()
+    {
+        Assert.True(Hotkeys.TryParse("Control+Alt+KeyP", out _, out HotkeyParseResult ok));
+        Assert.Equal(HotkeyParseResult.Ok, ok);
+
+        Assert.False(Hotkeys.TryParse("", out _, out HotkeyParseResult empty));
+        Assert.Equal(HotkeyParseResult.Empty, empty);
+
+        Assert.False(Hotkeys.TryParse("Ctrl + CapsLock", out _, out HotkeyParseResult unsupported));
+        Assert.Equal(HotkeyParseResult.UnsupportedKey, unsupported);
+
+        Assert.False(Hotkeys.TryParse("Ctrl + NotAKey", out _, out HotkeyParseResult invalid));
+        Assert.Equal(HotkeyParseResult.Invalid, invalid);
+
+        Assert.False(Hotkeys.TryParse("KeyA", out _, out HotkeyParseResult noModifier));
+        Assert.Equal(HotkeyParseResult.Invalid, noModifier);
+    }
+
+    [Fact]
     public void TryFromKeyEvent_RequiresModifierAndSupportedKey()
     {
         Assert.False(Hotkeys.TryFromKeyEvent(PhysicalKey.KeyP, KeyModifiers.None, out _));
         Assert.False(Hotkeys.TryFromKeyEvent(PhysicalKey.CapsLock, KeyModifiers.Control, out _));
 
         Assert.True(Hotkeys.TryFromKeyEvent(PhysicalKey.KeyP, KeyModifiers.Control | KeyModifiers.Alt, out GlobalHotKeyGesture gesture));
-        Assert.Equal("Ctrl + Alt + P", Hotkeys.Format(gesture));
+        Assert.Equal(Platform("Ctrl + Alt + P"), Hotkeys.Format(gesture));
 
         Assert.True(Hotkeys.TryFromKeyEvent(PhysicalKey.F12, KeyModifiers.Shift, out GlobalHotKeyGesture f12));
         Assert.Equal("Shift + F12", Hotkeys.Format(f12));
@@ -80,7 +100,22 @@ public sealed class HotkeysTests
     [InlineData(PhysicalKey.Insert, true)]
     [InlineData(PhysicalKey.Numpad5, false)]
     [InlineData(PhysicalKey.Unknown, false)]
-    public void IsSupportedKey_MatchesRegisterHotKeyScope(PhysicalKey key, bool expected) => Assert.Equal(expected, Hotkeys.IsSupportedKey(key));
+    public void IsSupportedKey_MatchesRegisterHotKeyScope(PhysicalKey key, bool expected)
+        => Assert.Equal(expected, Hotkeys.IsSupportedKey(key, isMacOS: false));
+
+    [Theory]
+    [InlineData(PhysicalKey.KeyK, true)]
+    [InlineData(PhysicalKey.F1, true)]
+    [InlineData(PhysicalKey.F12, true)]
+    [InlineData(PhysicalKey.F13, false)]
+    [InlineData(PhysicalKey.F24, false)]
+    [InlineData(PhysicalKey.Insert, false)]
+    [InlineData(PhysicalKey.PrintScreen, false)]
+    [InlineData(PhysicalKey.Pause, false)]
+    [InlineData(PhysicalKey.Delete, true)]
+    [InlineData(PhysicalKey.CapsLock, false)]
+    public void IsSupportedKey_OnMacOS_ExcludesCarbonUnsupportedKeys(PhysicalKey key, bool expected)
+        => Assert.Equal(expected, Hotkeys.IsSupportedKey(key, isMacOS: true));
 
     [Theory]
     [InlineData(PhysicalKey.KeyA, "A")]
@@ -105,5 +140,5 @@ public sealed class HotkeysTests
     [InlineData(5, "Ctrl + Shift + ")]
     [InlineData(8, "Win + ")]
     [InlineData(15, "Ctrl + Alt + Shift + Win + ")]
-    public void ComboPrefix_MapsModifierBits(int mods, string expected) => Assert.Equal(Meta(expected), Hotkeys.ComboPrefix(mods));
+    public void ComboPrefix_MapsModifierBits(int mods, string expected) => Assert.Equal(Platform(expected), Hotkeys.ComboPrefix(mods));
 }

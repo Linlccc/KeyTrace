@@ -46,7 +46,12 @@ public static class AppHost
     }
 
     /// <summary>宿主创建时调用，保存平台后端以便向 UI 线程封送操作。</summary>
-    public static void AttachPlatform(PlatformBackend platform) => s_platform = platform;
+    public static void AttachPlatform(PlatformBackend platform)
+    {
+        s_platform = platform;
+        // X11 / Wayland 通过平台服务暴露系统深浅色偏好；Windows / macOS 偏好挂在窗口上，由窗口挂载时接入
+        if (platform.GetService<IAppearancePreference>() is { } appearance) ThemeManager.AttachAppearance(appearance);
+    }
 
     public static void InitializeServices(DesktopApplicationLifetime desktop)
     {
@@ -77,15 +82,9 @@ public static class AppHost
             s_session.Resumed += () => s_record?.SetSuspended(false);
         }
 
-        if (PlatformPermission.HasHookPermission())
-        {
-            s_record.Start();
-        }
-        else
-        {
-            AppLog.Warn("Hook permission is missing.");
-            AppServices.Live.SetStatus(RecordingStatus.NoPermission);
-        }
+        // macOS 非静默启动时弹出“辅助功能”授权提示；未授权时由 RecordService 看门狗持续检测，授权后自动开始记录
+        if (!IsSilentStart) PlatformPermission.RequestHookPermission();
+        s_record.Start();
 
         s_appliedHotkey = prefs.Hotkey;
         ApplyHotkey();
@@ -134,31 +133,34 @@ public static class AppHost
         string text = AppServices.Prefs.Hotkey;
         if (string.IsNullOrWhiteSpace(text))
         {
-            AppServices.SetHotkeyState(false, supported);
+            AppServices.SetHotkeyState(false, supported, HotkeyFailureKind.Disabled);
             AppLog.Info("Global hotkey is disabled.");
             return;
         }
-        if (!Hotkeys.TryParse(text, out GlobalHotKeyGesture gesture))
+        if (!Hotkeys.TryParse(text, out GlobalHotKeyGesture gesture, out HotkeyParseResult parseResult))
         {
-            AppServices.SetHotkeyState(false, supported);
-            AppLog.Warn("Global hotkey is invalid: " + text);
+            bool unsupportedKey = parseResult == HotkeyParseResult.UnsupportedKey;
+            AppServices.SetHotkeyState(false, supported, unsupportedKey ? HotkeyFailureKind.UnsupportedKey : HotkeyFailureKind.Invalid);
+            AppLog.Warn(unsupportedKey
+                ? "Global hotkey uses a key that is not supported on this platform: " + text
+                : "Global hotkey is invalid: " + text);
             return;
         }
         if (!supported)
         {
-            AppServices.SetHotkeyState(false, false);
+            AppServices.SetHotkeyState(false, false, HotkeyFailureKind.Unsupported);
             return;
         }
         try
         {
             s_hotkey = service!.Register(gesture, AppServices.TogglePause);
-            AppServices.SetHotkeyState(s_hotkey is not null, true);
+            AppServices.SetHotkeyState(s_hotkey is not null, true, s_hotkey is null ? HotkeyFailureKind.InUse : HotkeyFailureKind.None);
             if (s_hotkey is null) AppLog.Warn($"Global hotkey {Hotkeys.Format(gesture)} is already in use.");
             else AppLog.Info($"Global hotkey registered: {Hotkeys.Format(gesture)}");
         }
         catch (Exception ex)
         {
-            AppServices.SetHotkeyState(false, true);
+            AppServices.SetHotkeyState(false, true, HotkeyFailureKind.Failed);
             AppLog.Warn("Global hotkey registration failed: " + ex.Message);
         }
     }
@@ -197,17 +199,72 @@ public static class AppHost
 
     public static void Exit() => PostToUi(() => s_desktop?.Shutdown(0));
 
+    /// <summary>重新检测输入监听权限（macOS 辅助功能）；授权后立即尝试启动记录。</summary>
+    public static bool RecheckHookPermission(bool prompt)
+    {
+        bool granted = prompt ? PlatformPermission.RequestHookPermission() : PlatformPermission.HasHookPermission();
+        if (granted)
+        {
+            s_record?.RecheckPermission();
+            return true;
+        }
+        AppServices.Live.SetStatus(RecordingStatus.NoPermission, PlatformPermission.HookPermissionMessage);
+        return false;
+    }
+
     public static void OpenDataDir()
+    {
+        string dir = AppPaths.DataDir;
+        try
+        {
+            Directory.CreateDirectory(dir);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Creating data directory failed: " + ex.Message);
+            return;
+        }
+        Launcher? launcher = s_platform?.Launcher;
+        if (launcher is { IsSupported: true })
+        {
+            _ = LaunchFolderAsync(launcher, dir);
+            return;
+        }
+        OpenFolderWithShell(dir);
+    }
+
+    static async Task LaunchFolderAsync(Launcher launcher, string dir)
     {
         try
         {
-            Directory.CreateDirectory(AppPaths.DataDir);
-            Process.Start(new ProcessStartInfo { FileName = AppPaths.DataDir, UseShellExecute = true });
+            if (await launcher.LaunchFolderAsync(new LocalStorageFolder(dir)).ConfigureAwait(false)) return;
+            AppLog.Warn("AwAUI Launcher could not open the data directory, falling back to the system shell: " + dir);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Opening data directory via AwAUI Launcher failed: " + ex.Message);
+        }
+        OpenFolderWithShell(dir);
+    }
+
+    static void OpenFolderWithShell(string dir)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
         catch (Exception ex)
         {
             AppLog.Warn("Opening data directory failed: " + ex.Message);
         }
+    }
+
+    /// <summary>供 AwAUI Launcher 打开本地目录的最小 <see cref="StorageFolder"/> 实现。</summary>
+    sealed class LocalStorageFolder(string path) : StorageFolder
+    {
+        public override string Path => path;
+
+        public override string Name => System.IO.Path.GetFileName(path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
     }
 
     public static void Shutdown()
@@ -272,9 +329,8 @@ public static class AppHost
 
     static void AttachAppearance()
     {
-        // 接入 AwAUI 跨平台系统外观偏好（Windows / macOS / X11），取代各平台自行读取系统深色模式
-        if (s_window?.Host?.Window.GetFeature<IAppearancePreference>() is { } appearance)
-            ThemeManager.AttachAppearance(appearance);
+        // 接入 AwAUI 跨平台系统外观偏好（Windows / macOS 挂在窗口上，X11 / Wayland 已在 AttachPlatform 接入）
+        ThemeManager.AttachFromWindow(s_window);
     }
 
     static void DetachAppearance() => ThemeManager.AttachAppearance(null);

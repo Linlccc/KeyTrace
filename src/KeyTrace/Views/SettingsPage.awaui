@@ -4,6 +4,33 @@
         <Alert Tone="@NoticeAlertTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
     }
 
+    @if (PermissionMissing)
+    {
+        <Card Class="kt-card">
+            <CardHeader Class="flex-row items-center gap-3">
+                <div class="kt-tile kt-tint-amber flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                    <Icon Document="@AppIcons.Shield" Size="16px" />
+                </div>
+                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <CardTitle Class="text-base">需要辅助功能权限</CardTitle>
+                    <CardDescription>@PermissionDetail</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent Class="pb-5 pt-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button Variant="@ButtonVariant.Primary" Size="@ControlSize.Small" OnClick="@(_ => OnOpenPermissionSettings())">
+                        <Icon Document="@AppIcons.Shield" Size="14px" />
+                        <text>打开系统设置</text>
+                    </Button>
+                    <Button Variant="@ButtonVariant.Secondary" Size="@ControlSize.Small" OnClick="@(_ => OnRecheckPermission())">
+                        <Icon Document="@AppIcons.Refresh" Size="14px" />
+                        <text>重新检测权限</text>
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    }
+
     <Card Class="kt-card">
         <CardHeader Class="flex-row items-center gap-3">
             <div class="kt-tile kt-tint-violet flex size-9 shrink-0 items-center justify-center rounded-[12px]">

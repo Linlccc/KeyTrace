@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Reactive.Linq;
+using KeyTrace.Native;
 using SharpHook;
+using SharpHook.Providers;
 using SharpHook.Reactive;
 
 namespace KeyTrace.Services;
@@ -10,6 +12,7 @@ public sealed class RecordService : IDisposable
 {
     const int WatchdogIntervalMs = 2000;
     const int StableRunMs = 30000;
+    const double MaxMoveStepPx = 12000;
 
     readonly StorageService _storage;
     readonly LiveInputState _live;
@@ -69,10 +72,62 @@ public sealed class RecordService : IDisposable
         _subscriptions.Add(_hook.MouseWheel.Subscribe(OnMouseWheel));
         _subscriptions.Add(_hook.MouseMoved.Subscribe(OnPointerMoved));
         _subscriptions.Add(_hook.MouseDragged.Subscribe(OnPointerMoved));
+        // Wayland 下普通鼠标没有绝对坐标，libuiohook 会改用相对移动事件（Data.X/Y 为相对位移）
+        _subscriptions.Add(_hook.MouseMovedRelative.Subscribe(OnPointerMovedRelative));
+        _subscriptions.Add(_hook.MouseDraggedRelative.Subscribe(OnPointerMovedRelative));
 
         _saveTimer = new Timer(_ => _ = FlushAsync(), null, AppConstants.SaveIntervalMs, AppConstants.SaveIntervalMs);
         _watchdog = new Timer(_ => WatchdogTick(), null, WatchdogIntervalMs, WatchdogIntervalMs);
         TryStartHook();
+    }
+
+    /// <summary>权限刚授予或手动重新检测时立即尝试启动钩子，无需等待看门狗轮询。</summary>
+    public void RecheckPermission()
+    {
+        if (_disposed || !_started || _hook.IsRunning) return;
+        if (!PlatformPermission.HasHookPermission()) return;
+        _restartAttempts = 0;
+        _restartAt = 0;
+        TryStartHook();
+    }
+
+    static bool LinuxBackendUnavailableHint => OperatingSystem.IsLinux();
+
+    static string HookStartErrorText(Exception ex)
+        => LinuxBackendUnavailableHint
+            ? "全局输入监听启动失败：请确认当前用户可访问 /dev/input 与 /dev/uinput（加入 input 组并配置 udev 规则）或改用 X11 会话，正在自动重试。"
+            : "全局输入监听启动失败，正在自动重启：" + ex.Message;
+
+    static string HookStoppedErrorText()
+        => LinuxBackendUnavailableHint
+            ? "全局输入监听异常终止：请检查 /dev/input 与 /dev/uinput 访问权限（input 组 / udev 规则）或改用 X11 会话，正在自动重试。"
+            : "全局输入监听异常终止，正在自动重启…";
+
+    static void LogLinuxBackendHint()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try
+        {
+            UioHookProvider provider = UioHookProvider.Instance;
+            AppLog.Warn($"Linux hook backend: requested={provider.GetLinuxMode()}, loaded={provider.GetLoadedLinuxBackend()}.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Reading Linux hook backend failed: " + ex.Message);
+        }
+    }
+
+    bool WaitForPermission()
+    {
+        if (PlatformPermission.HasHookPermission()) return false;
+        _restartAttempts = 0;
+        _restartAt = 0;
+        if (_live.Status != RecordingStatus.NoPermission)
+        {
+            AppLog.Warn("Global input hook is waiting for system permission.");
+            _live.SetStatus(RecordingStatus.NoPermission, PlatformPermission.HookPermissionMessage);
+        }
+        return true;
     }
 
     void TryStartHook()
@@ -81,6 +136,7 @@ public sealed class RecordService : IDisposable
         lock (_hookGate)
         {
             if (_disposed || _hook.IsRunning) return;
+            if (WaitForPermission()) return;
             try
             {
                 _hookTask = _hook.RunAsync(GlobalHookType.All, useBackgroundThread: true);
@@ -92,10 +148,12 @@ public sealed class RecordService : IDisposable
             }
             catch (Exception ex)
             {
+                if (WaitForPermission()) return;
                 AppLog.Error("Failed to start global input hook", ex);
+                LogLinuxBackendHint();
                 _restartAttempts++;
                 _restartAt = Environment.TickCount64 + NextBackoffMs();
-                _live.SetStatus(RecordingStatus.Error, "全局输入监听启动失败，正在自动重启：" + ex.Message);
+                _live.SetStatus(RecordingStatus.Error, HookStartErrorText(ex));
             }
         }
     }
@@ -108,11 +166,13 @@ public sealed class RecordService : IDisposable
         lock (_hookGate)
         {
             if (_disposed) return;
+            if (WaitForPermission()) return;
             if (task.IsFaulted)
             {
                 Exception ex = task.Exception?.GetBaseException() ?? new InvalidOperationException("Unknown hook error");
                 AppLog.Error("Global input hook faulted", ex);
-                _live.SetStatus(RecordingStatus.Error, "全局输入监听异常终止，正在自动重启…");
+                LogLinuxBackendHint();
+                _live.SetStatus(RecordingStatus.Error, HookStoppedErrorText());
             }
             else
             {
@@ -411,6 +471,26 @@ public sealed class RecordService : IDisposable
         }
     }
 
+    /// <summary>把一次指针位移换算为可记录的像素距离；零位移或异常跳变返回 0。</summary>
+    internal static double MoveDistance(int dx, int dy)
+    {
+        if (dx == 0 && dy == 0) return 0;
+        double distance = Math.Sqrt((double)dx * dx + (double)dy * dy);
+        return distance > MaxMoveStepPx ? 0 : distance;
+    }
+
+    void RecordMoveDistance(double distance, long timeMs)
+    {
+        if (distance <= 0) return;
+        long minute = timeMs / 60000 * 60000;
+        lock (_moveGate)
+        {
+            _movement.TryGetValue(minute, out (double Distance, int Samples) acc);
+            _movement[minute] = (acc.Distance + distance, acc.Samples + 1);
+        }
+        _live.RecordMove(distance);
+    }
+
     void OnPointerMoved(MouseHookEventArgs e)
     {
         if (!CanRecordMouse()) return;
@@ -432,18 +512,14 @@ public sealed class RecordService : IDisposable
             _lastX = x;
             _lastY = y;
         }
-        if (dx == 0 && dy == 0) return;
+        RecordMoveDistance(MoveDistance(dx, dy), e.EventTime.ToUnixTimeMilliseconds());
+    }
 
-        double distance = Math.Sqrt((double)dx * dx + (double)dy * dy);
-        if (distance > 12000) return;
-
-        long minute = e.EventTime.ToUnixTimeMilliseconds() / 60000 * 60000;
-        lock (_moveGate)
-        {
-            _movement.TryGetValue(minute, out (double Distance, int Samples) acc);
-            _movement[minute] = (acc.Distance + distance, acc.Samples + 1);
-        }
-        _live.RecordMove(distance);
+    /// <summary>Wayland 相对移动事件：Data.X/Y 即本次位移的 dx/dy，不依赖绝对坐标。</summary>
+    void OnPointerMovedRelative(MouseHookEventArgs e)
+    {
+        if (!CanRecordMouse()) return;
+        RecordMoveDistance(MoveDistance(e.Data.X, e.Data.Y), e.EventTime.ToUnixTimeMilliseconds());
     }
 
     #endregion

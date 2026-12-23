@@ -209,6 +209,7 @@ public partial class MainView
     protected override void OnMount()
     {
         base.OnMount();
+        ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
         AppServices.Range.Changed += OnRangeChanged;
         AppServices.DataChanged += OnDataChanged;

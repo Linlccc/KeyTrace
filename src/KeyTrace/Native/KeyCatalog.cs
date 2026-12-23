@@ -1,3 +1,5 @@
+using KeyTrace.Services;
+
 namespace KeyTrace.Native;
 
 /// <summary>键盘布局上的一个键帽。</summary>
@@ -37,10 +39,10 @@ public static class KeyCatalog
         KeyCode.VcRightShift => "右 Shift",
         KeyCode.VcLeftControl => "左 Ctrl",
         KeyCode.VcRightControl => "右 Ctrl",
-        KeyCode.VcLeftAlt => "左 Alt",
-        KeyCode.VcRightAlt => "右 Alt",
-        KeyCode.VcLeftMeta => "左 Win",
-        KeyCode.VcRightMeta => "右 Win",
+        KeyCode.VcLeftAlt => "左 " + Hotkeys.AltModifierLabel,
+        KeyCode.VcRightAlt => "右 " + Hotkeys.AltModifierLabel,
+        KeyCode.VcLeftMeta => "左 " + Hotkeys.MetaModifierLabel,
+        KeyCode.VcRightMeta => "右 " + Hotkeys.MetaModifierLabel,
         KeyCode.VcContextMenu => "菜单键",
         KeyCode.VcPrintScreen => "PrintScreen",
         KeyCode.VcScrollLock => "ScrollLock",
@@ -133,48 +135,65 @@ public static class KeyCatalog
         new("fg-nav", [Cap("prtsc", "PrtSc", 1, KeyCode.VcPrintScreen), Cap("scrlk", "ScrLk", 1, KeyCode.VcScrollLock), Cap("pause", "Pause", 1, KeyCode.VcPause)]),
     ];
 
-    /// <summary>主键区 5 行。</summary>
-    public static IReadOnlyList<IReadOnlyList<KeyCap>> MainRows { get; } =
-    [
+    /// <summary>主键区 5 行（底行修饰键按平台调整：macOS 为 Ctrl / Option / Cmd 顺序）。</summary>
+    public static IReadOnlyList<IReadOnlyList<KeyCap>> MainRows { get; } = BuildMainRows();
+
+    static IReadOnlyList<IReadOnlyList<KeyCap>> BuildMainRows()
+    {
+        List<IReadOnlyList<KeyCap>> rows =
         [
-            Cap("bq", "`", 1, KeyCode.VcBackQuote),
-            Cap("k1", "1", 1, KeyCode.Vc1), Cap("k2", "2", 1, KeyCode.Vc2), Cap("k3", "3", 1, KeyCode.Vc3), Cap("k4", "4", 1, KeyCode.Vc4),
-            Cap("k5", "5", 1, KeyCode.Vc5), Cap("k6", "6", 1, KeyCode.Vc6), Cap("k7", "7", 1, KeyCode.Vc7), Cap("k8", "8", 1, KeyCode.Vc8),
-            Cap("k9", "9", 1, KeyCode.Vc9), Cap("k0", "0", 1, KeyCode.Vc0), Cap("minus", "-", 1, KeyCode.VcMinus), Cap("equal", "=", 1, KeyCode.VcEquals),
-            Cap("bksp", "Backspace", 2, KeyCode.VcBackspace),
-        ],
-        [
-            Cap("tab", "Tab", 1.5, KeyCode.VcTab),
-            Cap("q", "Q", 1, KeyCode.VcQ), Cap("w", "W", 1, KeyCode.VcW), Cap("e", "E", 1, KeyCode.VcE), Cap("r", "R", 1, KeyCode.VcR),
-            Cap("t", "T", 1, KeyCode.VcT), Cap("y", "Y", 1, KeyCode.VcY), Cap("u", "U", 1, KeyCode.VcU), Cap("i", "I", 1, KeyCode.VcI),
-            Cap("o", "O", 1, KeyCode.VcO), Cap("p", "P", 1, KeyCode.VcP), Cap("lbr", "[", 1, KeyCode.VcOpenBracket), Cap("rbr", "]", 1, KeyCode.VcCloseBracket),
-            Cap("bsl", "\\", 1.5, KeyCode.VcBackslash),
-        ],
-        [
-            Cap("caps", "Caps", 1.75, KeyCode.VcCapsLock, modifier: true),
-            Cap("a", "A", 1, KeyCode.VcA), Cap("s", "S", 1, KeyCode.VcS), Cap("d", "D", 1, KeyCode.VcD), Cap("f", "F", 1, KeyCode.VcF),
-            Cap("g", "G", 1, KeyCode.VcG), Cap("h", "H", 1, KeyCode.VcH), Cap("j", "J", 1, KeyCode.VcJ), Cap("k", "K", 1, KeyCode.VcK),
-            Cap("l", "L", 1, KeyCode.VcL), Cap("semi", ";", 1, KeyCode.VcSemicolon), Cap("quote", "'", 1, KeyCode.VcQuote),
-            Cap("enter", "Enter", 2.25, KeyCode.VcEnter),
-        ],
-        [
-            Cap("lshift", "Shift", 2.25, KeyCode.VcLeftShift, modifier: true),
-            Cap("z", "Z", 1, KeyCode.VcZ), Cap("x", "X", 1, KeyCode.VcX), Cap("c", "C", 1, KeyCode.VcC), Cap("v", "V", 1, KeyCode.VcV),
-            Cap("b", "B", 1, KeyCode.VcB), Cap("n", "N", 1, KeyCode.VcN), Cap("m", "M", 1, KeyCode.VcM), Cap("comma", ",", 1, KeyCode.VcComma),
-            Cap("period", ".", 1, KeyCode.VcPeriod), Cap("slash", "/", 1, KeyCode.VcSlash),
-            Cap("rshift", "Shift", 2.75, KeyCode.VcRightShift, modifier: true),
-        ],
-        [
-            Cap("lctrl", "Ctrl", 1.25, KeyCode.VcLeftControl, modifier: true),
-            Cap("lwin", "Win", 1.25, KeyCode.VcLeftMeta, modifier: true),
-            Cap("lalt", "Alt", 1.25, KeyCode.VcLeftAlt, modifier: true),
-            Cap("space", "Space", 6.25, KeyCode.VcSpace),
-            Cap("ralt", "Alt", 1.25, KeyCode.VcRightAlt, modifier: true),
-            Cap("rwin", "Win", 1.25, KeyCode.VcRightMeta, modifier: true),
-            Cap("menu", "Menu", 1.25, KeyCode.VcContextMenu, modifier: true),
-            Cap("rctrl", "Ctrl", 1.25, KeyCode.VcRightControl, modifier: true),
-        ],
-    ];
+            [
+                Cap("bq", "`", 1, KeyCode.VcBackQuote),
+                Cap("k1", "1", 1, KeyCode.Vc1), Cap("k2", "2", 1, KeyCode.Vc2), Cap("k3", "3", 1, KeyCode.Vc3), Cap("k4", "4", 1, KeyCode.Vc4),
+                Cap("k5", "5", 1, KeyCode.Vc5), Cap("k6", "6", 1, KeyCode.Vc6), Cap("k7", "7", 1, KeyCode.Vc7), Cap("k8", "8", 1, KeyCode.Vc8),
+                Cap("k9", "9", 1, KeyCode.Vc9), Cap("k0", "0", 1, KeyCode.Vc0), Cap("minus", "-", 1, KeyCode.VcMinus), Cap("equal", "=", 1, KeyCode.VcEquals),
+                Cap("bksp", "Backspace", 2, KeyCode.VcBackspace),
+            ],
+            [
+                Cap("tab", "Tab", 1.5, KeyCode.VcTab),
+                Cap("q", "Q", 1, KeyCode.VcQ), Cap("w", "W", 1, KeyCode.VcW), Cap("e", "E", 1, KeyCode.VcE), Cap("r", "R", 1, KeyCode.VcR),
+                Cap("t", "T", 1, KeyCode.VcT), Cap("y", "Y", 1, KeyCode.VcY), Cap("u", "U", 1, KeyCode.VcU), Cap("i", "I", 1, KeyCode.VcI),
+                Cap("o", "O", 1, KeyCode.VcO), Cap("p", "P", 1, KeyCode.VcP), Cap("lbr", "[", 1, KeyCode.VcOpenBracket), Cap("rbr", "]", 1, KeyCode.VcCloseBracket),
+                Cap("bsl", "\\", 1.5, KeyCode.VcBackslash),
+            ],
+            [
+                Cap("caps", "Caps", 1.75, KeyCode.VcCapsLock, modifier: true),
+                Cap("a", "A", 1, KeyCode.VcA), Cap("s", "S", 1, KeyCode.VcS), Cap("d", "D", 1, KeyCode.VcD), Cap("f", "F", 1, KeyCode.VcF),
+                Cap("g", "G", 1, KeyCode.VcG), Cap("h", "H", 1, KeyCode.VcH), Cap("j", "J", 1, KeyCode.VcJ), Cap("k", "K", 1, KeyCode.VcK),
+                Cap("l", "L", 1, KeyCode.VcL), Cap("semi", ";", 1, KeyCode.VcSemicolon), Cap("quote", "'", 1, KeyCode.VcQuote),
+                Cap("enter", "Enter", 2.25, KeyCode.VcEnter),
+            ],
+            [
+                Cap("lshift", "Shift", 2.25, KeyCode.VcLeftShift, modifier: true),
+                Cap("z", "Z", 1, KeyCode.VcZ), Cap("x", "X", 1, KeyCode.VcX), Cap("c", "C", 1, KeyCode.VcC), Cap("v", "V", 1, KeyCode.VcV),
+                Cap("b", "B", 1, KeyCode.VcB), Cap("n", "N", 1, KeyCode.VcN), Cap("m", "M", 1, KeyCode.VcM), Cap("comma", ",", 1, KeyCode.VcComma),
+                Cap("period", ".", 1, KeyCode.VcPeriod), Cap("slash", "/", 1, KeyCode.VcSlash),
+                Cap("rshift", "Shift", 2.75, KeyCode.VcRightShift, modifier: true),
+            ],
+            OperatingSystem.IsMacOS()
+                ? [
+                    Cap("lctrl", "Ctrl", 1.25, KeyCode.VcLeftControl, modifier: true),
+                    Cap("lalt", Hotkeys.AltModifierLabel, 1.25, KeyCode.VcLeftAlt, modifier: true),
+                    Cap("lwin", Hotkeys.MetaModifierLabel, 1.25, KeyCode.VcLeftMeta, modifier: true),
+                    Cap("space", "Space", 6.25, KeyCode.VcSpace),
+                    Cap("rwin", Hotkeys.MetaModifierLabel, 1.25, KeyCode.VcRightMeta, modifier: true),
+                    Cap("ralt", Hotkeys.AltModifierLabel, 1.25, KeyCode.VcRightAlt, modifier: true),
+                    Cap("menu", "Menu", 1.25, KeyCode.VcContextMenu, modifier: true),
+                    Cap("rctrl", "Ctrl", 1.25, KeyCode.VcRightControl, modifier: true),
+                ]
+                : [
+                    Cap("lctrl", "Ctrl", 1.25, KeyCode.VcLeftControl, modifier: true),
+                    Cap("lwin", "Win", 1.25, KeyCode.VcLeftMeta, modifier: true),
+                    Cap("lalt", "Alt", 1.25, KeyCode.VcLeftAlt, modifier: true),
+                    Cap("space", "Space", 6.25, KeyCode.VcSpace),
+                    Cap("ralt", "Alt", 1.25, KeyCode.VcRightAlt, modifier: true),
+                    Cap("rwin", "Win", 1.25, KeyCode.VcRightMeta, modifier: true),
+                    Cap("menu", "Menu", 1.25, KeyCode.VcContextMenu, modifier: true),
+                    Cap("rctrl", "Ctrl", 1.25, KeyCode.VcRightControl, modifier: true),
+                ],
+        ];
+        return rows;
+    }
 
     /// <summary>编辑键与方向键区 5 行 × 3 列，null 表示空位。</summary>
     public static IReadOnlyList<IReadOnlyList<KeyCap?>> NavRows { get; } =

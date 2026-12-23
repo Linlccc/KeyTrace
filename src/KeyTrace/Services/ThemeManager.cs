@@ -31,6 +31,13 @@ public static class ThemeManager
 
     static void OnPrefersDarkChanged(bool _) => SystemThemeChanged?.Invoke();
 
+    /// <summary>尝试接入挂载在窗口上的系统外观偏好（Windows / macOS）；窗口未提供特性时保留已有偏好。</summary>
+    public static void AttachFromWindow(Window? window)
+    {
+        if (window?.Host?.Window.GetFeature<IAppearancePreference>() is { } appearance)
+            AttachAppearance(appearance);
+    }
+
     public static void Apply(UIRoot? root, ThemeMode mode)
     {
         if (root is null) return;

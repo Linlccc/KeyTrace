@@ -38,6 +38,9 @@ public static class AppServices
 
     public static bool HotkeySupported { get; private set; }
 
+    /// <summary>最近一次注册全局快捷键的失败原因（成功或未配置时为 None）。</summary>
+    public static HotkeyFailureKind HotkeyFailure { get; private set; }
+
     public static bool AutoStartSupported => AutoStartService.IsSupported;
 
     /// <summary>“排除应用”是否可用（前台应用识别目前仅 Windows 支持）。</summary>
@@ -75,10 +78,11 @@ public static class AppServices
 
     public static void SetPauseHandler(Action<bool>? handler) => s_pauseHandler = handler;
 
-    public static void SetHotkeyState(bool registered, bool supported)
+    public static void SetHotkeyState(bool registered, bool supported, HotkeyFailureKind failure = HotkeyFailureKind.None)
     {
         HotkeyRegistered = registered;
         HotkeySupported = supported;
+        HotkeyFailure = registered ? HotkeyFailureKind.None : failure;
     }
 
     public static void SetUiActive(bool active)
@@ -126,6 +130,18 @@ public static class AppServices
         s_tickTimer?.Dispose();
         s_tickTimer = null;
     }
+}
+
+/// <summary>全局快捷键未注册的原因。</summary>
+public enum HotkeyFailureKind
+{
+    None,
+    Disabled,
+    Unsupported,
+    Invalid,
+    UnsupportedKey,
+    InUse,
+    Failed,
 }
 
 /// <summary>尚未接入数据源时的占位实现。</summary>

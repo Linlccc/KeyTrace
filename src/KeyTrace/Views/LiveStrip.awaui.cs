@@ -80,7 +80,7 @@ public partial class LiveStrip
     {
         RecordingStatus.Running => "正在后台记录，每秒刷新今日累计",
         RecordingStatus.Paused => "记录已暂停，恢复后继续累计",
-        RecordingStatus.NoPermission => "需要在系统设置中授予辅助功能权限",
+        RecordingStatus.NoPermission => AppServices.Live.StatusMessage ?? "需要在系统设置中授予辅助功能权限",
         RecordingStatus.Error => AppServices.Live.StatusMessage ?? "全局输入监听启动失败",
         _ => "正在初始化全局输入监听",
     };
