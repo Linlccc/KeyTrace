@@ -46,7 +46,7 @@ internal sealed class TrayPreviewView : Component
         taskbar.Children.Add(new Div { Style = "width: 14px; height: 14px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18);" });
         Div active = new()
         {
-            Style = "position: relative; width: 34px; height: 34px; margin-left: 6px; border-radius: 8px; background-image: linear-gradient(135deg, #8b5cf6 0%, #6d3bff 48%, #c04bff 100%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);",
+            Style = "position: relative; width: 34px; height: 34px; margin-left: 6px; border-radius: 8px; background-color: #0562ef; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);",
         };
         Div glyphRowA = new() { Style = "position: absolute; left: 8px; top: 10px; display: flex; gap: 2px;" };
         Div glyphRowB = new() { Style = "position: absolute; left: 8px; top: 16px; display: flex; gap: 2px;" };

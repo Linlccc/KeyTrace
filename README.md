@@ -6,7 +6,7 @@
 
 <p align="center">基于 <strong>AwAUI + AwA.Arc + .NET 11 + C# 14</strong> 构建的键盘 / 鼠标使用统计桌面工具 · <strong>AwAUI 24 小时 AI 造物赛</strong>参赛作品 <code>#AwAUI24H</code></p>
 
-KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用中性暖灰底 + 单一紫色强调的克制界面风格与浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
+KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用中性暖灰底 + 单一蓝色强调的克制界面风格与浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
 
 ## 界面截图
 
@@ -25,11 +25,11 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 
 整个界面直接基于 [AwA.Arc](https://awaui.com/arc) 构建：
 
-- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Violet` 语义 token（浅色 / 深色自动切换），并在 `.kt-shell` 覆盖中性底色、文字、边框、圆角与图表系列色；字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
+- **Arc 主题**：使用 `ArcTheme` + `ArcAccentPreset.Blue` 语义 token（浅色 / 深色自动切换），并在 `.kt-shell` 覆盖中性底色、文字、边框、圆角与图表系列色；字体使用 Arc 的 Geist 字体栈（`UseArcFonts()`）。
 - **Arc 组件**：导航按钮、`Card`、`MetricCard`、`Badge`、`Button`、`Switch`、`Input`、`SearchField`、`DatePicker`、`SegmentedControl`、`ChipGroup`、`Alert`、`EmptyState` 等；数据可视化使用 Arc Charts 的 `BarChart` / `LineChart` / `DonutChart`。
 - **Tailwind v4 样式管线**：`Styles/app.css` 通过 `@theme inline` 把 `--arc-*` 语义色映射为 Tailwind 工具类（`bg-surface`、`text-muted`、`border-border-subtle`、`rounded-panel`、`shadow-resting` 等），并补充键盘热力图 / 键帽等局部样式。项目文件里通过 `AwAUITailwindStylesheet` + `AwAUITailwindSource` + `AdditionalFiles ... AwAUITailwind="Source"` 把 `.awaui` 标记和 C# 代码中的类名一起编译进 `KeyTraceTailwind` 样式表，因此标记里的任意值写法（如 `w-[236px]`、`grid-cols-4`）都能生效。
-- **视觉设计**：以「暖中性底 + 单一紫色强调」为原则——纸白 / 暖炭底色、细边框、极轻阴影与克制圆角（控件 8px、面板 12px），颜色只用于强调操作与表达状态（绿 / 琥珀 / 红），不使用渐变、光晕或毛玻璃装饰。今日实时面板为中性表面，含状态点、状态胶囊与浅灰统计块（暂停 / 异常时以左侧状态色条提示）；图标瓷砖统一为单色浅灰底板，进度条、排名徽章、键帽与主题预览均使用强调色或中性灰；键盘页采用扁平键帽与中性底座，组合键以键帽胶囊呈现；设置页提供浅色 / 深色 / 跟随系统三张中性化主题预览卡；托盘菜单与主界面共用同一套中性表面与细边框；浅色 / 深色各有一套 token 覆盖，随主题整体切换。
-- **图表**：柱状图展示分时 / 每日按键与点击趋势（强调紫 + 中性石板灰两个系列），折线图展示每日移动距离趋势，环形图以紫 / 灰明度阶梯展示点击构成；指标卡内嵌 `Sparkline` 迷你趋势图（统一使用强调色，带入场绘制与悬浮提示，单日范围下滚轮改为上下方向对比条、移动改为足球场折算），均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
+- **视觉设计**：以「暖中性底 + 单一蓝色强调」为原则——纸白 / 暖炭底色、细边框、极轻阴影与克制圆角（控件 8px、面板 12px），颜色只用于强调操作与表达状态（绿 / 琥珀 / 红），不使用渐变、光晕或毛玻璃装饰。今日实时面板为中性表面，含状态点、状态胶囊与浅灰统计块（暂停 / 异常时以左侧状态色条提示）；图标瓷砖统一为单色浅灰底板，进度条、排名徽章、键帽与主题预览均使用强调色或中性灰；键盘页采用扁平键帽与中性底座，组合键以键帽胶囊呈现；设置页提供浅色 / 深色 / 跟随系统三张中性化主题预览卡；托盘菜单与主界面共用同一套中性表面与细边框；浅色 / 深色各有一套 token 覆盖，随主题整体切换。
+- **图表**：柱状图展示分时 / 每日按键与点击趋势（强调蓝 + 中性石板灰两个系列），折线图展示每日移动距离趋势，环形图以蓝 / 灰明度阶梯展示点击构成；指标卡内嵌 `Sparkline` 迷你趋势图（统一使用强调色，带入场绘制与悬浮提示，单日范围下滚轮改为上下方向对比条、移动改为足球场折算），均嵌入 Arc `Card`，长周期（>14 天）自动改用「日」标签避免类目标签被截断。
 
 ## 功能特性
 
@@ -185,11 +185,11 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
   <img src="docs/logo/logo-256.png" width="56" height="56" alt="KeyTrace logo 256" />
 </p>
 
-- **设计概念（Key + Trace）**：圆角「键帽」紫色底板承载一枚 K 形轨迹徽标。底板采用 `#8B5CF6 → #6D3BFF → #C04BFF` 135° 渐变，叠加左上高光、右下粉紫反射、右上青色点缀，以及键帽顶面内嵌高光与底边暗部；徽标由竖干与一条连续折线右臂构成 K，右下端点是一枚「白环粉芯」的轨迹节点——寓意每一次按键与点击都被连成一条可回看的轨迹。
+- **设计概念（Key + Trace）**：圆角「键帽」蓝色底板承载一枚白色 K 形轨迹徽标。底板为扁平纯色 `#0562EF`，底边压一条 `#0452CC` 暗部呼应键帽底沿；徽标由竖干与一条连续折线右臂构成 K（圆头描边），右下端点是一枚「白环蓝芯」的轨迹节点——寓意每一次按键与点击都被连成一条可回看的轨迹。
 - **应用位置**：
   - 应用图标 / 任务栏图标：`AppIconFactory` 以解析式 SDF 直接光栅化（任意尺寸无损导出，不依赖图片资源）；
-  - 系统托盘图标：徽标略缩小并向左上让位，右下角叠加状态角标；记录中（紫色 + 绿点）、已暂停（冷灰 + 琥珀）、异常（暖橙 + 红点）三套配色，轨迹节点芯色随状态呼应；
-  - 侧边栏、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 矢量内联图标（白 K + 粉芯节点），随主题与尺寸缩放保持锐利。
+  - 系统托盘图标：徽标略缩小并向左上让位，右下角叠加状态角标；记录中（蓝色 + 绿点）、已暂停（冷灰 + 琥珀）、异常（深琥珀 + 红点）三套配色，轨迹节点芯色随状态呼应；
+  - 侧边栏、托盘菜单与设置页「关于 KeyTrace」的品牌砖：`AppIcons.LogoMark` 矢量内联图标（K 形轨迹 + 实心轨迹节点，随品牌砖前景色着色），随主题与尺寸缩放保持锐利。
 - **资源文件**：矢量母版 `docs/logo/logo.svg`（64×64 设计坐标，默认按 512 导出）；`docs/logo/logo.png`（512×512）与 `docs/logo/logo-256.png`（256×256）由 `tools/KeyTrace.Preview --page logo` 从生产渲染器直接生成，与程序内图标像素级一致。
 
 ## 第三方库声明
@@ -198,8 +198,8 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 
 | 名称 | 版本 | 用途 | 许可证 / 来源 |
 | --- | --- | --- | --- |
-| AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`（仅 Debug 构建引用）、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.3.8 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
-| `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.3.8 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
+| AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`（仅 Debug 构建引用）、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.3.10 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
+| `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.3.10 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
 | AwA.Arc（`AwAUI.Arc`） | 0.3.4 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
 | `AwAUI.Arc.Fonts` | 0.3.4 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
 | `SharpHook.Reactive` | 8.0.3 | 跨平台全局键盘 / 鼠标钩子（运行时随包分发各平台 libuiohook 原生库：`uiohook.dll`、`libuiohook.dylib`、Linux `libuiohook*.so`） | MIT，Tolik Pylypchuk，<https://sharphook.tolik.io/> |
@@ -211,7 +211,7 @@ macOS 首次打开若被 Gatekeeper 拦截，执行 `xattr -dr com.apple.quarant
 
 ## 素材与字体说明
 
-- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（键帽紫色渐变底板 + K 形轨迹徽标）由 `src/KeyTrace/Native/IconFactory.cs` 解析式 SDF 直接光栅化生成，任意尺寸实时渲染；界面内的功能图标为内联 SVG 路径（`src/KeyTrace/Native/AppIcons.cs`，Lucide 风格）；仓库不包含任何外部位图素材作为运行依赖。
+- **图标与 Logo**：应用图标、托盘图标与品牌 Logo（键帽蓝色扁平底板 + K 形轨迹徽标）由 `src/KeyTrace/Native/IconFactory.cs` 解析式 SDF 直接光栅化生成，任意尺寸实时渲染；界面内的功能图标为内联 SVG 路径（`src/KeyTrace/Native/AppIcons.cs`，Lucide 风格）；仓库不包含任何外部位图素材作为运行依赖。
 - **字体**：界面字体为 AwA.Arc 自带的 Geist / Geist Mono（SIL OFL 1.1，Vercel），通过 `AwAUI.Arc.Fonts` 包引入。
 - **图形**：图表、键盘热力图、鼠标示意图、托盘菜单背景等全部由 AwAUI / AwA.Arc 实时绘制；未使用外部音乐、视频或其他第三方素材。
 

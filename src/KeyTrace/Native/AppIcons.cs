@@ -8,8 +8,8 @@ public static class AppIcons
     static SvgDocument Make(string body) =>
         SvgDocument.Parse($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{body}</svg>");
 
-    /// <summary>KeyTrace 品牌徽标：K 形轨迹 + 白环粉芯轨迹节点（供品牌砖等放在强调色底上使用）。</summary>
-    public static SvgDocument LogoMark => field ??= Make("""<path d="M7.95 5.93V18.08" stroke-width="2.85"/><polyline points="16.05 5.85 10.05 12 16.13 18.15" stroke-width="2.85"/><circle cx="16.13" cy="18.15" r="1.71" fill="currentColor" stroke="none"/><circle cx="16.13" cy="18.15" r="0.92" fill="#FF4FC8" stroke="none"/>""");
+    /// <summary>KeyTrace 品牌徽标：K 形轨迹 + 实心轨迹节点（供品牌砖等放在强调色底上使用）。</summary>
+    public static SvgDocument LogoMark => field ??= Make("""<path d="M7.95 5.93V18.08" stroke-width="2.85"/><polyline points="16.05 5.85 10.05 12 16.13 18.15" stroke-width="2.85"/><circle cx="16.13" cy="18.15" r="1.85" fill="currentColor" stroke="none"/>""");
 
     public static SvgDocument Dashboard => field ??= Make("""<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>""");
 

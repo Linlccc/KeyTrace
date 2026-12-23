@@ -47,7 +47,7 @@ public static class ThemeManager
         ArcTheme.Apply(t =>
         {
             t.Dark(dark)
-                .Accent(ArcAccentPreset.Violet)
+                .Accent(ArcAccentPreset.Blue)
                 .Density(ArcDensity.Comfortable)
                 .Motion(ArcMotionLevel.Full)
                 .UseArcFonts(root.TextEngine?.Fonts);

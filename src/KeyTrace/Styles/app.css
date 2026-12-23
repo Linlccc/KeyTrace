@@ -63,25 +63,25 @@
   --font-mono: var(--arc-font-mono);
 }
 
-/* 键帽热力色阶：单一紫色明度阶梯，k0 为中性未使用色 */
+/* 键帽热力色阶：单一蓝色明度阶梯，k0 为中性未使用色 */
 :root {
   --kt-k0-bg: #f2f0ec;
   --kt-k0-bd: #e3dfd8;
   --kt-k0-fg: #8a857c;
-  --kt-k1-bg: #ebe6fb;
-  --kt-k1-bd: #d9d0f5;
-  --kt-k1-fg: #5b45b8;
-  --kt-k2-bg: #d8cdf8;
-  --kt-k2-bd: #c2b2f0;
-  --kt-k2-fg: #432b9e;
-  --kt-k3-bg: #9c84ea;
-  --kt-k3-bd: #876fe0;
+  --kt-k1-bg: #e3ecfd;
+  --kt-k1-bd: #cbdbfa;
+  --kt-k1-fg: #0b4ab3;
+  --kt-k2-bg: #c8dafc;
+  --kt-k2-bd: #a9c3f7;
+  --kt-k2-fg: #0a3a94;
+  --kt-k3-bg: #5b93f3;
+  --kt-k3-bd: #4a82e6;
   --kt-k3-fg: #ffffff;
-  --kt-k4-bg: #7b5fe0;
-  --kt-k4-bd: #684cd0;
+  --kt-k4-bg: #3576e8;
+  --kt-k4-bd: #2563d6;
   --kt-k4-fg: #ffffff;
-  --kt-k5-bg: #6a3fe8;
-  --kt-k5-bd: #5831cf;
+  --kt-k5-bg: #0562ef;
+  --kt-k5-bd: #0452cc;
   --kt-k5-fg: #ffffff;
 }
 
@@ -89,21 +89,21 @@
   --kt-k0-bg: #201f1c;
   --kt-k0-bd: #2e2c27;
   --kt-k0-fg: #7f7a71;
-  --kt-k1-bg: #2a2440;
-  --kt-k1-bd: #3a3258;
-  --kt-k1-fg: #cbc0ff;
-  --kt-k2-bg: #40346e;
-  --kt-k2-bd: #54458a;
-  --kt-k2-fg: #e6dfff;
-  --kt-k3-bg: #5e4ab8;
-  --kt-k3-bd: #725dd0;
+  --kt-k1-bg: #1a2740;
+  --kt-k1-bd: #263a5e;
+  --kt-k1-fg: #a9c8ff;
+  --kt-k2-bg: #213a66;
+  --kt-k2-bd: #2e4f85;
+  --kt-k2-fg: #cfe0ff;
+  --kt-k3-bg: #2c5bb0;
+  --kt-k3-bd: #3869c7;
   --kt-k3-fg: #ffffff;
-  --kt-k4-bg: #7c63e2;
-  --kt-k4-bd: #917af5;
+  --kt-k4-bg: #2f72e3;
+  --kt-k4-bd: #4a86ec;
   --kt-k4-fg: #ffffff;
-  --kt-k5-bg: #a78bff;
-  --kt-k5-bd: #bfa8ff;
-  --kt-k5-fg: #1a152b;
+  --kt-k5-bg: #7fb0ff;
+  --kt-k5-bd: #9cc2ff;
+  --kt-k5-fg: #0a1e3d;
 }
 
 @layer base {
@@ -116,7 +116,7 @@
 }
 
 @layer components {
-  /* ============ 主题：暖中性底 + 单一紫色强调，在应用外壳上覆盖 Arc 语义 token ============ */
+  /* ============ 主题：暖中性底 + 单一蓝色强调，在应用外壳上覆盖 Arc 语义 token ============ */
 
   .kt-shell {
     position: relative;
@@ -136,7 +136,7 @@
     --arc-control-track-hover: #c9c3b8;
     --arc-ghost-raised-hover: #eae7e1;
     --arc-series-1: #8f97a6;
-    --arc-series-2: #b6a6f2;
+    --arc-series-2: #9dbaf7;
     --arc-series-3: #c4c9d2;
     --arc-series-4: #565e6b;
     --arc-radius-control: 8px;
@@ -162,7 +162,7 @@
     --arc-control-track-hover: #423e38;
     --arc-ghost-raised-hover: #2a2824;
     --arc-series-1: #8f97a6;
-    --arc-series-2: #7c66d9;
+    --arc-series-2: #4f7bd8;
     --arc-series-3: #5f6777;
     --arc-series-4: #c4c9d2;
     --kt-bar-alt: #8f97a6;
@@ -467,7 +467,7 @@
     --tp-line: #e2ded7;
     --tp-dim: #d9d4cb;
     --tp-strong: #6f6a62;
-    --tp-accent: #7747ff;
+    --tp-accent: #0562ef;
   }
 
   .kt-tp-dark {
@@ -477,7 +477,7 @@
     --tp-line: #302e2a;
     --tp-dim: #3d3a33;
     --tp-strong: #b8b3aa;
-    --tp-accent: #a78bff;
+    --tp-accent: #6ba3ff;
   }
 
   .kt-tp-half {
