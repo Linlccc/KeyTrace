@@ -171,7 +171,7 @@ Release 配置启用 NativeAOT：Windows、macOS、Linux 的 5 个发布包全�
 
 **GitHub Actions 自动发布（三平台全 NativeAOT）**
 
-推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵在对应架构的原生运行器上发布 5 个 NativeAOT 架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件：
+推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵在对应架构的原生运行器上发布 5 个 NativeAOT 架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件。带预发布后缀的标签（例如 `v1.0.0-preview.1`）同样触发构建，对应的 GitHub Release 会自动标记为 prerelease，不会占用 Latest：
 
 | 平台 | 运行器 | 发布产物 | 打包方式 |
 | --- | --- | --- | --- |
@@ -180,7 +180,7 @@ Release 配置启用 NativeAOT：Windows、macOS、Linux 的 5 个发布包全�
 | macOS | `macos-15-intel` / `macos-15` | `KeyTrace-<版本>-osx-x64.tar.gz`、`KeyTrace-<版本>-osx-arm64.tar.gz` | NativeAOT，打包为 `KeyTrace.app` |
 
 - Linux 构建前会安装 `clang` 与 `zlib1g-dev` 作为 NativeAOT 链接工具链；Linux 包在 Ubuntu 24.04 上构建，建议在 Ubuntu 24.04 或更新的发行版运行。
-- macOS 构建后在 macOS 运行器上执行 `scripts/package-macos.sh`：把 NativeAOT 可执行文件与 `e_sqlite3.dylib`、`libuiohook.dylib` 放入 `KeyTrace.app/Contents/MacOS/`，字体许可证放入 `Contents/Resources/LICENSES/`，并写入 `Info.plist`（标识 `com.linlccc.keytrace`、版本号取自标签、最低系统版本 12.0）与 `Contents/Resources/AppIcon.icns`，随后对全部 Mach-O 做 ad-hoc 签名（`codesign --sign -`）并校验。
+- macOS 构建后在 macOS 运行器上执行 `scripts/package-macos.sh`：把 NativeAOT 可执行文件与 `e_sqlite3.dylib`、`libuiohook.dylib` 放入 `KeyTrace.app/Contents/MacOS/`，字体许可证放入 `Contents/Resources/LICENSES/`，并写入 `Info.plist`（标识 `com.linlccc.keytrace`、`CFBundleShortVersionString` 取完整标签版本、`CFBundleVersion` 去掉预发布后缀、最低系统版本 12.0）与 `Contents/Resources/AppIcon.icns`，随后对全部 Mach-O 做 ad-hoc 签名（`codesign --sign -`）并校验。
 - 构建步骤会检查发布目录中不存在 `KeyTrace.dll`，确保产物来自 NativeAOT 而不是托管发布。
 
 ```bash

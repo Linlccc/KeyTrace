@@ -156,7 +156,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          case "$TAG" in
+            *-*) prerelease=(--prerelease) ;;
+            *) prerelease=() ;;
+          esac
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag --title "KeyTrace $TAG" --generate-notes
+            gh release create "$TAG" --verify-tag "${prerelease[@]}" --title "KeyTrace $TAG" --generate-notes
           fi
           gh release upload "$TAG" release/* --clobber
