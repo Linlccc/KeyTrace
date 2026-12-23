@@ -25,6 +25,7 @@ public static class AppHost
     static string? s_pendingPage;
     static bool s_initialized;
     static bool s_shuttingDown;
+    static bool s_preferGpu = true;
 
     public static bool IsSilentStart { get; private set; }
 
@@ -32,6 +33,7 @@ public static class AppHost
     public static void Prepare(string[] args)
     {
         s_args = args;
+        s_preferGpu = !Array.Exists(args, a => a.Equals("--software", StringComparison.OrdinalIgnoreCase));
         AppLog.Init();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => AppLog.Error("Unhandled exception", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) =>
@@ -94,7 +96,7 @@ public static class AppHost
                 OpenSettings: () => ShowMainWindow("settings"),
                 TogglePause: AppServices.TogglePause,
                 OpenDataDir: OpenDataDir,
-                Exit: Exit));
+                Exit: Exit), s_preferGpu);
             if (s_tray is null) AppLog.Warn("Tray icon unavailable; closing the window will exit the application.");
             else AppLog.Info("Tray icon created.");
         }

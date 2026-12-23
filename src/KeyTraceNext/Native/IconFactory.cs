@@ -13,11 +13,18 @@ public enum AppIconState
 /// <summary>用 4×4 超采样直接光栅化应用 / 托盘图标（不依赖任何图片资源）。</summary>
 public static class AppIconFactory
 {
-    public static Bitmap CreateAppIcon() => Render(64, AppIconState.Active, withBadge: false);
+    public static Bitmap CreateAppIcon() => RenderBitmap(64, AppIconState.Active, withBadge: false);
 
-    public static Bitmap CreateTrayIcon(AppIconState state) => Render(64, state, withBadge: true);
+    public static Bitmap CreateTrayIcon(AppIconState state) => RenderBitmap(64, state, withBadge: true);
 
-    static Bitmap Render(int size, AppIconState state, bool withBadge)
+    /// <summary>托盘图标（带状态角标）的直通 RGBA 像素，供原生托盘 HICON 使用。</summary>
+    public static byte[] RenderTrayIconRgba(AppIconState state, int size)
+        => Render(Math.Clamp(size, 16, 256), state, withBadge: true);
+
+    static Bitmap RenderBitmap(int size, AppIconState state, bool withBadge)
+        => Bitmap.FromRgbaUnpremultiplied(Render(size, state, withBadge), new PixelSize(size, size));
+
+    static byte[] Render(int size, AppIconState state, bool withBadge)
     {
         const int SS = 4;
         byte[] rgba = new byte[size * size * 4];
@@ -104,7 +111,7 @@ public static class AppIconFactory
             }
         }
 
-        return Bitmap.FromRgbaUnpremultiplied(rgba, new PixelSize(size, size));
+        return rgba;
     }
 
     static float SdRoundBox(float px, float py, float cx, float cy, float halfW, float halfH, float radius)

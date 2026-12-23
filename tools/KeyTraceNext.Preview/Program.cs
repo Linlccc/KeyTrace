@@ -23,14 +23,16 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
         string page = Option(args, "--page") ?? "dashboard";
+        bool isTray = string.Equals(page, "tray", StringComparison.OrdinalIgnoreCase);
         string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
         RangeKind range = ParseRange(Option(args, "--range"));
-        int width = IntOption(args, "--width", 1280);
-        int height = IntOption(args, "--height", 830);
+        int width = IntOption(args, "--width", isTray ? 720 : 1280);
+        int height = IntOption(args, "--height", isTray ? 560 : 830);
         int frames = IntOption(args, "--frames", 48);
         string output = Option(args, "--out") ?? $"{page}-{theme}.png";
         bool empty = Has(args, "--empty");
         bool paused = Has(args, "--paused");
+        bool opaque = Has(args, "--opaque");
         bool switchTheme = Has(args, "--switch-theme");
 
         var store = new MemoryPreferencesStore();
@@ -43,11 +45,11 @@ internal static class Program
         AppServices.SetPauseHandler(p => AppServices.Live.SetPaused(p));
         AppServices.Live.SetStatus(RecordingStatus.Running);
         if (paused) AppServices.Live.SetPaused(true);
-        AppServices.Live.SeedToday(3421, 1680, 512, 2_180_000);
+        if (!empty || !isTray) AppServices.Live.SeedToday(3421, 1680, 512, 2_180_000);
         AppServices.SetHotkeyState(true, true);
         if (range != RangeKind.Today) AppServices.Range.Select(range);
 
-        var application = new PreviewApplication(page);
+        var application = new PreviewApplication(isTray ? "tray" : page, opaque);
         var platform = new HeadlessPlatform { DefaultScale = 1, DefaultScrollbarStyle = ScrollbarStyle.Classic };
         var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions { Title = "KeyTraceNext", Size = new Size(width, height) });
         using var renderer = new SoftwareRenderBackend();
@@ -120,9 +122,15 @@ internal static class Program
 
 internal sealed class PreviewApplication : Application
 {
-    public PreviewApplication(string page) => InitialPage = page;
+    public PreviewApplication(string page, bool trayOpaque = false)
+    {
+        InitialPage = page;
+        TrayOpaque = trayOpaque;
+    }
 
     public string InitialPage { get; }
+
+    public bool TrayOpaque { get; }
 
     public override void Initialize()
     {
@@ -135,7 +143,11 @@ internal sealed class PreviewApplication : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (Lifetime is SingleViewApplicationLifetime singleView)
-            singleView.MainView = new MainView { InitialPage = InitialPage };
+        {
+            singleView.MainView = string.Equals(InitialPage, "tray", StringComparison.OrdinalIgnoreCase)
+                ? new TrayPreviewView { Opaque = TrayOpaque }
+                : new MainView { InitialPage = InitialPage };
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }
