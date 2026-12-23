@@ -1,4 +1,5 @@
 using AwAUI;
+using AwAUI.Css;
 using AwAUI.Platform;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -92,12 +93,16 @@ public sealed class TrayMenuHost : IDisposable
             ShowActivated = true,
             CanActivate = true,
             Decorations = WindowDecorations.None,
+            // 圆角统一由视图面板绘制，关闭系统外框圆角避免与面板圆角叠加出现双圆角
+            CornerPreference = WindowCornerPreference.None,
             TransparentBackground = transparent,
             Backdrop = WindowBackdrop.None,
         })
         {
             Content = view,
         };
+        // 菜单面板自带圆角，让根元素透明，避免 Arc 主题给 :root 铺的底色从圆角外露出来
+        window.Styles.Add(StyleSheet.Parse(":root { background-color: transparent; }", "TrayMenuHost"));
 
         window.Deactivated += _ =>
         {
