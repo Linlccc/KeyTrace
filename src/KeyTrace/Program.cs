@@ -1,7 +1,9 @@
 using AwA.Arc.Fonts;
 using AwAUI;
 using AwAUI.Desktop;
+#if DEBUG
 using AwAUI.DevTools;
+#endif
 using AwAUI.Platform;
 using AwAUI.UI;
 using KeyTrace.Services;
@@ -13,7 +15,9 @@ public static class Program
     public static int Main(string[] args)
     {
         bool preferGpu = !Array.Exists(args, a => a.Equals("--software", StringComparison.OrdinalIgnoreCase));
+#if DEBUG
         bool openDevTools = Array.Exists(args, a => a.Equals("--devtools", StringComparison.OrdinalIgnoreCase));
+#endif
 
         AppHost.Prepare(args);
 
@@ -25,15 +29,16 @@ public static class Program
             return AwAppBuilder.Create()
                 .UsePlatform(platform)
                 .UseGpuRenderer(preferGpu)
-                .UseDefaultTextEngine()
                 .UseAppId(AppConstants.AppId)
                 .UseSingleInstance(AppConstants.AppId, _ => AppHost.ShowMainWindow(null))
                 .UseShutdownMode(ShutdownMode.OnExplicitShutdown)
                 .ConfigureHost((host, ctx) =>
                 {
                     ctx.TextEngine.UseArcFonts();
+#if DEBUG
                     DevToolsPanel panel = DevToolsPanel.Attach(host, ctx.Platform, ctx.Renderer, ctx.TextEngine);
                     if (openDevTools) panel.Open();
+#endif
                 })
                 .Run<KeyTraceApp>(args);
         }

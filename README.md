@@ -84,7 +84,7 @@ dotnet run --project src/KeyTrace
 | 参数 | 说明 |
 | --- | --- |
 | `--software` | 强制使用软件渲染后端（默认优先 GPU） |
-| `--devtools` | 启动时打开 AwAUI DevTools 面板 |
+| `--devtools` | 启动时打开 AwAUI DevTools 面板（仅 Debug 构建可用；Release / NativeAOT 默认禁用并裁剪诊断功能） |
 | `--autostart` | 开机自启动调用；配合设置中的「静默启动」只驻留托盘 |
 
 不想安装 .NET SDK 时，可按「发布」一节的命令生成 NativeAOT 独立可执行文件，双击即可运行。
@@ -157,9 +157,9 @@ Release 配置默认启用 NativeAOT，发布产物为原生可执行文件（�
 dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-win-x64
 ```
 
-产物约 22 MB：`KeyTrace.exe`（NativeAOT 编译，约 18.5 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。`artifacts/` 已在 `.gitignore` 中排除，不随仓库提交，需按上述命令在本地生成。
+产物约 20 MB：`KeyTrace.exe`（NativeAOT 编译，约 17 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。`artifacts/` 已在 `.gitignore` 中排除，不随仓库提交，需按上述命令在本地生成。
 
-- 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization 并裁剪 DevTools / 诊断功能）。
+- 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization / InvariantTimezone、移除堆栈符号等体积预设）。
 - 发布托管版本：追加 `-p:PublishAot=false`。
 
 ## 品牌 Logo
@@ -182,14 +182,14 @@ dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-wi
 
 | 名称 | 版本 | 用途 | 许可证 / 来源 |
 | --- | --- | --- | --- |
-| AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.2.26 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
-| `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.2.26 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
-| AwA.Arc（`AwAUI.Arc`） | 0.1.16 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
-| `AwAUI.Arc.Fonts` | 0.1.16 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
+| AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`（仅 Debug 构建引用）、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.3.8 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
+| `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.3.8 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
+| AwA.Arc（`AwAUI.Arc`） | 0.3.4 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
+| `AwAUI.Arc.Fonts` | 0.3.4 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
 | `SharpHook.Reactive` | 8.0.3 | 跨平台全局键盘 / 鼠标钩子（运行时随包分发 `uiohook.dll`，即 libuiohook） | MIT，Tolik Pylypchuk，<https://sharphook.tolik.io/> |
 | `Microsoft.Data.Sqlite` | 11.0.1 | 本地 SQLite 存储（运行时随包分发 `e_sqlite3.dll`，SQLite 本体为 Public Domain） | MIT，Microsoft |
-| `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 3.1.0 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
-| `Microsoft.NET.Test.Sdk` | 17.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |
+| `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 4.0.2 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
+| `Microsoft.NET.Test.Sdk` | 18.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |
 | Lucide 图标路径（内联于 `AppIcons.cs`） | - | 界面内的线性功能图标（键盘、鼠标、设置、日历等，24×24 描边路径） | ISC License，<https://lucide.dev> |
 
 ## 素材与字体说明
