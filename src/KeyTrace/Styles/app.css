@@ -220,6 +220,74 @@
     flex-shrink: 0;
   }
 
+  /* ============ 自绘像素窗口标题栏 ============ */
+
+  .kt-titlebar {
+    display: flex;
+    height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 0 0 0 12px;
+    background-color: var(--kt-chrome-bg);
+    border-bottom: 2px solid var(--kt-border);
+    color: var(--kt-gold-1);
+    user-select: none;
+  }
+
+  .kt-titlebar-lights { margin-right: 4px; }
+
+  .kt-titlebar-brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    color: var(--kt-gold-1);
+  }
+
+  .kt-titlebar-title {
+    color: var(--kt-gold-1);
+    font-size: 12px;
+    line-height: 12px;
+  }
+
+  .kt-titlebar-sub {
+    color: var(--kt-hero-soft);
+    font-size: 12px;
+    line-height: 12px;
+  }
+
+  .kt-titlebar-drag {
+    height: 100%;
+    min-width: 48px;
+    flex: 1 1 0%;
+  }
+
+  .kt-titlebar-actions {
+    display: flex;
+    align-self: stretch;
+    margin-left: auto;
+  }
+
+  .kt-win-btn {
+    display: flex;
+    width: 36px;
+    align-items: center;
+    justify-content: center;
+    border-left: 2px solid var(--kt-hero-line);
+    color: var(--kt-gold-1);
+    cursor: pointer;
+  }
+
+  .kt-win-btn:hover { background-color: var(--kt-hero-line); }
+
+  .kt-win-btn:focus-visible { outline-offset: -3px; }
+
+  .kt-win-btn-close:hover {
+    background-color: var(--kt-coral-2);
+    color: var(--kt-ink-solid);
+  }
+
   /* ============ 侧栏 / 顶栏 ============ */
 
   .kt-sidebar {

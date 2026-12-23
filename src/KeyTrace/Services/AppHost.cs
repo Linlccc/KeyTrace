@@ -307,6 +307,9 @@ public static class AppHost
             Size = new Size(1280, 830),
             MinWidth = 1180,
             MinHeight = 720,
+            Decorations = WindowDecorations.ExtendClientArea,
+            CornerPreference = WindowCornerPreference.None,
+            BorderColor = Color.Transparent,
             Icon = AppIconFactory.CreateAppIcon(),
         })
         {

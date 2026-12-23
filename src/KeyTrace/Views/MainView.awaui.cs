@@ -1,3 +1,5 @@
+using System.Globalization;
+using AwAUI.Platform;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -34,8 +36,10 @@ public partial class MainView
     readonly State<int> _rangeRev = new(0);
     readonly State<int> _liveRev = new(0);
     readonly State<int> _prefsRev = new(0);
+    readonly State<int> _windowRev = new(0);
 
     readonly object _reloadGate = new();
+    Window? _titleBarWindow;
     bool _dirty;
     bool _reloading;
     int _loadVersion;
@@ -183,6 +187,44 @@ public partial class MainView
 
     string NavItemClass(string id) => ActivePageId == id ? "kt-nav-item is-active" : "kt-nav-item";
 
+    bool IsWindowMaximized
+    {
+        get
+        {
+            _ = _windowRev.Value;
+            return HostWindow?.IsMaximized ?? false;
+        }
+    }
+
+    bool ShowCaptionButtons => !(OperatingSystem.IsMacOS() && HostWindow is { Options.Decorations: WindowDecorations.ExtendClientArea });
+
+    string MaximizeTip => IsWindowMaximized ? "还原" : "最大化";
+
+    SvgDocument MaximizeIcon => IsWindowMaximized ? AppIcons.WindowRestore : AppIcons.WindowMaximize;
+
+    string? TitleBarStyle
+    {
+        get
+        {
+            if (HostWindow is not { } window) return null;
+            Thickness insets = window.TitleBarInsets;
+            if (insets.Left <= 0 && insets.Right <= 0) return null;
+            double left = 12 + insets.Left;
+            double right = 12 + insets.Right;
+            return "padding-left: " + left.ToString("0.##", CultureInfo.InvariantCulture) + "px; padding-right: " + right.ToString("0.##", CultureInfo.InvariantCulture) + "px;";
+        }
+    }
+
+    void MinimizeWindow() => HostWindow?.Minimize();
+
+    void ToggleMaximizeWindow() => HostWindow?.ToggleMaximize();
+
+    void CloseWindow() => HostWindow?.Close();
+
+    void OnWindowStateChanged(Window window) => _windowRev.Value++;
+
+    void OnWindowTitleBarInsetsChanged(Window window) => _windowRev.Value++;
+
     static string NormalizePage(string? page)
     {
         if (string.IsNullOrEmpty(page)) return "dashboard";
@@ -194,6 +236,12 @@ public partial class MainView
     protected override void OnMount()
     {
         base.OnMount();
+        _titleBarWindow = HostWindow;
+        if (_titleBarWindow is not null)
+        {
+            _titleBarWindow.StateChanged += OnWindowStateChanged;
+            _titleBarWindow.TitleBarInsetsChanged += OnWindowTitleBarInsetsChanged;
+        }
         ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
         AppServices.Range.Changed += OnRangeChanged;
@@ -210,6 +258,12 @@ public partial class MainView
 
     protected override void OnUnmount()
     {
+        if (_titleBarWindow is not null)
+        {
+            _titleBarWindow.StateChanged -= OnWindowStateChanged;
+            _titleBarWindow.TitleBarInsetsChanged -= OnWindowTitleBarInsetsChanged;
+            _titleBarWindow = null;
+        }
         AppServices.Range.Changed -= OnRangeChanged;
         AppServices.DataChanged -= OnDataChanged;
         AppServices.UiActiveChanged -= OnUiActiveChanged;

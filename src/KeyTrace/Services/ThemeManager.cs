@@ -46,7 +46,7 @@ public static class ThemeManager
         root.RootElement.SetStyleOverride("color-scheme", dark ? "dark" : "light");
     }
 
-    /// <summary>同步原生标题栏与窗口边框的浅色 / 深色（AwAUI 跨平台 Window.Theme：Win10/11 DWM、macOS NSWindow.appearance 等）。</summary>
+    /// <summary>同步原生窗口主题（AwAUI 跨平台 Window.Theme：Win10/11 DWM 深浅色与系统菜单、macOS NSWindow.appearance 等）。</summary>
     public static void ApplyWindowChrome(Window? window, ThemeMode mode)
     {
         if (window is null) return;

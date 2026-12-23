@@ -71,7 +71,14 @@ internal static class Program
             AppServices.Live.UpdatePointer(3795, 845);
         }
         AppServices.SetScreens(platform.Screens);
-        var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions { Title = "KeyTrace", Size = new Size(width, height) });
+        var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions
+        {
+            Title = "KeyTrace",
+            Size = new Size(width, height),
+            Decorations = WindowDecorations.ExtendClientArea,
+            CornerPreference = WindowCornerPreference.None,
+            BorderColor = Color.Transparent,
+        });
         using var renderer = new SoftwareRenderBackend();
         var clock = new ManualUIClock();
         int errorCount = 0;
