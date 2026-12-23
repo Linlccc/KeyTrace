@@ -1,6 +1,5 @@
 using System;
 using AwAUI.UI;
-using KeyTrace.Services;
 using KeyTrace.Views;
 
 namespace KeyTrace.Preview;
@@ -12,9 +11,8 @@ internal sealed class TrayPreviewView : Component
 
     protected override Node Build()
     {
-        int margin = Opaque ? 0 : TrayMenuHost.ShadowMargin;
-        int windowWidth = TrayMenuView.PanelWidth + margin * 2;
-        int windowHeight = TrayMenuView.PanelHeight + margin * 2;
+        int windowWidth = TrayMenuView.PanelWidth;
+        int windowHeight = TrayMenuView.PanelHeight;
 
         Div desktop = new()
         {

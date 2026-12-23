@@ -16,7 +16,7 @@ public partial class TrayMenuView
     readonly State<DateTime> _now = new(DateTime.Now);
     readonly State<int> _rev = new(0);
 
-    /// <summary>窗口是否启用了透明背景；为 false 时直接铺满窗口（无阴影边距、直角）。</summary>
+    /// <summary>窗口是否启用了透明背景（圆角面板）；为 false 时直接铺满窗口（直角）。</summary>
     public bool Transparent { get; set; } = true;
 
     public Action? OpenRequested { get; set; }
@@ -106,7 +106,7 @@ public partial class TrayMenuView
     TodayCounters Counters => _counters.Value;
 
     string RootClass() => Opaque
-        ? "kt-shell kt-tray-root kt-tray-root-opaque flex h-full w-full overflow-hidden bg-surface"
+        ? "kt-shell kt-tray-root flex h-full w-full overflow-hidden bg-surface"
         : "kt-shell kt-tray-root flex h-full w-full overflow-hidden bg-transparent";
 
     string PanelClass() => Opaque
