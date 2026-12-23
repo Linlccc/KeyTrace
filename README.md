@@ -171,7 +171,7 @@ Release 配置启用 NativeAOT：Windows、macOS、Linux 的 5 个发布包全�
 
 **GitHub Actions 自动发布（三平台全 NativeAOT）**
 
-推送任意标签（例如 `v1.0.0` 或 `1.0.0`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵在对应架构的原生运行器上发布 5 个 NativeAOT 架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件。带预发布后缀的标签（例如 `v1.0.0-preview.1`）同样触发构建，对应的 GitHub Release 会自动标记为 prerelease，不会占用 Latest：
+推送任意标签（例如 `v1.0.1` 或 `1.0.1`）会触发 `.github/workflows/release.yml`：先在 `windows-latest` 上以 Debug 配置运行全部测试，通过后按矩阵在对应架构的原生运行器上发布 5 个 NativeAOT 架构包，并自动创建或更新对应标签的 GitHub Release（使用仓库自带的 `GITHUB_TOKEN`，无需额外 Secrets）。标签前缀 `v` 会在包名中自动去掉，Release 同时附带 `SHA256SUMS.txt` 校验文件。带预发布后缀的标签（例如 `v1.0.1-preview.1`）同样触发构建，对应的 GitHub Release 会自动标记为 prerelease，不会占用 Latest：
 
 | 平台 | 运行器 | 发布产物 | 打包方式 |
 | --- | --- | --- | --- |
@@ -184,35 +184,35 @@ Release 配置启用 NativeAOT：Windows、macOS、Linux 的 5 个发布包全�
 - 构建步骤会检查发布目录中不存在 `KeyTrace.dll`，确保产物来自 NativeAOT 而不是托管发布。
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 **Windows x64（NativeAOT）**
 
 ```powershell
-dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-win-x64
+dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.1-win-x64
 ```
 
-产物约 21.7 MB：`KeyTrace.exe`（NativeAOT 编译，内嵌 5.1 MB 像素字体与应用图标，约 19.0 MB）、`e_sqlite3.dll`、`uiohook.dll`，以及 `LICENSES/` 内的字体许可证（Fusion Pixel OFL 与上游 ark-pixel / cubic-11 / galmuri 许可文件）；放在同一目录即可运行，资源管理器与任务栏会显示像素键帽 Logo。压缩包为 `artifacts/KeyTrace-1.0.0-win-x64.zip`（约 8.3 MB）。
+产物约 21.7 MB：`KeyTrace.exe`（NativeAOT 编译，内嵌 5.1 MB 像素字体与应用图标，约 19.0 MB）、`e_sqlite3.dll`、`uiohook.dll`，以及 `LICENSES/` 内的字体许可证（Fusion Pixel OFL 与上游 ark-pixel / cubic-11 / galmuri 许可文件）；放在同一目录即可运行，资源管理器与任务栏会显示像素键帽 Logo。压缩包为 `artifacts/KeyTrace-1.0.1-win-x64.zip`（约 8.3 MB）。
 
 **Linux x64 / arm64（NativeAOT）**
 
 在对应架构的 Linux 构建机（需安装 `clang` 与 `zlib1g-dev`）上执行：
 
 ```bash
-dotnet publish src/KeyTrace -c Release -r linux-x64 -o artifacts/KeyTrace-1.0.0-linux-x64
-dotnet publish src/KeyTrace -c Release -r linux-arm64 -o artifacts/KeyTrace-1.0.0-linux-arm64
-tar -czf artifacts/KeyTrace-1.0.0-linux-x64.tar.gz -C artifacts KeyTrace-1.0.0-linux-x64
-tar -czf artifacts/KeyTrace-1.0.0-linux-arm64.tar.gz -C artifacts KeyTrace-1.0.0-linux-arm64
+dotnet publish src/KeyTrace -c Release -r linux-x64 -o artifacts/KeyTrace-1.0.1-linux-x64
+dotnet publish src/KeyTrace -c Release -r linux-arm64 -o artifacts/KeyTrace-1.0.1-linux-arm64
+tar -czf artifacts/KeyTrace-1.0.1-linux-x64.tar.gz -C artifacts KeyTrace-1.0.1-linux-x64
+tar -czf artifacts/KeyTrace-1.0.1-linux-arm64.tar.gz -C artifacts KeyTrace-1.0.1-linux-arm64
 ```
 
 每个目录包含 NativeAOT 原生可执行文件 `KeyTrace`、原生库（`libe_sqlite3.so`、`libuiohook*.so`（x11 / xrecord / wayland）；按 RID 引用对应的 `AwAUI.Desktop.*` 后端）与 `LICENSES/` 字体许可证。归档保留可执行权限：
 
 ```bash
-tar -xzf KeyTrace-1.0.0-linux-x64.tar.gz
-chmod +x KeyTrace-1.0.0-linux-x64/KeyTrace        # 若通过不保留权限的方式传输
-./KeyTrace-1.0.0-linux-x64/KeyTrace
+tar -xzf KeyTrace-1.0.1-linux-x64.tar.gz
+chmod +x KeyTrace-1.0.1-linux-x64/KeyTrace        # 若通过不保留权限的方式传输
+./KeyTrace-1.0.1-linux-x64/KeyTrace
 ```
 
 **macOS x64 / arm64（NativeAOT + `KeyTrace.app`）**
@@ -220,8 +220,8 @@ chmod +x KeyTrace-1.0.0-linux-x64/KeyTrace        # 若通过不保留权限的�
 在对应架构的 macOS 构建机（需安装 Xcode Command Line Tools 提供 `clang` 与 `codesign`）上执行：
 
 ```bash
-dotnet publish src/KeyTrace -c Release -r osx-arm64 -o artifacts/KeyTrace-1.0.0-osx-arm64
-bash scripts/package-macos.sh 1.0.0 osx-arm64 artifacts/KeyTrace-1.0.0-osx-arm64 artifacts/KeyTrace-1.0.0-osx-arm64.tar.gz
+dotnet publish src/KeyTrace -c Release -r osx-arm64 -o artifacts/KeyTrace-1.0.1-osx-arm64
+bash scripts/package-macos.sh 1.0.1 osx-arm64 artifacts/KeyTrace-1.0.1-osx-arm64 artifacts/KeyTrace-1.0.1-osx-arm64.tar.gz
 # Intel 架构：将 osx-arm64 换成 osx-x64
 ```
 
@@ -238,10 +238,10 @@ KeyTrace.app/Contents/
    └─ LICENSES/                    # 字体许可证
 ```
 
-打包脚本会移除 `.pdb` / `.dbg` / `.dSYM`，用 `plutil -lint` 校验 `Info.plist`，对 `.dylib` 与 `.app` 做 ad-hoc 签名并 `codesign --verify --deep --strict`，最后生成 `artifacts/KeyTrace-1.0.0-<rid>.tar.gz`（归档内顶层为 `KeyTrace.app`）。使用：
+打包脚本会移除 `.pdb` / `.dbg` / `.dSYM`，用 `plutil -lint` 校验 `Info.plist`，对 `.dylib` 与 `.app` 做 ad-hoc 签名并 `codesign --verify --deep --strict`，最后生成 `artifacts/KeyTrace-1.0.1-<rid>.tar.gz`（归档内顶层为 `KeyTrace.app`）。使用：
 
 ```bash
-tar -xzf KeyTrace-1.0.0-osx-arm64.tar.gz
+tar -xzf KeyTrace-1.0.1-osx-arm64.tar.gz
 xattr -dr com.apple.quarantine KeyTrace.app   # 若首次打开被 Gatekeeper 拦截
 open KeyTrace.app
 ```
@@ -249,7 +249,7 @@ open KeyTrace.app
 首次运行需在“系统设置 → 隐私与安全性 → 辅助功能”中允许 KeyTrace；可将 `KeyTrace.app` 拖入「应用程序」目录后再打开。Linux 使用 Wayland 后端时需按上文配置 `/dev/input` 与 `/dev/uinput` 访问权限。
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization / InvariantTimezone、移除堆栈符号等体积预设）。
-- 当前本地 `artifacts/`（已加入 `.gitignore`，不随仓库提交）可包含手动发布生成的产物，例如 Windows 包 `KeyTrace-1.0.0-win-x64.zip`、Linux 目录/归档与 macOS `KeyTrace.app` 归档；GitHub Actions 的自动发布产物直接挂在对应标签的 GitHub Release 上。
+- 当前本地 `artifacts/`（已加入 `.gitignore`，不随仓库提交）可包含手动发布生成的产物，例如 Windows 包 `KeyTrace-1.0.1-win-x64.zip`、Linux 目录/归档与 macOS `KeyTrace.app` 归档；GitHub Actions 的自动发布产物直接挂在对应标签的 GitHub Release 上。
 
 ## 品牌 Logo
 
