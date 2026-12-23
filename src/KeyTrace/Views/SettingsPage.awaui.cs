@@ -332,7 +332,7 @@ public partial class SettingsPage
 
     string HotkeyDesc()
     {
-        if (HotkeyCapturing) return "正在录制：按下包含 Ctrl / Alt / Shift / Win 的组合键，按 Esc 取消";
+        if (HotkeyCapturing) return $"正在录制：按下包含 Ctrl / Alt / Shift / {Hotkeys.MetaModifierLabel} 的组合键，按 Esc 取消";
         if (HotkeyDisabled) return "全局快捷键已禁用，仍可在“暂停记录”开关、主界面按钮或托盘中切换记录状态";
         return "在系统任意界面按下即可切换暂停 / 继续记录；点击下方快捷键区域可重新录制";
     }
@@ -439,7 +439,7 @@ public partial class SettingsPage
             return;
         }
         _hotkeyCaptureHint = e.Modifiers == KeyModifiers.None
-            ? "需要同时按住 Ctrl / Alt / Shift / Win 中的至少一个修饰键"
+            ? $"需要同时按住 Ctrl / Alt / Shift / {Hotkeys.MetaModifierLabel} 中的至少一个修饰键"
             : "该按键不支持作为全局快捷键主键，请换一个按键";
         _hotkeyUiRev.Value++;
     }
@@ -555,6 +555,7 @@ public partial class SettingsPage
 
     string ExcludedHint()
     {
+        if (!AppServices.ExcludedAppsSupported) return "排除应用当前仅支持 Windows 系统。";
         _ = _captureCount.Value;
         int count = _captureCount.Value;
         if (count > 0) return $"请在 {count} 秒内切换到要排除的应用窗口，倒计时结束后自动读取其进程名并添加；再次点击按钮可取消";

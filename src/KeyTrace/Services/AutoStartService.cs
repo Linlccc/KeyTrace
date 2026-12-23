@@ -1,127 +1,98 @@
-using Microsoft.Win32;
+using AutoLaunch;
 
 namespace KeyTrace.Services;
 
-/// <summary>开机自启动（Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）。</summary>
+/// <summary>开机自启动（基于 AutoLaunch 包：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）。</summary>
 public static class AutoStartService
 {
-    const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string RunValueName = "KeyTrace";
+    const string LegacyLinuxEntryName = "keytrace.desktop";
+    static readonly object s_gate = new();
+    static SafeAutoLauncher? s_launcher;
 
-    static string MacPlistPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "LaunchAgents", AppConstants.AppId + ".plist");
-
-    static string LinuxDesktopPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "autostart", "keytrace.desktop");
-
-    static string? LaunchCommand
-    {
-        get
-        {
-            string? exe = Environment.ProcessPath;
-            return string.IsNullOrEmpty(exe) ? null : $"\"{exe}\" --autostart";
-        }
-    }
-
-    public static bool IsSupported => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
+    public static bool IsSupported => AutoLauncher.IsSupported();
 
     public static bool IsEnabled()
     {
+        SafeAutoLauncher? launcher = GetLauncher();
+        if (launcher is null) return false;
         try
         {
-            if (OperatingSystem.IsWindows())
-            {
-                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-                return key?.GetValue(RunValueName) is string value && value.Length > 0;
-            }
-
-            if (OperatingSystem.IsMacOS()) return File.Exists(MacPlistPath);
-            if (OperatingSystem.IsLinux()) return File.Exists(LinuxDesktopPath);
+            (bool success, bool enabled) = launcher.TryGetStatus();
+            if (!success) Warn("query", launcher);
+            return success && enabled;
         }
         catch (Exception ex)
         {
             AppLog.Warn("Auto-start query failed: " + ex.Message);
+            return false;
         }
-        return false;
     }
 
     public static bool SetEnabled(bool enabled)
     {
+        SafeAutoLauncher? launcher = GetLauncher();
+        if (launcher is null) return false;
         try
         {
-            if (OperatingSystem.IsWindows())
+            bool ok = enabled ? launcher.TryEnable() : launcher.TryDisable();
+            if (!ok)
             {
-                using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
-                if (key is null) return false;
-                if (enabled)
-                {
-                    string? command = LaunchCommand;
-                    if (command is null) return false;
-                    key.SetValue(RunValueName, command, RegistryValueKind.String);
-                }
-                else
-                {
-                    key.DeleteValue(RunValueName, throwOnMissingValue: false);
-                }
-                return true;
+                Warn(enabled ? "enable" : "disable", launcher);
+                return false;
             }
-
-            if (OperatingSystem.IsMacOS())
-            {
-                if (!enabled)
-                {
-                    if (File.Exists(MacPlistPath)) File.Delete(MacPlistPath);
-                    return true;
-                }
-                string? exe = Environment.ProcessPath;
-                if (exe is null) return false;
-                Directory.CreateDirectory(Path.GetDirectoryName(MacPlistPath)!);
-                string plist = $"""
-                    <?xml version="1.0" encoding="UTF-8"?>
-                    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-                    <plist version="1.0">
-                    <dict>
-                        <key>Label</key>
-                        <string>{AppConstants.AppId}</string>
-                        <key>ProgramArguments</key>
-                        <array>
-                            <string>{System.Security.SecurityElement.Escape(exe)}</string>
-                            <string>--autostart</string>
-                        </array>
-                        <key>RunAtLoad</key>
-                        <true/>
-                    </dict>
-                    </plist>
-                    """;
-                File.WriteAllText(MacPlistPath, plist);
-                return true;
-            }
-
-            if (OperatingSystem.IsLinux())
-            {
-                if (!enabled)
-                {
-                    if (File.Exists(LinuxDesktopPath)) File.Delete(LinuxDesktopPath);
-                    return true;
-                }
-                string? command = LaunchCommand;
-                if (command is null) return false;
-                Directory.CreateDirectory(Path.GetDirectoryName(LinuxDesktopPath)!);
-                string entry = $"""
-                    [Desktop Entry]
-                    Type=Application
-                    Name=KeyTrace
-                    Comment=Keyboard & mouse usage statistics
-                    Exec={command}
-                    Terminal=false
-                    X-GNOME-Autostart-enabled=true
-                    """;
-                File.WriteAllText(LinuxDesktopPath, entry);
-                return true;
-            }
+            if (enabled) DeleteLegacyLinuxEntry();
+            return true;
         }
         catch (Exception ex)
         {
             AppLog.Warn("Auto-start update failed: " + ex.Message);
+            return false;
         }
-        return false;
+    }
+
+    static SafeAutoLauncher? GetLauncher()
+    {
+        lock (s_gate)
+        {
+            if (s_launcher is not null) return s_launcher;
+            if (!AutoLauncher.IsSupported()) return null;
+            try
+            {
+                s_launcher = new AutoLaunchBuilder()
+                    .Automatic()
+                    .SetAppName(AppConstants.AppName)
+                    .SetWorkScope(WorkScope.CurrentUser)
+                    .SetArgs(new[] { "--autostart" })
+                    .SetIdentifiers(new[] { AppConstants.AppId })
+                    .SetExtraConfigIf(OperatingSystem.IsLinux(), "X-GNOME-Autostart-enabled=true")
+                    .BuildSafe();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Auto-start initialization failed: " + ex.Message);
+            }
+            return s_launcher;
+        }
+    }
+
+    static void Warn(string action, SafeAutoLauncher launcher)
+    {
+        Exception? ex = launcher.TakeLastException();
+        AppLog.Warn($"Auto-start {action} failed: " + (ex?.Message ?? "unknown error"));
+    }
+
+    /// <summary>旧版手写的 Linux 自启动项使用小写文件名，与 AutoLaunch 的命名不一致，启用时顺带清理。</summary>
+    static void DeleteLegacyLinuxEntry()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        try
+        {
+            string legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "autostart", LegacyLinuxEntryName);
+            if (File.Exists(legacy)) File.Delete(legacy);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Removing legacy auto-start entry failed: " + ex.Message);
+        }
     }
 }

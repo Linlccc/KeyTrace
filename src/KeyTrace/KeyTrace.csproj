@@ -37,6 +37,7 @@
     <PackageReference Include="AwAUI.Markup" Version="0.3.8" />
     <PackageReference Include="AwAUI.DevTools" Version="0.3.8" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="SharpHook.Reactive" Version="8.0.3" />
+    <PackageReference Include="AutoLaunch" Version="1.0.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
   </ItemGroup>
 

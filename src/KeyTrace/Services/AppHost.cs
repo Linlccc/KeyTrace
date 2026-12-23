@@ -2,6 +2,7 @@ using System.Diagnostics;
 using AwAUI;
 using AwAUI.Platform;
 using AwAUI.UI;
+using KeyTrace.Models;
 using KeyTrace.Native;
 
 namespace KeyTrace.Services;
@@ -19,8 +20,6 @@ public static class AppHost
     static TrayService? s_tray;
     static GlobalHotKeyRegistration? s_hotkey;
     static string s_appliedHotkey = "";
-    static IAppearancePreference? s_appearance;
-    static Action<bool>? s_appearanceHandler;
     static Timer? s_maintenanceTimer;
     static string? s_pendingPage;
     static bool s_initialized;
@@ -68,11 +67,15 @@ public static class AppHost
         _ = ReseedTodayAsync();
 
         s_record = new RecordService(s_storage, AppServices.Live, prefs);
-        s_session = new SessionMonitor();
-        s_session.Locked += () => s_record?.SetLocked(true);
-        s_session.Unlocked += () => s_record?.SetLocked(false);
-        s_session.Suspended += () => s_record?.SetSuspended(true);
-        s_session.Resumed += () => s_record?.SetSuspended(false);
+        // 会话锁定 / 睡眠监听目前仅有 Windows 实现；AwAUI 暂无跨平台的电源与会话事件服务
+        if (OperatingSystem.IsWindows())
+        {
+            s_session = new SessionMonitor();
+            s_session.Locked += () => s_record?.SetLocked(true);
+            s_session.Unlocked += () => s_record?.SetLocked(false);
+            s_session.Suspended += () => s_record?.SetSuspended(true);
+            s_session.Resumed += () => s_record?.SetSuspended(false);
+        }
 
         if (PlatformPermission.HasHookPermission())
         {
@@ -102,6 +105,7 @@ public static class AppHost
         }
 
         prefs.Changed += OnPreferencesChanged;
+        ThemeManager.SystemThemeChanged += OnSystemThemeChanged;
         s_maintenanceTimer = new Timer(_ => _ = RunMaintenanceAsync(), null, TimeSpan.FromSeconds(6), TimeSpan.FromHours(1));
     }
 
@@ -214,6 +218,7 @@ public static class AppHost
         AppServices.StopTick();
         s_maintenanceTimer?.Dispose();
         s_maintenanceTimer = null;
+        ThemeManager.SystemThemeChanged -= OnSystemThemeChanged;
         DetachAppearance();
         s_tray?.Dispose();
         s_tray = null;
@@ -267,22 +272,17 @@ public static class AppHost
 
     static void AttachAppearance()
     {
-        IAppearancePreference? appearance = s_window?.Host?.Window.GetFeature<IAppearancePreference>();
-        if (ReferenceEquals(appearance, s_appearance)) return;
-        DetachAppearance();
-        if (appearance is null) return;
-        s_appearance = appearance;
-        // 系统主题变化时 Win32Window 会按系统外观重设标题栏；投递到消息队列末尾以便在其之后重新套用应用主题
-        s_appearanceHandler = _ => s_platform?.Dispatcher.Post(ApplyWindowChrome);
-        appearance.PrefersDarkChanged += s_appearanceHandler;
+        // 接入 AwAUI 跨平台系统外观偏好（Windows / macOS / X11），取代各平台自行读取系统深色模式
+        if (s_window?.Host?.Window.GetFeature<IAppearancePreference>() is { } appearance)
+            ThemeManager.AttachAppearance(appearance);
     }
 
-    static void DetachAppearance()
+    static void DetachAppearance() => ThemeManager.AttachAppearance(null);
+
+    static void OnSystemThemeChanged()
     {
-        if (s_appearance is not null && s_appearanceHandler is not null)
-            s_appearance.PrefersDarkChanged -= s_appearanceHandler;
-        s_appearance = null;
-        s_appearanceHandler = null;
+        if (AppServices.Prefs.Theme != ThemeMode.System) return;
+        PostToUi(() => AppServices.Prefs.RaiseChanged());
     }
 
     static async Task<TodayCounters> QueryTodayTotalsAsync()

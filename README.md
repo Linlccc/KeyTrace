@@ -56,8 +56,8 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
   - 一键备份 / 恢复 SQLite 数据库（备份为单文件，恢复旧版备份时自动重建汇总表）。
 - **时间范围**：今天、昨天、近 7 天、近 30 天、本月、自定义起止日期；跨页面共享，自定义范围显示日期选择器。
 - **主题**：跟随系统 / 浅色 / 深色 三档，在设置页以可视化预览卡片选择，实时切换；侧边栏、滚动条与原生标题栏随主题整体切换。
-- **设置**：开机自启动、静默启动、关闭窗口最小化到托盘、暂停 / 继续记录、全局快捷键录制（支持重新录制 / 恢复默认 / 禁用，并显示注册状态）、分别开关键盘与鼠标记录、空闲判定阈值（1–120 分钟）、数据保留时长（30 / 90 / 180 / 365 天 / 永久，到期自动清理并回收磁盘空间）、排除应用（命中时自动暂停记录，支持手动添加或捕获前台应用，附提权窗口 UIPI 限制说明）、数据目录打开、本地数据概况、两步确认清空全部记录。
-- **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续；托盘图标随记录状态变色（记录中 / 已暂停 / 异常），左键单击在系统双击判定间隔后唤出与主界面同风格的自绘托盘菜单（不干扰双击），双击打开主面板——极光 Hero 展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为带圆角投影的透明窗口，软件渲染或透明不可用时自动回退为不透明窗口；弹窗会主动激活到前台，点击其他位置或失焦自动关闭（前台激活被系统拒绝时轮询菜单外部鼠标点击兜底关闭）；单实例运行，重复启动唤起已有窗口。
+- **设置**：开机自启动、静默启动、关闭窗口最小化到托盘、暂停 / 继续记录、全局快捷键录制（支持重新录制 / 恢复默认 / 禁用，并显示注册状态）、分别开关键盘与鼠标记录、空闲判定阈值（1–120 分钟）、数据保留时长（30 / 90 / 180 / 365 天 / 永久，到期自动清理并回收磁盘空间）、排除应用（仅 Windows：命中时自动暂停记录，支持手动添加或捕获前台应用，附提权窗口 UIPI 限制说明）、数据目录打开、本地数据概况、两步确认清空全部记录。
+- **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续（目前仅 Windows）；托盘图标随记录状态变色（记录中 / 已暂停 / 异常），单击（左键）直接唤出与主界面同风格的自绘托盘菜单，不再有双击行为——极光 Hero 展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为带圆角投影的透明窗口，软件渲染或透明不可用时自动回退为不透明窗口；弹窗位置由 AwAUI `Screens` 工作区计算（Windows / Linux 贴近右下角，macOS 贴近右上角），经 AwAUI `Window.Activate()` 激活到前台，点击其他位置或失焦（`Deactivated`）自动关闭；单实例运行，重复启动唤起已有窗口。
 - **其他**：图标全部以代码超采样光栅化生成，无图片资源依赖。
 
 ## 运行步骤
@@ -66,6 +66,8 @@ KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标�
 
 - **.NET SDK 11.0.100**（`global.json` 已固定 `11.0.100` 并设置 `rollForward: latestFeature`，更新的 11.0.x 功能带亦可直接使用）
 - Windows 10 / 11 x64（本项目在 Windows 11 x64 上开发与验证；工程已按 AwAUI 平台条件引用 Windows / macOS / Linux 桌面后端，SharpHook 与 AwAUI 本身均为跨平台库）
+  - **跨平台实现**：托盘单击菜单与托盘定位（AwAUI `Screens`）、弹窗激活（`Window.Activate()`）与失焦关闭（`Deactivated`）、原生标题栏深浅色（`Window.Theme`）、系统深浅色偏好监听（`IAppearancePreference`）、全局快捷键（`GlobalHotKeyService`）、开机自启动（AutoLaunch：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）均走 AwAUI / 跨平台库能力，不依赖项目内 P/Invoke
+  - **目前仍仅 Windows**：排除应用（前台应用进程识别）、锁屏 / 睡眠自动暂停（`SessionMonitor`，AwAUI 暂无跨平台的会话与电源事件服务）、管理员窗口 UIPI 限制说明（非 Windows 平台设置页会自动隐藏相关控件并给出提示）；macOS 运行钩子需授予「辅助功能」权限，Linux 下全局钩子依赖 X11（Wayland 环境受限）
 - 无需单独安装数据库：SQLite 由 `Microsoft.Data.Sqlite` 内嵌，首次运行自动建库
 
 ### 启动命令
@@ -187,6 +189,7 @@ dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-wi
 | AwA.Arc（`AwAUI.Arc`） | 0.3.4 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
 | `AwAUI.Arc.Fonts` | 0.3.4 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
 | `SharpHook.Reactive` | 8.0.3 | 跨平台全局键盘 / 鼠标钩子（运行时随包分发 `uiohook.dll`，即 libuiohook） | MIT，Tolik Pylypchuk，<https://sharphook.tolik.io/> |
+| `AutoLaunch` | 1.0.1 | 跨平台开机自启动（Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart） | MIT，Linlccc，<https://github.com/Linlccc/AutoLaunch> |
 | `Microsoft.Data.Sqlite` | 11.0.1 | 本地 SQLite 存储（运行时随包分发 `e_sqlite3.dll`，SQLite 本体为 Public Domain） | MIT，Microsoft |
 | `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 4.0.2 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
 | `Microsoft.NET.Test.Sdk` | 18.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |

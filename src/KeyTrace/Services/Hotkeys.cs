@@ -27,7 +27,7 @@ public static class Hotkeys
                 case "shift":
                     modifiers |= KeyModifiers.Shift;
                     continue;
-                case "meta" or "win":
+                case "meta" or "win" or "cmd" or "command":
                     modifiers |= KeyModifiers.Meta;
                     continue;
             }
@@ -50,7 +50,10 @@ public static class Hotkeys
 
     static bool IsFunctionKey(PhysicalKey key) => key is (>= PhysicalKey.F1 and <= PhysicalKey.F12) or (>= PhysicalKey.F13 and <= PhysicalKey.F24);
 
-    /// <summary>与平台全局快捷键实现（Win32 RegisterHotKey）一致的可注册按键范围。</summary>
+    /// <summary>Meta 修饰键在各平台的显示名称（macOS 为 Cmd，其余为 Win）。</summary>
+    public static string MetaModifierLabel => OperatingSystem.IsMacOS() ? "Cmd" : "Win";
+
+    /// <summary>与 AwAUI 全局快捷键服务（Win32 RegisterHotKey / macOS Carbon / X11 与 Portal）一致的可注册按键范围。</summary>
     public static bool IsSupportedKey(PhysicalKey key)
         => IsFunctionKey(key)
             || key is (>= PhysicalKey.KeyA and <= PhysicalKey.KeyZ)
@@ -71,7 +74,7 @@ public static class Hotkeys
         if ((gesture.Modifiers & KeyModifiers.Control) != 0) sb.Append("Ctrl + ");
         if ((gesture.Modifiers & KeyModifiers.Alt) != 0) sb.Append("Alt + ");
         if ((gesture.Modifiers & KeyModifiers.Shift) != 0) sb.Append("Shift + ");
-        if ((gesture.Modifiers & KeyModifiers.Meta) != 0) sb.Append("Win + ");
+        if ((gesture.Modifiers & KeyModifiers.Meta) != 0) sb.Append(MetaModifierLabel).Append(" + ");
         return sb.Append(KeyLabel(gesture.Key)).ToString();
     }
 
@@ -126,7 +129,7 @@ public static class Hotkeys
         if ((mods & 1) != 0) sb.Append("Ctrl + ");
         if ((mods & 2) != 0) sb.Append("Alt + ");
         if ((mods & 4) != 0) sb.Append("Shift + ");
-        if ((mods & 8) != 0) sb.Append("Win + ");
+        if ((mods & 8) != 0) sb.Append(MetaModifierLabel).Append(" + ");
         return sb.ToString();
     }
 }

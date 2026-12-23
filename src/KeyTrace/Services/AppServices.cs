@@ -40,6 +40,9 @@ public static class AppServices
 
     public static bool AutoStartSupported => AutoStartService.IsSupported;
 
+    /// <summary>“排除应用”是否可用（前台应用识别目前仅 Windows 支持）。</summary>
+    public static bool ExcludedAppsSupported => ForegroundApp.IsSupported;
+
     public static string DataDir => AppPaths.DataDir;
 
     /// <summary>主窗口当前是否处于可见（用户可见）状态；隐藏到托盘时为 false。</summary>

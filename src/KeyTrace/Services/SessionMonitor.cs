@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace KeyTrace.Services;
 
-/// <summary>监听 Windows 会话锁定与系统睡眠/唤醒通知（不可见顶层窗口接收系统广播消息）。</summary>
+/// <summary>监听 Windows 会话锁定与系统睡眠/唤醒通知（不可见顶层窗口接收系统广播消息；仅 Windows 可用）。</summary>
 public sealed class SessionMonitor : IDisposable
 {
     const uint WmDestroy = 0x0002;
@@ -124,10 +124,11 @@ public sealed class SessionMonitor : IDisposable
     void ThreadMain()
     {
         _wndProc = WndProc;
-        IntPtr module = GetModuleHandleW(null);
         IntPtr className = Marshal.StringToHGlobalUni(ClassName);
         try
         {
+            if (!OperatingSystem.IsWindows()) return;
+            IntPtr module = GetModuleHandleW(null);
             WNDCLASSEXW wc = new()
             {
                 cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),

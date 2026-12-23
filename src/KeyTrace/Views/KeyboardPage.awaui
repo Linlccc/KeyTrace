@@ -249,7 +249,7 @@ else
                     </div>
                     <div class="flex flex-col gap-0.5">
                         <CardTitle Class="text-base">组合键排行</CardTitle>
-                        <CardDescription>按住 Ctrl / Alt / Shift / Win 再按主键的快捷操作次数，不含单独按下的修饰键</CardDescription>
+                        <CardDescription>按住 Ctrl / Alt / Shift / @MetaModifierLabel 再按主键的快捷操作次数，不含单独按下的修饰键</CardDescription>
                     </div>
                 </div>
                 <text class="shrink-0 pt-1 text-xs text-muted">@ComboShareText(snap)</text>

@@ -145,12 +145,14 @@ public partial class KeyboardPage
         if ((mods & 1) != 0) chips.Add(new ComboChip("Ctrl", true));
         if ((mods & 2) != 0) chips.Add(new ComboChip("Alt", true));
         if ((mods & 4) != 0) chips.Add(new ComboChip("Shift", true));
-        if ((mods & 8) != 0) chips.Add(new ComboChip("Win", true));
+        if ((mods & 8) != 0) chips.Add(new ComboChip(Hotkeys.MetaModifierLabel, true));
         chips.Add(new ComboChip(keyName, false));
         return chips;
     }
 
     static string ComboChipClass(ComboChip chip) => chip.IsMod ? "kt-kbd kt-kbd-mod" : "kt-kbd";
+
+    public static string MetaModifierLabel => Hotkeys.MetaModifierLabel;
 
     static string ComboShareText(StatsSnapshot snap)
     {

@@ -1,19 +1,35 @@
 using System;
-using System.Runtime.InteropServices;
 using AwA.Arc;
-using AwA.Arc.Fonts;
+using AwAUI.Platform;
 using AwAUI.UI;
+using AwA.Arc.Fonts;
 using Microsoft.Win32;
 
 namespace KeyTrace.Services;
 
-/// <summary>应用主题：基于 AwA.Arc 主题系统（跟随系统 / 浅色 / 深色）并同步原生标题栏。</summary>
+/// <summary>应用主题：基于 AwA.Arc 主题系统（跟随系统 / 浅色 / 深色），原生窗口外观由 AwAUI 跨平台同步。</summary>
 public static class ThemeManager
 {
-    const uint DwmwaUseImmersiveDarkMode = 20;
+    static IAppearancePreference? s_appearance;
 
-    [DllImport("dwmapi.dll")]
-    static extern int DwmSetWindowAttribute(IntPtr hwnd, uint attribute, ref int value, int size);
+    /// <summary>系统深浅色偏好发生变化（来自 AwAUI <see cref="IAppearancePreference"/>）。</summary>
+    public static event Action? SystemThemeChanged;
+
+    /// <summary>接入 AwAUI 系统外观偏好；传入 null 解除。</summary>
+    public static void AttachAppearance(IAppearancePreference? appearance)
+    {
+        if (ReferenceEquals(s_appearance, appearance)) return;
+        if (s_appearance is not null) s_appearance.PrefersDarkChanged -= OnPrefersDarkChanged;
+        s_appearance = appearance;
+        if (s_appearance is not null)
+        {
+            s_appearance.PrefersDarkChanged += OnPrefersDarkChanged;
+            // 窗口出现前界面按兜底值渲染，接入后立即通知重新应用主题
+            SystemThemeChanged?.Invoke();
+        }
+    }
+
+    static void OnPrefersDarkChanged(bool _) => SystemThemeChanged?.Invoke();
 
     public static void Apply(UIRoot? root, ThemeMode mode)
     {
@@ -32,25 +48,11 @@ public static class ThemeManager
         root.RootElement.SetStyleOverride("font-family", ArcFonts.GeistFontStack);
     }
 
-    /// <summary>同步原生标题栏与窗口边框的浅色 / 深色，使应用主题覆盖到整个窗口。</summary>
+    /// <summary>同步原生标题栏与窗口边框的浅色 / 深色（AwAUI 跨平台 Window.Theme：Win10/11 DWM、macOS NSWindow.appearance 等）。</summary>
     public static void ApplyWindowChrome(Window? window, ThemeMode mode)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        IntPtr hwnd = window?.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-        if (hwnd == IntPtr.Zero) return;
-        int dark = IsDark(mode) ? 1 : 0;
-        try
-        {
-            _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
-        }
-        catch (DllNotFoundException)
-        {
-            // 非 DWM 环境：标题栏保持系统默认
-        }
-        catch (EntryPointNotFoundException)
-        {
-            // 旧版 Windows 不支持该属性
-        }
+        if (window is null) return;
+        window.Theme = IsDark(mode) ? WindowTheme.Dark : WindowTheme.Light;
     }
 
     public static bool IsDark(ThemeMode mode) => mode switch
@@ -62,6 +64,8 @@ public static class ThemeManager
 
     public static bool ResolveSystemDark()
     {
+        if (s_appearance is not null) return s_appearance.PrefersDark;
+        // 窗口尚未出现、AwAUI 外观偏好未接入时，Windows 上读取注册表兜底；其余平台退回浅色，接入偏好后会经 SystemThemeChanged 纠正
         if (OperatingSystem.IsWindows())
         {
             try

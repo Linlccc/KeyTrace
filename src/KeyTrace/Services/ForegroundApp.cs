@@ -3,13 +3,16 @@ using System.Runtime.InteropServices;
 
 namespace KeyTrace.Services;
 
-/// <summary>读取当前前台窗口的进程名（短 TTL 缓存，用于“排除应用”隐私暂停判断）。</summary>
+/// <summary>读取当前前台窗口的进程名（仅 Windows；短 TTL 缓存，用于“排除应用”隐私暂停判断）。</summary>
 public static class ForegroundApp
 {
     const int CacheTtlMs = 180;
     static readonly object s_gate = new();
     static string? s_cachedName;
     static long s_cachedAt = long.MinValue / 2;
+
+    /// <summary>当前平台是否支持读取前台应用（AwAUI 暂无跨平台前台应用服务，目前仅 Windows 实现）。</summary>
+    public static bool IsSupported => OperatingSystem.IsWindows();
 
     [DllImport("user32.dll")]
     static extern IntPtr GetForegroundWindow();
@@ -37,6 +40,7 @@ public static class ForegroundApp
 
     static string? Resolve()
     {
+        if (!IsSupported) return null;
         try
         {
             IntPtr hwnd = GetForegroundWindow();

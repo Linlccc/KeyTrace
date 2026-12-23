@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using AwAUI.Graphics;
 using AwAUI.Platform;
 using KeyTrace.Native;
@@ -14,14 +13,9 @@ public sealed record TrayCallbacks(
     Action OpenDataDir,
     Action Exit);
 
-/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，左键唤出 Aurora Glass 菜单，双击打开主面板。</summary>
+/// <summary>系统托盘图标与自绘菜单：图标随记录状态变色，单击唤出 Aurora Glass 菜单。</summary>
 public sealed class TrayService : IDisposable
 {
-    const int FallbackDoubleClickMs = 500;
-
-    [DllImport("user32.dll")]
-    static extern uint GetDoubleClickTime();
-
     readonly TrayIcon _icon;
     readonly TrayMenuHost _menu;
     readonly LiveInputState _live;
@@ -30,13 +24,10 @@ public sealed class TrayService : IDisposable
     readonly Bitmap _iconPaused;
     readonly Bitmap _iconWarning;
     readonly Action _statusHandler;
-    readonly long _doubleClickTime;
     Timer? _timer;
     int _refreshing;
     AppIconState _appliedState = (AppIconState)(-1);
     string? _lastTooltip;
-    long? _lastDoubleClickAt;
-    int _clickGeneration;
     bool _disposed;
 
     TrayService(TrayIcon icon, PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent)
@@ -44,7 +35,6 @@ public sealed class TrayService : IDisposable
         _icon = icon;
         _live = live;
         _callbacks = callbacks;
-        _doubleClickTime = ResolveDoubleClickTime();
         _menu = new TrayMenuHost(callbacks, platform, preferTransparent);
 
         _iconActive = AppIconFactory.CreateTrayIcon(AppIconState.Active);
@@ -56,7 +46,6 @@ public sealed class TrayService : IDisposable
         _lastTooltip = "KeyTrace · 正在启动";
         _icon.Icon = _iconActive;
         _icon.Clicked += OnIconClicked;
-        _icon.DoubleClicked += OnIconDoubleClicked;
         _icon.IsVisible = true;
 
         _statusHandler = () => _ = RefreshAsync();
@@ -79,38 +68,14 @@ public sealed class TrayService : IDisposable
         }
     }
 
-    static long ResolveDoubleClickTime()
-    {
-        if (!OperatingSystem.IsWindows()) return FallbackDoubleClickMs;
-        try
-        {
-            uint ms = GetDoubleClickTime();
-            return ms is >= 100 and <= 5000 ? ms : FallbackDoubleClickMs;
-        }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
-        {
-            return FallbackDoubleClickMs;
-        }
-    }
-
     void OnIconClicked()
     {
         if (_disposed) return;
-        // 双击序列以尾随的抬起消息结束时，不再把刚被双击关闭的菜单重新打开
-        if (_lastDoubleClickAt is { } doubleClickedAt && Environment.TickCount64 - doubleClickedAt <= _doubleClickTime) return;
-        // 菜单刚因点击托盘图标或其他位置而关闭：这次点击用于收起菜单，不再延迟重开
-        if (_menu.WasRecentlyDismissed) return;
-        // 延迟到双击判定窗口结束后再切换菜单，避免首次点击弹出的菜单干扰双击
-        int generation = ++_clickGeneration;
-        _ = ToggleMenuAfterDelayAsync(generation);
-    }
-
-    async Task ToggleMenuAfterDelayAsync(int generation)
-    {
-        await Task.Delay((int)_doubleClickTime).ConfigureAwait(false);
         _callbacks.Post(() =>
         {
-            if (_disposed || generation != _clickGeneration) return;
+            if (_disposed) return;
+            // 菜单刚因点击托盘图标或其他位置而关闭：这次点击用于收起菜单，不再重新展开
+            if (_menu.WasRecentlyDismissed) return;
             try
             {
                 _menu.Toggle();
@@ -120,22 +85,6 @@ public sealed class TrayService : IDisposable
                 AppLog.Warn("Tray menu failed: " + ex.Message);
             }
         });
-    }
-
-    void OnIconDoubleClicked()
-    {
-        if (_disposed) return;
-        _clickGeneration++;
-        _lastDoubleClickAt = Environment.TickCount64;
-        _menu.Close();
-        try
-        {
-            _callbacks.Open();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn("Tray open failed: " + ex.Message);
-        }
     }
 
     void ApplyIcon(AppIconState state)
@@ -212,7 +161,6 @@ public sealed class TrayService : IDisposable
         _timer = null;
         _live.StatusChanged -= _statusHandler;
         _icon.Clicked -= OnIconClicked;
-        _icon.DoubleClicked -= OnIconDoubleClicked;
         _menu.Dispose();
         _icon.IsVisible = false;
         _icon.Dispose();

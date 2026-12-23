@@ -190,7 +190,7 @@ public partial class TrayMenuView
 
     static string KbdClass(string part)
     {
-        bool modifier = part is "Ctrl" or "Alt" or "Shift" or "Win";
+        bool modifier = part is "Ctrl" or "Alt" or "Shift" or "Win" or "Cmd";
         return modifier ? "kt-kbd kt-kbd-sm kt-kbd-mod" : "kt-kbd kt-kbd-sm";
     }
 }
