@@ -1,0 +1,132 @@
+using System.Text;
+using AwAUI.Platform;
+
+namespace KeyTrace.Services;
+
+/// <summary>全局快捷键组合的解析、校验与显示格式化。</summary>
+public static class Hotkeys
+{
+    public const string DefaultGestureText = "Control+Alt+KeyP";
+
+    public static bool TryParse(string? text, out GlobalHotKeyGesture gesture)
+    {
+        gesture = default;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        KeyModifiers modifiers = KeyModifiers.None;
+        PhysicalKey key = PhysicalKey.Unknown;
+        foreach (string part in text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            switch (part.ToLowerInvariant())
+            {
+                case "ctrl" or "control":
+                    modifiers |= KeyModifiers.Control;
+                    continue;
+                case "alt":
+                    modifiers |= KeyModifiers.Alt;
+                    continue;
+                case "shift":
+                    modifiers |= KeyModifiers.Shift;
+                    continue;
+                case "meta" or "win":
+                    modifiers |= KeyModifiers.Meta;
+                    continue;
+            }
+            if (key != PhysicalKey.Unknown) return false;
+            if (!Enum.TryParse(part, ignoreCase: true, out key)) return false;
+        }
+        if (modifiers == KeyModifiers.None || !IsSupportedKey(key)) return false;
+        gesture = new GlobalHotKeyGesture(key, modifiers);
+        return true;
+    }
+
+    public static bool TryFromKeyEvent(PhysicalKey key, KeyModifiers modifiers, out GlobalHotKeyGesture gesture)
+    {
+        gesture = default;
+        KeyModifiers primary = modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Meta);
+        if (primary == KeyModifiers.None || !IsSupportedKey(key)) return false;
+        gesture = new GlobalHotKeyGesture(key, primary);
+        return true;
+    }
+
+    static bool IsFunctionKey(PhysicalKey key) => key is (>= PhysicalKey.F1 and <= PhysicalKey.F12) or (>= PhysicalKey.F13 and <= PhysicalKey.F24);
+
+    /// <summary>与平台全局快捷键实现（Win32 RegisterHotKey）一致的可注册按键范围。</summary>
+    public static bool IsSupportedKey(PhysicalKey key)
+        => IsFunctionKey(key)
+            || key is (>= PhysicalKey.KeyA and <= PhysicalKey.KeyZ)
+                or (>= PhysicalKey.Digit0 and <= PhysicalKey.Digit9)
+                or PhysicalKey.Space or PhysicalKey.Enter or PhysicalKey.Tab or PhysicalKey.Escape or PhysicalKey.Backspace
+                or PhysicalKey.Delete or PhysicalKey.Insert or PhysicalKey.Home or PhysicalKey.End
+                or PhysicalKey.PageUp or PhysicalKey.PageDown
+                or PhysicalKey.ArrowLeft or PhysicalKey.ArrowUp or PhysicalKey.ArrowRight or PhysicalKey.ArrowDown
+                or PhysicalKey.PrintScreen or PhysicalKey.Pause
+                or PhysicalKey.Minus or PhysicalKey.Equal or PhysicalKey.BracketLeft or PhysicalKey.BracketRight
+                or PhysicalKey.Backslash or PhysicalKey.Semicolon or PhysicalKey.Quote or PhysicalKey.Backquote
+                or PhysicalKey.Comma or PhysicalKey.Period or PhysicalKey.Slash;
+
+    /// <summary>例如 “Ctrl + Alt + P”。</summary>
+    public static string Format(GlobalHotKeyGesture gesture)
+    {
+        StringBuilder sb = new();
+        if ((gesture.Modifiers & KeyModifiers.Control) != 0) sb.Append("Ctrl + ");
+        if ((gesture.Modifiers & KeyModifiers.Alt) != 0) sb.Append("Alt + ");
+        if ((gesture.Modifiers & KeyModifiers.Shift) != 0) sb.Append("Shift + ");
+        if ((gesture.Modifiers & KeyModifiers.Meta) != 0) sb.Append("Win + ");
+        return sb.Append(KeyLabel(gesture.Key)).ToString();
+    }
+
+    /// <summary>把偏好里保存的快捷键文本格式化为可读文本；空字符串或非法值返回 null。</summary>
+    public static string? FormatText(string? gestureText)
+        => TryParse(gestureText, out GlobalHotKeyGesture gesture) ? Format(gesture) : null;
+
+    public static string KeyLabel(PhysicalKey key)
+    {
+        if (key is >= PhysicalKey.KeyA and <= PhysicalKey.KeyZ) return ((char)('A' + (key - PhysicalKey.KeyA))).ToString();
+        if (key is >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9) return ((char)('0' + (key - PhysicalKey.Digit0))).ToString();
+        if (key is >= PhysicalKey.F1 and <= PhysicalKey.F12) return "F" + (key - PhysicalKey.F1 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (key is >= PhysicalKey.F13 and <= PhysicalKey.F24) return "F" + (key - PhysicalKey.F13 + 13).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return key switch
+        {
+            PhysicalKey.Space => "Space",
+            PhysicalKey.Enter => "Enter",
+            PhysicalKey.Tab => "Tab",
+            PhysicalKey.Escape => "Esc",
+            PhysicalKey.Backspace => "Backspace",
+            PhysicalKey.Delete => "Delete",
+            PhysicalKey.Insert => "Insert",
+            PhysicalKey.Home => "Home",
+            PhysicalKey.End => "End",
+            PhysicalKey.PageUp => "PgUp",
+            PhysicalKey.PageDown => "PgDn",
+            PhysicalKey.ArrowLeft => "←",
+            PhysicalKey.ArrowUp => "↑",
+            PhysicalKey.ArrowRight => "→",
+            PhysicalKey.ArrowDown => "↓",
+            PhysicalKey.PrintScreen => "PrtSc",
+            PhysicalKey.Pause => "Pause",
+            PhysicalKey.Minus => "-",
+            PhysicalKey.Equal => "=",
+            PhysicalKey.BracketLeft => "[",
+            PhysicalKey.BracketRight => "]",
+            PhysicalKey.Backslash => "\\",
+            PhysicalKey.Semicolon => ";",
+            PhysicalKey.Quote => "'",
+            PhysicalKey.Backquote => "`",
+            PhysicalKey.Comma => ",",
+            PhysicalKey.Period => ".",
+            PhysicalKey.Slash => "/",
+            _ => key.ToString(),
+        };
+    }
+
+    /// <summary>组合键位掩码（1=Ctrl，2=Alt，4=Shift，8=Meta）转为可读文本。</summary>
+    public static string ComboPrefix(int mods)
+    {
+        StringBuilder sb = new();
+        if ((mods & 1) != 0) sb.Append("Ctrl + ");
+        if ((mods & 2) != 0) sb.Append("Alt + ");
+        if ((mods & 4) != 0) sb.Append("Shift + ");
+        if ((mods & 8) != 0) sb.Append("Win + ");
+        return sb.ToString();
+    }
+}

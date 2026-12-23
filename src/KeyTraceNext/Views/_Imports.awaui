@@ -1,9 +1,0 @@
-@using System.Globalization
-@using AwA.Arc
-@using AwA.Arc.Fonts
-@using AwA.Arc.Motion
-@using AwAUI.Svg
-@using KeyTraceNext.Models
-@using KeyTraceNext.Native
-@using KeyTraceNext.Services
-@using SharpHook.Data

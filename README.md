@@ -1,6 +1,32 @@
-# KeyTraceNext
+# KeyTrace · 键鼠使用统计
 
-基于 **AwAUI + AwA.Arc + .NET 11 + C# 14** 的键盘 / 鼠标使用统计桌面工具，参考 KeyTrace 的功能定位，但在统计维度、交互细节与界面设计上做了全面升级。
+> 基于 **AwAUI + AwA.Arc + .NET 11 + C# 14** 构建的键盘 / 鼠标使用统计桌面工具，**AwAUI 24 小时 AI 造物赛**参赛作品 `#AwAUI24H`。
+
+KeyTrace 在后台通过全局输入钩子静默记录每一次按键、鼠标点击、滚轮与指针移动，数据只保存在本机 SQLite 中；界面全部由 AwAUI + AwA.Arc 实现，采用「Aurora Glass」极光玻璃视觉风格与浅色 / 深色双主题，把分时活跃趋势、104 键键盘热力图、交互式鼠标热力图、输入事件流与数据洞察整合在同一个桌面应用里，帮助你了解自己的输入习惯与工作节奏。
+
+## 界面截图
+
+> 以下截图由项目自带的无头渲染工具 `tools/KeyTrace.Preview` 对真实界面实际渲染生成（用法见「无头预览」）。
+
+| 总览 · 浅色 | 总览 · 深色 |
+| --- | --- |
+| ![总览 · 浅色](docs/screenshots/dashboard-light.png) | ![总览 · 深色](docs/screenshots/dashboard-dark.png) |
+
+| 键盘热力图 · 浅色 | 键盘热力图 · 深色 |
+| --- | --- |
+| ![键盘热力图 · 浅色](docs/screenshots/keyboard-light.png) | ![键盘热力图 · 深色](docs/screenshots/keyboard-dark.png) |
+
+| 鼠标分析 · 深色 | 输入记录 · 浅色 |
+| --- | --- |
+| ![鼠标分析 · 深色](docs/screenshots/mouse-dark.png) | ![输入记录 · 浅色](docs/screenshots/history-light.png) |
+
+| 设置 · 浅色 | 设置 · 深色 |
+| --- | --- |
+| ![设置 · 浅色](docs/screenshots/settings-light.png) | ![设置 · 深色](docs/screenshots/settings-dark.png) |
+
+| 托盘菜单 · 浅色 | 托盘菜单 · 深色 |
+| --- | --- |
+| ![托盘菜单 · 浅色](docs/screenshots/tray-light.png) | ![托盘菜单 · 深色](docs/screenshots/tray-dark.png) |
 
 ## 界面实现（AwA.Arc）
 
@@ -30,39 +56,24 @@
 - **健壮性**：钩子异常退出自动重启；系统锁屏 / 睡眠自动暂停并在恢复后继续；托盘图标随记录状态变色（记录中 / 已暂停 / 异常），左键单击在系统双击判定间隔后唤出与主界面同风格的自绘托盘菜单（不干扰双击），双击打开主面板——极光 Hero 展示记录状态、时钟与今日按键 / 点击 / 滚轮汇总，操作行提供打开主面板、设置、暂停 / 继续记录（附当前快捷键键帽）、打开数据目录与退出，GPU 渲染下为带圆角投影的透明窗口，软件渲染或透明不可用时自动回退为不透明窗口；弹窗会主动激活到前台，点击其他位置或失焦自动关闭（前台激活被系统拒绝时轮询菜单外部鼠标点击兜底关闭）；单实例运行，重复启动唤起已有窗口。
 - **其他**：图标全部以代码超采样光栅化生成，无图片资源依赖。
 
-## 测试
+## 运行步骤
 
-`tests/KeyTraceNext.Tests` 使用 xUnit 覆盖核心逻辑（范围计算、快捷键解析与格式化、偏好持久化、实时状态、SQLite 存储与分页 / 备份恢复 / 清理、导出 CSV / JSON、旧库回溯等）：
+### 环境要求
 
-```powershell
-dotnet test tests/KeyTraceNext.Tests/KeyTraceNext.Tests.csproj -c Debug
-```
+- **.NET SDK 11.0.100**（`global.json` 已固定 `11.0.100` 并设置 `rollForward: latestFeature`，更新的 11.0.x 功能带亦可直接使用）
+- Windows 10 / 11 x64（本项目在 Windows 11 x64 上开发与验证；工程已按 AwAUI 平台条件引用 Windows / macOS / Linux 桌面后端，SharpHook 与 AwAUI 本身均为跨平台库）
+- 无需单独安装数据库：SQLite 由 `Microsoft.Data.Sqlite` 内嵌，首次运行自动建库
 
-> 注意需使用 Debug 配置运行测试（Release 配置启用了 NativeAOT 发布属性）。
+### 启动命令
 
-## 项目结构
-
-```
-KeyTraceNext/
-├─ KeyTraceNext.slnx
-├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
-├─ global.json                    # SDK 11.0.100
-├─ src/KeyTraceNext/
-│  ├─ Program.cs / App.cs         # 入口与 AwAUI 应用生命周期
-│  ├─ Models/                     # 统计模型、偏好、时间范围
-│  ├─ Native/                     # 键位目录、矢量图标、应用/托盘图标光栅化、原生托盘宿主、权限检查
-│  ├─ Services/                   # 记录服务、SQLite 存储、实时状态、托盘服务与菜单宿主、自启动、组合根
-│  ├─ Styles/app.css              # 全局设计系统（含深色主题）
-│  └─ Views/                      # *.awaui 标记页面 + code-behind
-├─ tests/KeyTraceNext.Tests/      # xUnit 自动化测试
-└─ tools/KeyTraceNext.Preview/    # 无头渲染工具：把任意页面渲染为 PNG
-```
-
-## 运行
+在仓库根目录（包含 `KeyTrace.slnx`）执行：
 
 ```powershell
-dotnet run --project src/KeyTraceNext
+# 还原依赖并启动桌面应用
+dotnet run --project src/KeyTrace
 ```
+
+首次启动会在 `%LocalAppData%\KeyTrace` 自动创建 `keytrace.db`（SQLite 数据库）、`preferences.json`（偏好设置）与 `logs/`（运行日志）。默认关闭主窗口会最小化到系统托盘继续记录，可在「设置 → 启动与托盘」中调整。
 
 可选启动参数：
 
@@ -72,14 +83,43 @@ dotnet run --project src/KeyTraceNext
 | `--devtools` | 启动时打开 AwAUI DevTools 面板 |
 | `--autostart` | 开机自启动调用；配合设置中的「静默启动」只驻留托盘 |
 
-数据存储位置：`%LocalAppData%\KeyTraceNext`（SQLite 数据库、日志、偏好设置）。
+不想安装 .NET SDK 时，可按「发布」一节的命令生成 NativeAOT 独立可执行文件，双击即可运行。
+
+## 测试
+
+`tests/KeyTrace.Tests` 使用 xUnit 覆盖核心逻辑（范围计算、快捷键解析与格式化、偏好持久化、实时状态、SQLite 存储与分页 / 备份恢复 / 清理、导出 CSV / JSON、旧库回溯等，共 136 个用例）：
+
+```powershell
+dotnet test tests/KeyTrace.Tests/KeyTrace.Tests.csproj -c Debug
+```
+
+> 注意需使用 Debug 配置运行测试（Release 配置启用了 NativeAOT 发布属性）。
+
+## 项目结构
+
+```
+KeyTrace/
+├─ KeyTrace.slnx
+├─ Directory.Build.props          # net11.0 / LangVersion latest / Nullable enable
+├─ global.json                    # SDK 11.0.100
+├─ docs/screenshots/              # README 界面截图
+├─ src/KeyTrace/
+│  ├─ Program.cs / App.cs         # 入口与 AwAUI 应用生命周期
+│  ├─ Models/                     # 统计模型、偏好、时间范围
+│  ├─ Native/                     # 键位目录、矢量图标、应用/托盘图标光栅化、原生托盘宿主、权限检查
+│  ├─ Services/                   # 记录服务、SQLite 存储、实时状态、托盘服务与菜单宿主、自启动、组合根
+│  ├─ Styles/app.css              # 全局设计系统（含深色主题）
+│  └─ Views/                      # *.awaui 标记页面 + code-behind
+├─ tests/KeyTrace.Tests/          # xUnit 自动化测试
+└─ tools/KeyTrace.Preview/        # 无头渲染工具：把任意页面渲染为 PNG
+```
 
 ## 无头预览
 
-`tools/KeyTraceNext.Preview` 使用 AwAUI.Headless 将页面离线渲染为 PNG，便于视觉回归与截图：
+`tools/KeyTrace.Preview` 使用 AwAUI.Headless 将页面离线渲染为 PNG，便于视觉回归与生成截图：
 
 ```powershell
-dotnet run --project tools/KeyTraceNext.Preview -- --page dashboard --theme light --out preview/dashboard-light.png
+dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --out preview/dashboard-light.png
 ```
 
 | 参数 | 默认 | 说明 |
@@ -100,10 +140,35 @@ dotnet run --project tools/KeyTraceNext.Preview -- --page dashboard --theme ligh
 Release 配置默认启用 NativeAOT，发布产物为原生可执行文件（目标机器无需安装 .NET 运行时）：
 
 ```powershell
-dotnet publish src/KeyTraceNext -c Release -r win-x64 -o artifacts/KeyTraceNext-1.0.0-win-x64
+dotnet publish src/KeyTrace -c Release -r win-x64 -o artifacts/KeyTrace-1.0.0-win-x64
 ```
 
-产物约 22 MB：`KeyTraceNext.exe`（NativeAOT 编译，约 18.5 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。
+产物约 22 MB：`KeyTrace.exe`（NativeAOT 编译，约 18.5 MB）、`e_sqlite3.dll`、`uiohook.dll`，三个文件放在同一目录即可运行。`artifacts/` 已在 `.gitignore` 中排除，不随仓库提交，需按上述命令在本地生成。
 
 - 进一步压缩体积：追加 `-p:SizeOptimized=true`（启用 InvariantGlobalization 并裁剪 DevTools / 诊断功能）。
 - 发布托管版本：追加 `-p:PublishAot=false`。
+
+## 第三方库声明
+
+本项目引用的第三方库如下（均为通过 NuGet 引入的开源库，仅作功能依赖，未修改其源码）：
+
+| 名称 | 版本 | 用途 | 许可证 / 来源 |
+| --- | --- | --- | --- |
+| AwAUI（元包）及同系列 `AwAUI.Markup`、`AwAUI.DevTools`、`AwAUI.Headless`、`AwAUI.Imaging`、`AwAUI.Tailwind` | 0.2.26 | 跨平台 UI 引擎、`.awaui` 组件编译、自绘渲染（GPU / 软件）、无头渲染、Tailwind v4 样式编译、DevTools | AwAUI 官方包，作者 AwAUI，仓库 <https://github.com/AwAUI/AwAUI>（NuGet 包未声明 license 字段） |
+| `AwAUI.Desktop.Windows` / `AwAUI.Desktop.macOS` / `AwAUI.Desktop.Linux` | 0.2.26 | 按目标平台条件引用的 AwAUI 桌面窗口后端与渲染器 | 同上 |
+| AwA.Arc（`AwAUI.Arc`） | 0.1.16 | Arc 设计系统组件、主题 token、Arc Charts 图表 | MIT，<https://github.com/AwAUI/AwA.Arc> |
+| `AwAUI.Arc.Fonts` | 0.1.16 | 内置 Geist / Geist Mono 字体及字体注册（字体本体为 SIL OFL 1.1，Vercel） | MIT，<https://github.com/AwAUI/AwA.Arc> |
+| `SharpHook.Reactive` | 8.0.3 | 跨平台全局键盘 / 鼠标钩子（运行时随包分发 `uiohook.dll`，即 libuiohook） | MIT，Tolik Pylypchuk，<https://sharphook.tolik.io/> |
+| `Microsoft.Data.Sqlite` | 11.0.1 | 本地 SQLite 存储（运行时随包分发 `e_sqlite3.dll`，SQLite 本体为 Public Domain） | MIT，Microsoft |
+| `xunit` / `xunit.runner.visualstudio` | 2.9.3 / 3.1.0 | 单元测试框架与运行器（仅测试工程） | Apache-2.0 |
+| `Microsoft.NET.Test.Sdk` | 17.13.0 | 测试宿主（仅测试工程） | MIT，Microsoft |
+
+## 素材与字体说明
+
+- **图标**：应用图标、托盘图标以及界面内的全部矢量图标均由代码在运行时超采样光栅化生成（见 `src/KeyTrace/Native/IconFactory.cs`、`src/KeyTrace/Native/AppIcons.cs`），仓库不包含任何外部图片资源。
+- **字体**：界面字体为 AwA.Arc 自带的 Geist / Geist Mono（SIL OFL 1.1，Vercel），通过 `AwAUI.Arc.Fonts` 包引入。
+- **图形**：图表、键盘热力图、鼠标示意图、托盘菜单背景等全部由 AwAUI / AwA.Arc 实时绘制；未使用外部音乐、视频或其他第三方素材。
+
+## AI 工具声明
+
+按赛事规则要求注明：本项目使用的 AI 工具为 **Qoder**（QoderCN 桌面端 AI 编程助手）。活动期间的需求拆解、核心 UI 与业务代码编写、自动化测试补充、问题排查与文档整理均由作者与 Qoder 协作完成。

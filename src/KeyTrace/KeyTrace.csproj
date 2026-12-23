@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>KeyTrace</RootNamespace>
+    <AssemblyName>KeyTrace</AssemblyName>
+    <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
+    <EnableDefaultAwauiItems>false</EnableDefaultAwauiItems>
+    <AwAUIDesktopRuntime Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</AwAUIDesktopRuntime>
+    <AwAUIDesktopRuntime Condition="'$(AwAUIDesktopRuntime)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win</AwAUIDesktopRuntime>
+    <AwAUIDesktopRuntime Condition="'$(AwAUIDesktopRuntime)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx</AwAUIDesktopRuntime>
+    <AwAUIDesktopRuntime Condition="'$(AwAUIDesktopRuntime)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux</AwAUIDesktopRuntime>
+  </PropertyGroup>
+
+  <!-- Release 发布默认启用 NativeAOT 并剥离符号；需要托管发布时可传 -p:PublishAot=false -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishAot>true</PublishAot>
+    <StripSymbols>true</StripSymbols>
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Views/**/*.awaui" AwAUITailwind="Source" />
+    <AwAUITailwindStylesheet Include="Styles/app.css" ClassName="KeyTraceTailwind" />
+    <AwAUITailwindSource Include="**/*.cs" Exclude="obj/**;bin/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="KeyTrace.Tests" />
+    <InternalsVisibleTo Include="KeyTrace.Preview" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI" Version="0.2.26" />
+    <PackageReference Include="AwAUI.Arc" Version="0.1.16" />
+    <PackageReference Include="AwAUI.Arc.Fonts" Version="0.1.16" />
+    <PackageReference Include="AwAUI.Markup" Version="0.2.26" />
+    <PackageReference Include="AwAUI.DevTools" Version="0.2.26" />
+    <PackageReference Include="SharpHook.Reactive" Version="8.0.3" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Desktop.Windows" Version="0.2.26"
+                      Condition="$([System.String]::Copy('$(AwAUIDesktopRuntime)').StartsWith('win'))" />
+    <PackageReference Include="AwAUI.Desktop.macOS" Version="0.2.26"
+                      Condition="$([System.String]::Copy('$(AwAUIDesktopRuntime)').StartsWith('osx'))" />
+    <PackageReference Include="AwAUI.Desktop.Linux" Version="0.2.26"
+                      Condition="$([System.String]::Copy('$(AwAUIDesktopRuntime)').StartsWith('linux'))" />
+  </ItemGroup>
+</Project>
