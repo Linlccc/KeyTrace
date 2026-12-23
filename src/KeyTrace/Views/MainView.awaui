@@ -8,12 +8,10 @@
                 <div class="kt-chrome-light kt-light-sea"></div>
             </div>
         }
-        <div class="kt-titlebar-brand">
-            <Icon Document="@AppIcons.LogoMark" Size="16px" />
+        <div class="kt-titlebar-caption">
             <text class="kt-titlebar-title">KeyTrace</text>
             <text class="kt-titlebar-sub">键鼠使用统计</text>
         </div>
-        <div class="kt-titlebar-drag"></div>
         @if (ShowCaptionButtons)
         {
             <div class="kt-titlebar-actions">
@@ -30,119 +28,114 @@
         }
     </div>
 
-    <div class="flex min-h-0 flex-1 overflow-hidden">
-        <div class="kt-sidebar relative z-10 flex w-[240px] shrink-0 flex-col px-3 py-4">
-            <div class="flex items-center gap-2 px-1 pb-2">
-                <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
-                    <Icon Document="@AppIcons.LogoMark" Size="32px" />
-                </div>
-                <div class="flex min-w-0 flex-col gap-1">
-                    <text class="kt-side-title truncate">KeyTrace</text>
-                    <text class="kt-side-sub truncate">键鼠使用统计</text>
-                </div>
+    <div class="kt-hud">
+        <div class="kt-hud-brand">
+            <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
+                <Icon Document="@AppIcons.LogoMark" Size="32px" />
             </div>
-
-            <div class="kt-side-label flex items-center gap-2 px-2 pb-1 pt-4">
-                <text>索引</text>
-                <div class="kt-side-rule h-[2px] flex-1"></div>
-                <text>05</text>
+            <div class="flex min-w-0 flex-col gap-1">
+                <text class="kt-hud-brand-title truncate">KeyTrace</text>
+                <text class="kt-hud-brand-sub truncate">键鼠使用统计</text>
             </div>
-            <div class="flex flex-col gap-1">
-                @foreach (var item in NavItems)
-                {
-                    <div @key="item.Id" class="@NavItemClass(item.Id)" role="button" tabindex="0" @onclick="() => Navigate(item.Id)">
-                        <text class="kt-nav-code w-5 shrink-0">@item.Code</text>
-                        <Icon Document="@item.Icon" Size="16px" />
-                        <text class="flex-1 truncate text-left">@item.Label</text>
-                    </div>
-                }
-            </div>
-
-            <div class="flex-1"></div>
-
-            <div class="kt-side-status">
-                <div class="flex items-center gap-2">
-                    <div class="@StatusDotClass()"></div>
-                    <text class="kt-side-status-title truncate">@LiveStatusTitle</text>
-                </div>
-                <text class="kt-side-detail">@LiveStatusDetail</text>
-                @if (CanTogglePause)
-                {
-                    <div class="kt-side-toggle" role="button" tabindex="0" @onclick="OnTogglePause">
-                        <Icon Document="@PauseButtonIcon" Size="16px" />
-                        <text>@PauseButtonLabel</text>
-                    </div>
-                }
-            </div>
-            <text class="kt-side-foot">v@(AppConstants.Version) · AwAUI</text>
         </div>
-
-        <div class="relative z-10 flex min-w-0 flex-1 flex-col">
-            <div class="kt-topbar flex shrink-0 items-center justify-between gap-4 px-7 py-3">
-                <div class="flex min-w-0 items-center gap-3">
-                    <div class="kt-sheet-code">
-                        <text>@CurrentCode</text>
-                    </div>
-                    <div class="flex min-w-0 flex-col gap-1">
-                        <text class="kt-top-title truncate">@CurrentTitle</text>
-                        <text class="kt-top-sub truncate">@CurrentSubtitle</text>
-                    </div>
-                </div>
-                @if (ShowRangeSelector)
+        <div class="kt-hud-sep"></div>
+        <div class="kt-hud-stage">
+            <div class="kt-hud-code">
+                <text>@CurrentCode</text>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+                <text class="kt-hud-title truncate">@CurrentTitle</text>
+                <text class="kt-hud-sub truncate">@CurrentSubtitle</text>
+            </div>
+        </div>
+        <div class="kt-hud-spacer"></div>
+        @if (ShowRangeSelector)
+        {
+            <div class="kt-range" role="tablist">
+                @foreach (var kind in RangeKinds)
                 {
-                    <div class="kt-range" role="tablist">
-                        @foreach (var kind in RangeKinds)
-                        {
-                            <div @key="kind" class="@RangeOptionClass(kind)" role="tab" tabindex="0" @onclick="() => SelectRange(kind)">
-                                <text>@RangeSelection.KindLabel(kind)</text>
-                            </div>
-                        }
+                    <div @key="kind" class="@RangeOptionClass(kind)" role="tab" tabindex="0" @onclick="() => SelectRange(kind)">
+                        <text>@RangeSelection.KindLabel(kind)</text>
                     </div>
                 }
             </div>
+        }
+        <div class="kt-hud-clock">
+            <text class="kt-hud-time">@ClockText</text>
+            <text class="kt-hud-date">@DateText</text>
+        </div>
+    </div>
 
-            <div class="kt-content">
-                <div class="kt-page mx-auto w-full max-w-[1360px] px-7 py-6">
-                    @if (ShowRangeSelector && IsCustomRange)
-                    {
-                        <div class="kt-range-bar flex flex-wrap items-center gap-3">
-                            <text class="kt-range-tag">RANGE</text>
-                            <text class="kt-text-strong">开始日期</text>
-                            <div class="w-[176px] shrink-0">
-                                <KtDatePicker Value="@CustomStartDate" ValueChanged="OnCustomStartChanged" />
-                            </div>
-                            <text class="kt-text-muted">至</text>
-                            <text class="kt-text-strong">结束日期</text>
-                            <div class="w-[176px] shrink-0">
-                                <KtDatePicker Value="@CustomEndDate" ValueChanged="OnCustomEndChanged" />
-                            </div>
-                            <div class="min-w-[12px] flex-1"></div>
-                            <text class="kt-text-muted">选择起止日期后自动刷新统计</text>
-                        </div>
-                    }
-
-                    @if (ActivePageId == "keyboard")
-                    {
-                        <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
-                    }
-                    else if (ActivePageId == "mouse")
-                    {
-                        <MousePage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
-                    }
-                    else if (ActivePageId == "history")
-                    {
-                        <HistoryPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
-                    }
-                    else if (ActivePageId == "settings")
-                    {
-                        <SettingsPage />
-                    }
-                    else
-                    {
-                        <DashboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
-                    }
+    <div class="kt-content">
+        <div class="kt-page mx-auto w-full max-w-[1360px] px-7 py-6">
+            @if (ShowRangeSelector && IsCustomRange)
+            {
+                <div class="kt-range-bar flex flex-wrap items-center gap-3">
+                    <text class="kt-range-tag">RANGE</text>
+                    <text class="kt-text-strong">开始日期</text>
+                    <div class="w-[176px] shrink-0">
+                        <KtDatePicker Value="@CustomStartDate" ValueChanged="OnCustomStartChanged" />
+                    </div>
+                    <text class="kt-text-muted">至</text>
+                    <text class="kt-text-strong">结束日期</text>
+                    <div class="w-[176px] shrink-0">
+                        <KtDatePicker Value="@CustomEndDate" ValueChanged="OnCustomEndChanged" />
+                    </div>
+                    <div class="min-w-[12px] flex-1"></div>
+                    <text class="kt-text-muted">选择起止日期后自动刷新统计</text>
                 </div>
+            }
+
+            @if (ActivePageId == "keyboard")
+            {
+                <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "mouse")
+            {
+                <MousePage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "history")
+            {
+                <HistoryPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+            else if (ActivePageId == "settings")
+            {
+                <SettingsPage />
+            }
+            else
+            {
+                <DashboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+            }
+        </div>
+    </div>
+
+    <div class="kt-hotbar">
+        <div class="kt-hotbar-status">
+            <div class="flex items-center gap-2">
+                <div class="@StatusDotClass()"></div>
+                <text class="kt-hotbar-status-title truncate">@LiveStatusTitle</text>
             </div>
+            <text class="kt-hotbar-status-detail truncate">@LiveStatusDetail</text>
+        </div>
+        <div class="kt-hotbar-nav">
+            @foreach (var item in NavItems)
+            {
+                <div @key="item.Id" class="@NavItemClass(item.Id)" role="button" tabindex="0" @onclick="() => Navigate(item.Id)">
+                    <text class="kt-hotbar-code">@item.Code</text>
+                    <Icon Document="@item.Icon" Size="16px" />
+                    <text class="kt-hotbar-label">@item.Label</text>
+                </div>
+            }
+        </div>
+        <div class="kt-hotbar-actions">
+            <text class="kt-hotbar-version">v@(AppConstants.Version) · AwAUI</text>
+            @if (CanTogglePause)
+            {
+                <div class="kt-hotbar-toggle" role="button" tabindex="0" @onclick="OnTogglePause">
+                    <Icon Document="@PauseButtonIcon" Size="16px" />
+                    <text>@PauseButtonLabel</text>
+                </div>
+            }
         </div>
     </div>
 </div>

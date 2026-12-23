@@ -37,6 +37,7 @@ public partial class MainView
     readonly State<int> _liveRev = new(0);
     readonly State<int> _prefsRev = new(0);
     readonly State<int> _windowRev = new(0);
+    readonly State<DateTime> _now = new(DateTime.Now);
 
     readonly object _reloadGate = new();
     Window? _titleBarWindow;
@@ -86,6 +87,10 @@ public partial class MainView
     }
 
     string RangeOptionClass(RangeKind kind) => kind == ActiveKind ? "kt-range-item is-active" : "kt-range-item";
+
+    string ClockText => _now.Value.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
+    string DateText => Fmt.ShortDate(_now.Value) + " " + Fmt.Weekday(_now.Value);
 
     DateOnly? CustomStartDate
     {
@@ -185,7 +190,7 @@ public partial class MainView
         };
     }
 
-    string NavItemClass(string id) => ActivePageId == id ? "kt-nav-item is-active" : "kt-nav-item";
+    string NavItemClass(string id) => ActivePageId == id ? "kt-hotbar-slot is-active" : "kt-hotbar-slot";
 
     bool IsWindowMaximized
     {
@@ -309,7 +314,11 @@ public partial class MainView
         if (AppServices.IsUiActive) RequestReload();
     }
 
-    void OnTick() => AppServices.Range.Refresh(DateTime.Now);
+    void OnTick()
+    {
+        _now.Value = DateTime.Now;
+        AppServices.Range.Refresh(DateTime.Now);
+    }
 
     void OnLiveStatusChanged() => _liveRev.Value++;
 
