@@ -19,7 +19,6 @@ public static class AppHost
     static RecordService? s_record;
     static SessionMonitor? s_session;
     static TrayService? s_tray;
-    static Timer? s_trayDelay;
     static GlobalHotKeyRegistration? s_hotkey;
     static string s_appliedHotkey = "";
     static Timer? s_maintenanceTimer;
@@ -100,18 +99,7 @@ public static class AppHost
         s_appliedHotkey = prefs.Hotkey;
         ApplyHotkey();
 
-        if (s_platform is not null)
-        {
-            if (OperatingSystem.IsMacOS())
-            {
-                // macOS 26 的场景化菜单栏项要求在 NSApplication 完成启动并进入主 RunLoop 后创建，过早创建会被系统放到屏幕外
-                s_trayDelay = new Timer(_ => PostToUi(CreateTray), null, TimeSpan.FromMilliseconds(500), Timeout.InfiniteTimeSpan);
-            }
-            else
-            {
-                CreateTray();
-            }
-        }
+        if (s_platform is not null) CreateTray();
 
         prefs.Changed += OnPreferencesChanged;
         ThemeManager.SystemThemeChanged += OnSystemThemeChanged;
@@ -137,8 +125,6 @@ public static class AppHost
     static void CreateTray()
     {
         if (s_tray is not null || s_shuttingDown || s_platform is null) return;
-        s_trayDelay?.Dispose();
-        s_trayDelay = null;
         s_tray = TrayService.TryCreate(s_platform, AppServices.Live, new TrayCallbacks(
             TodayTotals: QueryTodayTotalsAsync,
             Post: PostToUi,
@@ -325,8 +311,6 @@ public static class AppHost
         s_maintenanceTimer = null;
         ThemeManager.SystemThemeChanged -= OnSystemThemeChanged;
         DetachAppearance();
-        s_trayDelay?.Dispose();
-        s_trayDelay = null;
         s_tray?.Dispose();
         s_tray = null;
         s_hotkey?.Dispose();

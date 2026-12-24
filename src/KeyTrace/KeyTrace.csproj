@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>KeyTrace</RootNamespace>
     <AssemblyName>KeyTrace</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets/Icons/keytrace.ico</ApplicationIcon>
     <AwAUIMarkupBuiltInNamespaces>none</AwAUIMarkupBuiltInNamespaces>
     <EnableDefaultAwauiItems>false</EnableDefaultAwauiItems>

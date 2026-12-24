@@ -196,6 +196,8 @@ public partial class MainView
 
     string NavItemClass(string id) => ActivePageId == id ? "kt-hotbar-slot is-active" : "kt-hotbar-slot";
 
+    bool IsMacChrome => OperatingSystem.IsMacOS();
+
     bool IsWindowMaximized
     {
         get

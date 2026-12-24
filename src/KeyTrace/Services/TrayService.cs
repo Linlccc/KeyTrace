@@ -59,7 +59,9 @@ public sealed class TrayService : IDisposable
         if (provider is null) return null;
         try
         {
-            return new TrayService(provider.Create(), platform, live, callbacks, preferTransparent);
+            // macOS 的 AwAUI 内置 NSStatusItem 在 macOS 26 上偶发不显示，改用同事件模型的本地状态栏实现
+            TrayIcon icon = OperatingSystem.IsMacOS() ? new MacStatusTrayIcon() : provider.Create();
+            return new TrayService(icon, platform, live, callbacks, preferTransparent);
         }
         catch (Exception ex)
         {

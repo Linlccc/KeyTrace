@@ -807,6 +807,30 @@
   .kt-light-gold { background-color: var(--kt-gold-2); }
   .kt-light-sea { background-color: var(--kt-sea-2); }
 
+  /* macOS 标题栏：左侧三色灯直接作为关闭 / 最小化 / 最大化按钮 */
+  .kt-titlebar-lights-mac {
+    gap: 0;
+    margin-left: 8px;
+  }
+
+  .kt-light-btn {
+    display: flex;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .kt-titlebar-lights-mac .kt-chrome-light {
+    width: 12px;
+    height: 12px;
+  }
+
+  .kt-light-btn:hover { border-color: var(--kt-hero-fg); }
+  .kt-light-btn:focus-visible { outline-offset: -3px; }
+
   .kt-hero-tag {
     display: inline-flex;
     align-items: center;
