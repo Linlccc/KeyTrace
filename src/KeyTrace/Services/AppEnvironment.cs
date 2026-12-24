@@ -6,7 +6,7 @@ public static class AppConstants
 {
     public const string AppName = "KeyTrace";
     public const string AppId = "com.linlccc.keytrace";
-    public const string Version = "1.0.1";
+    public const string Version = "1.0.2";
     public const int SaveIntervalMs = 5000;
 }
 
