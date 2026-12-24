@@ -19,6 +19,7 @@ public static class AppHost
     static RecordService? s_record;
     static SessionMonitor? s_session;
     static TrayService? s_tray;
+    static Timer? s_trayDelay;
     static GlobalHotKeyRegistration? s_hotkey;
     static string s_appliedHotkey = "";
     static Timer? s_maintenanceTimer;
@@ -101,16 +102,15 @@ public static class AppHost
 
         if (s_platform is not null)
         {
-            s_tray = TrayService.TryCreate(s_platform, AppServices.Live, new TrayCallbacks(
-                TodayTotals: QueryTodayTotalsAsync,
-                Post: PostToUi,
-                Open: () => ShowMainWindow(null),
-                OpenSettings: () => ShowMainWindow("settings"),
-                TogglePause: AppServices.TogglePause,
-                OpenDataDir: OpenDataDir,
-                Exit: Exit), s_preferGpu);
-            if (s_tray is null) AppLog.Warn("Tray icon unavailable; closing the window will exit the application.");
-            else AppLog.Info("Tray icon created.");
+            if (OperatingSystem.IsMacOS())
+            {
+                // macOS 26 的场景化菜单栏项要求在 NSApplication 完成启动并进入主 RunLoop 后创建，过早创建会被系统放到屏幕外
+                s_trayDelay = new Timer(_ => PostToUi(CreateTray), null, TimeSpan.FromMilliseconds(500), Timeout.InfiniteTimeSpan);
+            }
+            else
+            {
+                CreateTray();
+            }
         }
 
         prefs.Changed += OnPreferencesChanged;
@@ -132,6 +132,23 @@ public static class AppHost
         {
             AppLog.Warn("Seeding today's live counters failed: " + ex.Message);
         }
+    }
+
+    static void CreateTray()
+    {
+        if (s_tray is not null || s_shuttingDown || s_platform is null) return;
+        s_trayDelay?.Dispose();
+        s_trayDelay = null;
+        s_tray = TrayService.TryCreate(s_platform, AppServices.Live, new TrayCallbacks(
+            TodayTotals: QueryTodayTotalsAsync,
+            Post: PostToUi,
+            Open: () => ShowMainWindow(null),
+            OpenSettings: () => ShowMainWindow("settings"),
+            TogglePause: AppServices.TogglePause,
+            OpenDataDir: OpenDataDir,
+            Exit: Exit), s_preferGpu);
+        if (s_tray is null) AppLog.Warn("Tray icon unavailable; closing the window will exit the application.");
+        else AppLog.Info("Tray icon created.");
     }
 
     static void ApplyHotkey()
@@ -308,6 +325,8 @@ public static class AppHost
         s_maintenanceTimer = null;
         ThemeManager.SystemThemeChanged -= OnSystemThemeChanged;
         DetachAppearance();
+        s_trayDelay?.Dispose();
+        s_trayDelay = null;
         s_tray?.Dispose();
         s_tray = null;
         s_hotkey?.Dispose();
@@ -331,7 +350,8 @@ public static class AppHost
             Decorations = WindowDecorations.ExtendClientArea,
             CornerPreference = WindowCornerPreference.None,
             BorderColor = Color.Transparent,
-            Icon = AppIconFactory.CreateAppIcon(),
+            // macOS 交给 .app 包内的 AppIcon.icns 决定 Dock 图标；传入 Icon 会被 AwAUI 的低分辨率位图覆盖
+            Icon = OperatingSystem.IsMacOS() ? null : AppIconFactory.CreateAppIcon(),
         })
         {
             Content = new MainView(),

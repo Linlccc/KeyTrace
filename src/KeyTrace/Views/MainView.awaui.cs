@@ -205,24 +205,9 @@ public partial class MainView
         }
     }
 
-    bool ShowCaptionButtons => !(OperatingSystem.IsMacOS() && HostWindow is { Options.Decorations: WindowDecorations.ExtendClientArea });
-
     string MaximizeTip => IsWindowMaximized ? "还原" : "最大化";
 
     SvgDocument MaximizeIcon => IsWindowMaximized ? AppIcons.WindowRestore : AppIcons.WindowMaximize;
-
-    string? TitleBarStyle
-    {
-        get
-        {
-            if (HostWindow is not { } window) return null;
-            Thickness insets = window.TitleBarInsets;
-            if (insets.Left <= 0 && insets.Right <= 0) return null;
-            double left = 12 + insets.Left;
-            double right = 12 + insets.Right;
-            return "padding-left: " + left.ToString("0.##", CultureInfo.InvariantCulture) + "px; padding-right: " + right.ToString("0.##", CultureInfo.InvariantCulture) + "px;";
-        }
-    }
 
     void MinimizeWindow() => HostWindow?.Minimize();
 
@@ -230,9 +215,19 @@ public partial class MainView
 
     void CloseWindow() => AppHost.CloseMainWindow();
 
-    void OnWindowStateChanged(Window window) => _windowRev.Value++;
+    void OnWindowStateChanged(Window window)
+    {
+        MacWindowChrome.HideTrafficLights(window);
+        _windowRev.Value++;
+    }
 
-    void OnWindowTitleBarInsetsChanged(Window window) => _windowRev.Value++;
+    void OnWindowTitleBarInsetsChanged(Window window)
+    {
+        MacWindowChrome.HideTrafficLights(window);
+        _windowRev.Value++;
+    }
+
+    void OnWindowOpened(Window window) => MacWindowChrome.HideTrafficLights(window);
 
     static string NormalizePage(string? page)
     {
@@ -250,6 +245,8 @@ public partial class MainView
         {
             _titleBarWindow.StateChanged += OnWindowStateChanged;
             _titleBarWindow.TitleBarInsetsChanged += OnWindowTitleBarInsetsChanged;
+            _titleBarWindow.Opened += OnWindowOpened;
+            MacWindowChrome.HideTrafficLights(_titleBarWindow);
         }
         ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
@@ -271,6 +268,7 @@ public partial class MainView
         {
             _titleBarWindow.StateChanged -= OnWindowStateChanged;
             _titleBarWindow.TitleBarInsetsChanged -= OnWindowTitleBarInsetsChanged;
+            _titleBarWindow.Opened -= OnWindowOpened;
             _titleBarWindow = null;
         }
         AppServices.Range.Changed -= OnRangeChanged;

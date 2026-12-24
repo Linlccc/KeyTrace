@@ -1,31 +1,25 @@
 <div class="kt-shell flex h-screen w-screen flex-col overflow-hidden">
-    <div class="kt-titlebar" data-window-region="caption" style="@TitleBarStyle">
-        @if (ShowCaptionButtons)
-        {
-            <div class="kt-titlebar-lights kt-chrome-lights">
-                <div class="kt-chrome-light kt-light-coral"></div>
-                <div class="kt-chrome-light kt-light-gold"></div>
-                <div class="kt-chrome-light kt-light-sea"></div>
-            </div>
-        }
+    <div class="kt-titlebar" data-window-region="caption">
+        <div class="kt-titlebar-lights kt-chrome-lights">
+            <div class="kt-chrome-light kt-light-coral"></div>
+            <div class="kt-chrome-light kt-light-gold"></div>
+            <div class="kt-chrome-light kt-light-sea"></div>
+        </div>
         <div class="kt-titlebar-caption">
             <text class="kt-titlebar-title">KeyTrace</text>
             <text class="kt-titlebar-sub">键鼠使用统计</text>
         </div>
-        @if (ShowCaptionButtons)
-        {
-            <div class="kt-titlebar-actions">
-                <div class="kt-win-btn" data-window-region="minimize" role="button" tabindex="0" title="最小化" @onclick="MinimizeWindow">
-                    <Icon Document="@AppIcons.WindowMinimize" Size="16px" />
-                </div>
-                <div class="kt-win-btn" data-window-region="maximize" role="button" tabindex="0" title="@MaximizeTip" @onclick="ToggleMaximizeWindow">
-                    <Icon Document="@MaximizeIcon" Size="16px" />
-                </div>
-                <div class="kt-win-btn kt-win-btn-close" data-window-region="close" role="button" tabindex="0" title="关闭" @onclick="CloseWindow">
-                    <Icon Document="@AppIcons.WindowClose" Size="16px" />
-                </div>
+        <div class="kt-titlebar-actions">
+            <div class="kt-win-btn" data-window-region="minimize" role="button" tabindex="0" title="最小化" @onclick="MinimizeWindow">
+                <Icon Document="@AppIcons.WindowMinimize" Size="16px" />
             </div>
-        }
+            <div class="kt-win-btn" data-window-region="maximize" role="button" tabindex="0" title="@MaximizeTip" @onclick="ToggleMaximizeWindow">
+                <Icon Document="@MaximizeIcon" Size="16px" />
+            </div>
+            <div class="kt-win-btn kt-win-btn-close" data-window-region="close" role="button" tabindex="0" title="关闭" @onclick="CloseWindow">
+                <Icon Document="@AppIcons.WindowClose" Size="16px" />
+            </div>
+        </div>
     </div>
 
     <div class="kt-hud">
