@@ -40,10 +40,10 @@ find "$app/Contents/MacOS" -name '*.dSYM' -type d -prune -exec rm -rf {} +
 if [ -d "$app/Contents/MacOS/LICENSES" ]; then
   mv "$app/Contents/MacOS/LICENSES" "$app/Contents/Resources/LICENSES"
 fi
-cp "$repo_root/src/KeyTrace/Assets/Icons/keytrace.icns" "$app/Contents/Resources/AppIcon.icns"
+cp "$repo_root/src/KeyTrace/Assets/Icons/keytrace.icns" "$app/Contents/Resources/KeyTrace.icns"
 chmod +x "$app/Contents/MacOS/KeyTrace"
 
-build_version="${version%%-*}"
+build_version="${KEYTRACE_BUILD_VERSION:-$(date -u +%Y%m%d%H%M)}"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -56,7 +56,7 @@ cat > "$app/Contents/Info.plist" <<EOF
 	<key>CFBundleExecutable</key>
 	<string>KeyTrace</string>
 	<key>CFBundleIconFile</key>
-	<string>AppIcon.icns</string>
+	<string>KeyTrace.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.linlccc.keytrace</string>
 	<key>CFBundleInfoDictionaryVersion</key>

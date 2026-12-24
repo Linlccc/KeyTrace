@@ -92,6 +92,9 @@ public static class AppHost
             s_session.Resumed += () => s_record?.SetSuspended(false);
         }
 
+        // macOS 静默启动时不显示 Dock 图标，从托盘唤出窗口时再恢复
+        if (IsSilentStart) MacDockPolicy.HideFromDock();
+
         // macOS 非静默启动时弹出“辅助功能”授权提示；未授权时由 RecordService 看门狗持续检测，授权后自动开始记录
         if (!IsSilentStart) PlatformPermission.RequestHookPermission();
         s_record.Start();
@@ -185,6 +188,7 @@ public static class AppHost
         {
             if (s_desktop is null || s_shuttingDown) return;
             if (page is not null) s_pendingPage = page;
+            MacDockPolicy.ShowInDock();
 
             if (s_window is null)
             {
@@ -230,6 +234,7 @@ public static class AppHost
     static void HideToTray(Window window)
     {
         window.Hide();
+        MacDockPolicy.HideFromDock();
         AppServices.SetUiActive(false);
     }
 
@@ -334,7 +339,7 @@ public static class AppHost
             Decorations = WindowDecorations.ExtendClientArea,
             CornerPreference = WindowCornerPreference.None,
             BorderColor = Color.Transparent,
-            // macOS 交给 .app 包内的 AppIcon.icns 决定 Dock 图标；传入 Icon 会被 AwAUI 的低分辨率位图覆盖
+            // macOS 交给 .app 包内的 KeyTrace.icns 决定 Dock 图标；传入 Icon 会被 AwAUI 的低分辨率位图覆盖
             Icon = OperatingSystem.IsMacOS() ? null : AppIconFactory.CreateAppIcon(),
         })
         {

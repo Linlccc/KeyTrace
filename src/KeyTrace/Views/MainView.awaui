@@ -5,12 +5,15 @@
             <div class="kt-titlebar-lights kt-chrome-lights kt-titlebar-lights-mac">
                 <div class="kt-light-btn" data-window-region="close" role="button" tabindex="0" title="关闭" @onclick="CloseWindow">
                     <div class="kt-chrome-light kt-light-coral"></div>
+                    <div class="kt-light-glyph"><Icon Document="@AppIcons.MacGlyphClose" Size="12px" /></div>
                 </div>
                 <div class="kt-light-btn" data-window-region="minimize" role="button" tabindex="0" title="最小化" @onclick="MinimizeWindow">
                     <div class="kt-chrome-light kt-light-gold"></div>
+                    <div class="kt-light-glyph"><Icon Document="@AppIcons.MacGlyphMinimize" Size="12px" /></div>
                 </div>
                 <div class="kt-light-btn" data-window-region="maximize" role="button" tabindex="0" title="@MaximizeTip" @onclick="ToggleMaximizeWindow">
                     <div class="kt-chrome-light kt-light-sea"></div>
+                    <div class="kt-light-glyph"><Icon Document="@MaximizeGlyph" Size="12px" /></div>
                 </div>
             </div>
         }

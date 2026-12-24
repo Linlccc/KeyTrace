@@ -211,6 +211,8 @@ public partial class MainView
 
     SvgDocument MaximizeIcon => IsWindowMaximized ? AppIcons.WindowRestore : AppIcons.WindowMaximize;
 
+    SvgDocument MaximizeGlyph => IsWindowMaximized ? AppIcons.MacGlyphRestore : AppIcons.MacGlyphMaximize;
+
     void MinimizeWindow() => HostWindow?.Minimize();
 
     void ToggleMaximizeWindow() => HostWindow?.ToggleMaximize();

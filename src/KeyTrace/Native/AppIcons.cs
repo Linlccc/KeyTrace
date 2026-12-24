@@ -7,7 +7,9 @@ namespace KeyTrace.Native;
 /// <summary>内置 16×16 像素图标：整像素矩形拼合，单色填充随 currentColor，按整数倍放大保持硬边。</summary>
 public static class AppIcons
 {
-    static SvgDocument Make(params string[] rows)
+    static SvgDocument Make(params string[] rows) => Make(16, rows);
+
+    static SvgDocument Make(int size, params string[] rows)
     {
         var path = new System.Text.StringBuilder();
         for (int y = 0; y < rows.Length; y++)
@@ -22,7 +24,7 @@ public static class AppIcons
                 path.Append($"M{start} {y}h{x - start}v1h-{x - start}z");
             }
         }
-        return SvgDocument.Parse($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"currentColor\" d=\"{path}\"/></svg>");
+        return SvgDocument.Parse($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {size} {size}\" shape-rendering=\"crispEdges\"><path fill=\"currentColor\" d=\"{path}\"/></svg>");
     }
 
     /// <summary>KeyTrace 品牌徽标：像素 K 轨迹 + 右下轨迹节点。</summary>
@@ -907,4 +909,61 @@ public static class AppIcons
         "................",
         "................",
         "................");
+
+    /// <summary>macOS 标题栏三色灯悬停时显示的 12×12 像素符号（1 格 = 1px）。</summary>
+    public static SvgDocument MacGlyphClose => field ??= Make(12,
+        "............",
+        "............",
+        "..##....##..",
+        "..##....##..",
+        "...##..##...",
+        "....####....",
+        "....####....",
+        "...##..##...",
+        "..##....##..",
+        "..##....##..",
+        "............",
+        "............");
+
+    public static SvgDocument MacGlyphMinimize => field ??= Make(12,
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "..########..",
+        "..########..",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............");
+
+    public static SvgDocument MacGlyphMaximize => field ??= Make(12,
+        "............",
+        "............",
+        "..########..",
+        "..########..",
+        "..##....##..",
+        "..##....##..",
+        "..##....##..",
+        "..##....##..",
+        "..########..",
+        "..########..",
+        "............",
+        "............");
+
+    public static SvgDocument MacGlyphRestore => field ??= Make(12,
+        "............",
+        ".#######....",
+        ".#######....",
+        ".##...##....",
+        ".##.#######.",
+        ".##.#######.",
+        ".#######.##.",
+        ".#######.##.",
+        "....##...##.",
+        "....#######.",
+        "....#######.",
+        "............");
 }
