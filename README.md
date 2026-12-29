@@ -70,6 +70,8 @@ dotnet run --project src/KeyTrace
 dotnet test tests/KeyTrace.Tests/KeyTrace.Tests.csproj
 ```
 
+向 `master` 提交 PR 时，`.github/workflows/test.yml` 会在 Windows、Linux 与 macOS 上自动构建并运行测试。
+
 ### 目录
 
 ```
