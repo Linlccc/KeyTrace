@@ -7,7 +7,7 @@ using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
 
-public sealed record EventRow(int Index, InputEventItem Item);
+public sealed record EventRow(int Index, RecordedEvent Item);
 
 public partial class HistoryPage
 {
@@ -21,7 +21,7 @@ public partial class HistoryPage
     readonly State<DateTime?> _anchor = new((DateTime?)null);
     readonly State<int> _rev = new(0);
 
-    readonly object _gate = new();
+    readonly Lock _gate = new();
     EventQuery? _pendingQuery;
     bool _reloading;
     bool _dirty;
@@ -293,23 +293,9 @@ public partial class HistoryPage
         }
     }
 
-    string SearchText
-    {
-        get
-        {
-            _ = _search.Value;
-            return _search.Value;
-        }
-    }
+    string SearchText => _search.Value;
 
-    DateTime? AnchorTime
-    {
-        get
-        {
-            _ = _anchor.Value;
-            return _anchor.Value;
-        }
-    }
+    DateTime? AnchorTime => _anchor.Value;
 
     bool IsFiltered => _filter.Value != "all" || _search.Value.Trim().Length > 0 || _anchor.Value is not null;
 
@@ -332,10 +318,6 @@ public partial class HistoryPage
         }
     }
 
-    string PrevClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (CurrentPage.PageIndex <= 0 ? " is-disabled" : "");
-
-    string NextClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (CurrentPage.PageIndex >= CurrentPage.PageCount - 1 ? " is-disabled" : "");
-
     IReadOnlyList<EventRow> Rows
     {
         get
@@ -356,19 +338,14 @@ public partial class HistoryPage
 
     string? EmptyActionLabel => IsFiltered ? "重置筛选" : null;
 
-    static SvgDocument KindIcon(InputEventItem item) => item.Kind switch
+    static SvgDocument KindIcon(RecordedEvent item) => item switch
     {
-        InputEventKind.Key => AppIcons.Keyboard,
-        InputEventKind.Mouse => AppIcons.PointerClick,
-        _ => AppIcons.Mouse,
+        RecordedKey => AppIcons.Keyboard,
+        RecordedButton => AppIcons.PointerClick,
+        RecordedWheel => AppIcons.Mouse,
     };
 
-    static string KindLabel(InputEventItem item) => item.Kind switch
-    {
-        InputEventKind.Key => "键盘",
-        InputEventKind.Mouse => "鼠标",
-        _ => "滚轮",
-    };
+    static string PositionText(RecordedEvent item) => item.Position is var (x, y) ? $"{x}, {y}" : "—";
 
     string AnchorLabel()
     {

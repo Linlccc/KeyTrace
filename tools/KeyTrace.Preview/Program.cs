@@ -72,7 +72,9 @@ internal static class Program
             platform.HeadlessScreens.SetScreens(
                 new Screen("Demo Primary", new Rect(0, 0, 1536, 864), new Rect(0, 0, 1536, 824), 1.25, isPrimary: true),
                 new Screen("Demo External", new Rect(1536, -144, 2048, 1152), new Rect(1536, -144, 2048, 1152), 1.25));
-            AppServices.Live.UpdatePointer(3795, 845);
+            // 演示指针位于第二块显示器；Windows / Linux 原始坐标为物理像素，macOS 为逻辑坐标
+            if (OperatingSystem.IsMacOS()) AppServices.Live.UpdatePointer(3036, 676);
+            else AppServices.Live.UpdatePointer(3795, 845);
         }
         AppServices.SetScreens(platform.Screens);
         var window = (HeadlessWindow)platform.CreateWindow(new WindowOptions

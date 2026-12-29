@@ -17,6 +17,17 @@ public sealed record RangeSelection(DateTime StartLocal, DateTime EndLocalExclus
 
     public bool IsSingleDay => Days <= 1;
 
+    /// <summary>紧邻本范围之前、天数相同的对比周期起点（按日历天回退，不受夏令时影响）。</summary>
+    public DateTime PreviousStartLocal => StartLocal.AddDays(-Days);
+
+    /// <summary>对比周期的显示名称。</summary>
+    public string PreviousLabel => Kind switch
+    {
+        RangeKind.Today => "昨日",
+        RangeKind.Yesterday => "前日",
+        _ => IsSingleDay ? "前一日" : $"前 {Days} 天",
+    };
+
     public static string KindLabel(RangeKind kind) => kind switch
     {
         RangeKind.Today => "今天",

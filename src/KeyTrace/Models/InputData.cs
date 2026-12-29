@@ -1,6 +1,6 @@
 namespace KeyTrace.Models;
 
-/// <summary>输入事件类型。</summary>
+/// <summary>数据库中的事件类型编号（写入后不可更改含义）。</summary>
 public enum RecordType
 {
     Pressed = 0,
@@ -9,10 +9,10 @@ public enum RecordType
     HorizontalWheel = 3,
 }
 
-/// <summary>键盘事件（时间使用 Unix 毫秒 UTC）。</summary>
+/// <summary>待写入的键盘事件（时间使用 Unix 毫秒 UTC）。</summary>
 public readonly record struct KeyEventRecord(long TimeUtcMs, RecordType Type, KeyCode KeyCode, int Mask);
 
-/// <summary>鼠标事件（时间使用 Unix 毫秒 UTC；滚轮事件使用 <see cref="Delta"/>，其值为滚动格数，正数表示向上）。</summary>
+/// <summary>待写入的鼠标事件；滚轮事件的 <see cref="Delta"/> 为整数格数，正值表示向上 / 向右。</summary>
 public readonly record struct MouseEventRecord(long TimeUtcMs, RecordType Type, MouseButton Button, int X, int Y, int Delta);
 
 /// <summary>一分钟内的鼠标移动聚合。</summary>
@@ -30,4 +30,7 @@ public static class TimeUtil
     }
 
     public static DateTime FromUnixMs(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime;
+
+    /// <summary>所在分钟的起点（Unix 毫秒）。</summary>
+    public static long MinuteOf(long timeMs) => timeMs / 60000 * 60000;
 }

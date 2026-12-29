@@ -23,49 +23,25 @@ else
         <ScreenBoard />
 
         <div class="kt-panel">
-            <div class="kt-panel-head flex-wrap items-start">
-                <div class="flex items-center gap-2">
-                    <div class="kt-tile shrink-0">
-                        <Icon Document="@AppIcons.Mouse" Size="16px" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <text class="kt-panel-title">鼠标热力图</text>
-                        <text class="kt-panel-desc">点击任意按键区域查看按键详情</text>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="heat-legend">
-                        <text>少</text>
-                        <div class="heat-swatch sw-0"></div>
-                        <div class="heat-swatch sw-1"></div>
-                        <div class="heat-swatch sw-2"></div>
-                        <div class="heat-swatch sw-3"></div>
-                        <div class="heat-swatch sw-4"></div>
-                        <div class="heat-swatch sw-5"></div>
-                        <text>多</text>
-                    </div>
-                    <div class="flex items-center gap-2 kt-text-muted">
-                        <div class="kt-live-dot"></div>
-                        <text>@PressedMetaText()</text>
-                    </div>
-                </div>
-            </div>
+            <PanelHead Icon="@AppIcons.Mouse" Title="鼠标热力图" Desc="点击任意按键区域查看按键详情">
+                <HeatLegend LiveText="@PressedMetaText()" />
+            </PanelHead>
 
             <div class="grid grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-center gap-6">
                 <div class="mouse-stage">
                     <div class="mouse-frame">
                         <div class="mouse-body">
                             <div class="mouse-top">
-                                <div class="@ButtonClass(snap, MouseButton.Button1)" role="button" title="@ButtonTip(snap, MouseButton.Button1)" @onclick="() => SelectButton(MouseButton.Button1)">
+                                <Button class="@ButtonClass(snap, MouseButton.Button1)" title="@ButtonTip(snap, MouseButton.Button1)" @onclick="() => SelectButton(MouseButton.Button1)">
                                     <text class="kt-mouse-label">左键</text>
                                     <text class="kt-mouse-count">@Fmt.Num(CountOf(snap, MouseButton.Button1))</text>
                                     <text class="kt-mouse-pct">@Fmt.Pct(CountOf(snap, MouseButton.Button1), snap.MouseClicks)</text>
-                                </div>
-                                <div class="@ButtonClass(snap, MouseButton.Button2)" role="button" title="@ButtonTip(snap, MouseButton.Button2)" @onclick="() => SelectButton(MouseButton.Button2)">
+                                </Button>
+                                <Button class="@ButtonClass(snap, MouseButton.Button2)" title="@ButtonTip(snap, MouseButton.Button2)" @onclick="() => SelectButton(MouseButton.Button2)">
                                     <text class="kt-mouse-label">右键</text>
                                     <text class="kt-mouse-count">@Fmt.Num(CountOf(snap, MouseButton.Button2))</text>
                                     <text class="kt-mouse-pct">@Fmt.Pct(CountOf(snap, MouseButton.Button2), snap.MouseClicks)</text>
-                                </div>
+                                </Button>
                             </div>
                             <div class="mouse-palm">
                                 <div class="kt-tile mb-1 flex size-8 items-center justify-center">
@@ -75,7 +51,7 @@ else
                                 <text class="kt-mouse-palm-value">@MoveValue(snap)</text>
                             </div>
                         </div>
-                        <div class="@ButtonClass(snap, MouseButton.Button3)" role="button" title="@ButtonTip(snap, MouseButton.Button3)" @onclick="() => SelectButton(MouseButton.Button3)">
+                        <Button class="@ButtonClass(snap, MouseButton.Button3)" title="@ButtonTip(snap, MouseButton.Button3)" @onclick="() => SelectButton(MouseButton.Button3)">
                             <div class="mouse-wheel-ribs">
                                 <div class="mouse-rib"></div>
                                 <div class="mouse-rib"></div>
@@ -83,15 +59,15 @@ else
                             </div>
                             <text class="kt-mouse-label">中键</text>
                             <text class="kt-mouse-pct">@Fmt.Compact(CountOf(snap, MouseButton.Button3))</text>
-                        </div>
-                        <div class="@ButtonClass(snap, MouseButton.Button4)" role="button" title="@ButtonTip(snap, MouseButton.Button4)" @onclick="() => SelectButton(MouseButton.Button4)">
+                        </Button>
+                        <Button class="@ButtonClass(snap, MouseButton.Button4)" title="@ButtonTip(snap, MouseButton.Button4)" @onclick="() => SelectButton(MouseButton.Button4)">
                             <text class="kt-mouse-label">侧键1</text>
                             <text class="kt-mouse-pct">@Fmt.Compact(CountOf(snap, MouseButton.Button4))</text>
-                        </div>
-                        <div class="@ButtonClass(snap, MouseButton.Button5)" role="button" title="@ButtonTip(snap, MouseButton.Button5)" @onclick="() => SelectButton(MouseButton.Button5)">
+                        </Button>
+                        <Button class="@ButtonClass(snap, MouseButton.Button5)" title="@ButtonTip(snap, MouseButton.Button5)" @onclick="() => SelectButton(MouseButton.Button5)">
                             <text class="kt-mouse-label">侧键2</text>
                             <text class="kt-mouse-pct">@Fmt.Compact(CountOf(snap, MouseButton.Button5))</text>
-                        </div>
+                        </Button>
                     </div>
                 </div>
 
@@ -103,49 +79,28 @@ else
                         </div>
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <div class="flex items-center gap-2">
-                                <text class="truncate kt-item-title">@ButtonName(ActiveButton)</text>
+                                <text class="truncate kt-item-title">@KeyCatalog.GetButtonShortName(ActiveButton)</text>
                                 <div class="@KtStyles.Tag(ActiveBadgeTone(snap)) shrink-0"><text>@ActiveBadgeText(snap)</text></div>
                             </div>
                             <text class="kt-text-muted">@ActiveSubtitle(snap)</text>
                         </div>
                     </div>
                     <div class="grid grid-cols-4 gap-2">
-                        <div class="kt-stat-cell">
-                            <text class="truncate kt-text-muted">点击次数</text>
-                            <text class="truncate kt-text-strong">@Fmt.Num(ActiveCount(snap)) 次</text>
-                        </div>
-                        <div class="kt-stat-cell">
-                            <text class="truncate kt-text-muted">占全部点击</text>
-                            <text class="truncate kt-text-strong">@Fmt.Pct(ActiveCount(snap), snap.MouseClicks)</text>
-                        </div>
-                        <div class="kt-stat-cell">
-                            <text class="truncate kt-text-muted">每活跃分钟</text>
-                            <text class="truncate kt-text-strong">@Fmt.PerMinute(ActiveCount(snap), snap.ActiveMinutes) 次</text>
-                        </div>
-                        <div class="kt-stat-cell">
-                            <text class="truncate kt-text-muted">使用排名</text>
-                            <text class="truncate kt-text-strong">@ActiveRankText(snap)</text>
-                        </div>
+                        <StatCell Label="点击次数" Value="@(Fmt.Num(ActiveCount(snap)) + " 次")" />
+                        <StatCell Label="占全部点击" Value="@Fmt.Pct(ActiveCount(snap), snap.MouseClicks)" />
+                        <StatCell Label="每活跃分钟" Value="@(Fmt.PerMinute(ActiveCount(snap), snap.ActiveMinutes) + " 次")" />
+                        <StatCell Label="使用排名" Value="@ActiveRankText(snap)" />
                     </div>
-                    <text class="kt-text-muted">热力图按点击次数相对最高频按键分级着色，颜色越深表示越常用，实际点击时对应区域会同步点亮。移动距离按指针在屏幕上的轨迹逐帧累计（已过滤异常跳变），按 96 DPI 换算为米，并非起点到终点的直线位移；滚轮格数按滚轮刻度累计，横向滚轮单独统计。</text>
+                    <text class="kt-text-muted">热力图按点击次数相对最高频按键分级着色，越靠近图例“多”一端表示越常用，实际点击时对应区域会同步点亮。移动距离按指针在屏幕上的轨迹逐帧累计（已过滤异常跳变），按 96 DPI 换算为米，并非起点到终点的直线位移；滚轮格数按滚轮刻度累计，横向滚轮单独统计。</text>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-2 items-stretch gap-4">
             <div class="kt-panel">
-                <div class="kt-panel-head">
-                    <div class="flex items-center gap-2">
-                        <div class="kt-tile shrink-0">
-                            <Icon Document="@AppIcons.PointerClick" Size="16px" />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <text class="kt-panel-title">按键点击分布</text>
-                            <text class="kt-panel-desc">各鼠标按键的点击次数与占比</text>
-                        </div>
-                    </div>
+                <PanelHead Icon="@AppIcons.PointerClick" Title="按键点击分布" Desc="各鼠标按键的点击次数与占比">
                     <text class="shrink-0 kt-text-muted">共 @Fmt.Num(snap.MouseClicks) 次点击</text>
-                </div>
+                </PanelHead>
                 @if (snap.MouseClicks == 0)
                 {
                     <text class="kt-text-muted">暂无鼠标点击记录</text>
@@ -156,7 +111,7 @@ else
                         <div class="kt-stack-bar">
                             @foreach (var seg in Segments(snap))
                             {
-                                <div @key="seg.Name" class="@SegClass(seg)" style="@DashboardPage.WidthStyle(seg.Count, snap.MouseClicks)"></div>
+                                <div @key="seg.Name" class="@SegClass(seg)" style="@ViewText.WidthStyle(seg.Count, snap.MouseClicks)"></div>
                             }
                         </div>
                         <div class="flex flex-col gap-2">
@@ -166,7 +121,7 @@ else
                                     <div class="@DotClass(bar)"></div>
                                     <text class="w-12 shrink-0 kt-text-strong">@bar.Name</text>
                                     <div class="kt-bar-track min-w-0 flex-1">
-                                        <div class="@FillClass(bar)" style="@DashboardPage.WidthStyle(bar.Count, snap.MouseClicks)"></div>
+                                        <div class="@FillClass(bar)" style="@ViewText.WidthStyle(bar.Count, snap.MouseClicks)"></div>
                                     </div>
                                     <text class="w-14 shrink-0 text-right kt-text-strong">@Fmt.Num(bar.Count)</text>
                                     <text class="w-11 shrink-0 text-right kt-text-muted">@Fmt.Pct(bar.Count, snap.MouseClicks)</text>
@@ -184,18 +139,9 @@ else
             </div>
 
             <div class="kt-panel">
-                <div class="kt-panel-head">
-                    <div class="flex items-center gap-2">
-                        <div class="kt-tile shrink-0">
-                            <Icon Document="@AppIcons.Mouse" Size="16px" />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <text class="kt-panel-title">滚轮行为</text>
-                            <text class="kt-panel-desc">向上 / 向下 / 横向滚轮对比</text>
-                        </div>
-                    </div>
+                <PanelHead Icon="@AppIcons.Mouse" Title="滚轮行为" Desc="向上 / 向下 / 横向滚轮对比">
                     <text class="shrink-0 kt-text-muted">共 @Fmt.Num(snap.WheelSteps) 格</text>
-                </div>
+                </PanelHead>
                 @if (snap.WheelSteps == 0 && snap.WheelHorizontalSteps == 0)
                 {
                     <text class="kt-text-muted">暂无滚轮记录</text>
@@ -216,7 +162,7 @@ else
                                     <text class="kt-metric-value">@Fmt.Num(snap.WheelUp)</text>
                                     <text class="kt-text-muted">占 @Fmt.Pct(snap.WheelUp, snap.WheelSteps)</text>
                                     <div class="kt-bar-track">
-                                        <div class="kt-bar-fill" style="@DashboardPage.WidthStyle(snap.WheelUp, snap.WheelSteps)"></div>
+                                        <div class="kt-bar-fill" style="@ViewText.WidthStyle(snap.WheelUp, snap.WheelSteps)"></div>
                                     </div>
                                 </div>
                                 <div class="kt-subcard flex flex-col gap-2">
@@ -229,16 +175,11 @@ else
                                     <text class="kt-metric-value">@Fmt.Num(snap.WheelDown)</text>
                                     <text class="kt-text-muted">占 @Fmt.Pct(snap.WheelDown, snap.WheelSteps)</text>
                                     <div class="kt-bar-track">
-                                        <div class="kt-bar-fill-alt" style="@DashboardPage.WidthStyle(snap.WheelDown, snap.WheelSteps)"></div>
+                                        <div class="kt-bar-fill-alt" style="@ViewText.WidthStyle(snap.WheelDown, snap.WheelSteps)"></div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="kt-note-row">
-                                <div class="kt-tile shrink-0">
-                                    <Icon Document="@AppIcons.Sparkles" Size="16px" />
-                                </div>
-                                <text class="kt-text-soft">@WheelSummary(snap)</text>
-                            </div>
+                            <NoteRow Icon="@AppIcons.Sparkles" Text="@WheelSummary(snap)" />
                         }
                         else
                         {
@@ -246,12 +187,7 @@ else
                                 <text class="kt-text-muted">暂无纵向滚动记录</text>
                             </div>
                         }
-                        <div class="kt-note-row">
-                            <div class="kt-tile shrink-0">
-                                <Icon Document="@AppIcons.Move" Size="16px" />
-                            </div>
-                            <text class="kt-text-soft">@HorizontalWheelText(snap)</text>
-                        </div>
+                        <NoteRow Icon="@AppIcons.Move" Text="@HorizontalWheelText(snap)" />
                     </div>
                 }
             </div>
@@ -261,17 +197,7 @@ else
         {
             <div class="grid grid-cols-2 items-stretch gap-4">
                 <div class="kt-panel">
-                    <div class="kt-panel-head">
-                        <div class="flex items-center gap-2">
-                            <div class="kt-tile shrink-0">
-                                <Icon Document="@AppIcons.TrendingUp" Size="16px" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <text class="kt-panel-title">每日滚轮趋势</text>
-                                <text class="kt-panel-desc">向上与向下滚动的逐日变化</text>
-                            </div>
-                        </div>
-                    </div>
+                    <PanelHead Icon="@AppIcons.TrendingUp" Title="每日滚轮趋势" Desc="向上与向下滚动的逐日变化" />
                     @if (snap.MaxDailyWheelSteps <= 0)
                     {
                         <text class="kt-text-muted">暂无滚轮记录</text>
@@ -290,17 +216,7 @@ else
                 </div>
 
                 <div class="kt-panel">
-                    <div class="kt-panel-head">
-                        <div class="flex items-center gap-2">
-                            <div class="kt-tile shrink-0">
-                                <Icon Document="@AppIcons.Move" Size="16px" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <text class="kt-panel-title">每日移动趋势</text>
-                                <text class="kt-panel-desc">指针移动距离的逐日变化</text>
-                            </div>
-                        </div>
-                    </div>
+                    <PanelHead Icon="@AppIcons.Move" Title="每日移动趋势" Desc="指针移动距离的逐日变化" />
                     @if (snap.MaxDailyDistancePx <= 0)
                     {
                         <text class="kt-text-muted">暂无移动记录</text>
@@ -321,18 +237,7 @@ else
         }
 
         <div class="kt-panel">
-            <div class="kt-panel-head">
-                <div class="flex items-center gap-2">
-                    <div class="kt-tile shrink-0">
-                        <Icon Document="@AppIcons.Clock" Size="16px" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <text class="kt-panel-title">点击时段分布</text>
-                        <text class="kt-panel-desc">按小时汇总的鼠标点击次数</text>
-                    </div>
-                </div>
-                <text class="shrink-0 kt-text-muted">峰值 @PeakClickRange(snap)</text>
-            </div>
+            <PanelHead Icon="@AppIcons.Clock" Title="点击时段分布" Desc="按小时汇总的鼠标点击次数" />
             @if (MaxHourlyClicks(snap) <= 0)
             {
                 <text class="kt-text-muted">暂无点击记录</text>

@@ -29,15 +29,15 @@ public sealed class DemoStatsSource : IStatsSource
 
     static readonly (KeyCode Key, int Mods, double Weight)[] ComboWeights =
     [
-        (KeyCode.VcC, StorageService.ModCtrl, 22.0),
-        (KeyCode.VcV, StorageService.ModCtrl, 18.0),
-        (KeyCode.VcZ, StorageService.ModCtrl, 9.0),
-        (KeyCode.VcA, StorageService.ModCtrl, 8.0),
-        (KeyCode.VcS, StorageService.ModCtrl, 6.0),
-        (KeyCode.VcX, StorageService.ModCtrl, 5.5),
-        (KeyCode.VcF, StorageService.ModCtrl, 5.0),
-        (KeyCode.VcTab, StorageService.ModAlt, 4.5),
-        (KeyCode.VcZ, StorageService.ModCtrl | StorageService.ModShift, 2.0),
+        (KeyCode.VcC, KeyMods.Ctrl, 22.0),
+        (KeyCode.VcV, KeyMods.Ctrl, 18.0),
+        (KeyCode.VcZ, KeyMods.Ctrl, 9.0),
+        (KeyCode.VcA, KeyMods.Ctrl, 8.0),
+        (KeyCode.VcS, KeyMods.Ctrl, 6.0),
+        (KeyCode.VcX, KeyMods.Ctrl, 5.5),
+        (KeyCode.VcF, KeyMods.Ctrl, 5.0),
+        (KeyCode.VcTab, KeyMods.Alt, 4.5),
+        (KeyCode.VcZ, KeyMods.Ctrl | KeyMods.Shift, 2.0),
     ];
 
     public event Action? DataChanged;
@@ -59,18 +59,12 @@ public sealed class DemoStatsSource : IStatsSource
     public Task<EventPage> QueryEventsAsync(EventQuery query, CancellationToken ct = default)
     {
         StatsSnapshot snap = Build(query.StartLocal, query.EndLocalExclusive, RangeKind.Custom, query.StartLocal.ToString("yyyy-MM-dd"), 5);
-        bool includeKeys = query.IncludeKeys && query.Kind is EventFilterKind.All or EventFilterKind.Key;
-        bool includeButtons = query.IncludeButtons && query.Kind is EventFilterKind.All or EventFilterKind.Mouse;
-        bool includeWheel = query.IncludeWheel && query.Kind is EventFilterKind.All or EventFilterKind.Wheel;
-        if (includeKeys && query.KeyCodes is { Count: 0 }) includeKeys = false;
-        if (includeButtons && query.Buttons is { Count: 0 }) includeButtons = false;
-
         int pageSize = Math.Clamp(query.PageSize, 1, 500);
         int pageIndex = Math.Max(0, query.PageIndex);
         long keyTotal = snap.KeyPresses;
         long mouseTotal = snap.MouseClicks;
         long wheelTotal = snap.WheelEvents + snap.WheelHorizontalEvents;
-        if (!includeKeys && !includeButtons && !includeWheel)
+        if (!query.WantsKeys && !query.WantsButtons && !query.WantsWheel)
             return Task.FromResult(new EventPage([], 0, pageIndex, pageSize, keyTotal, mouseTotal, wheelTotal));
 
         DateTime now = DateTime.Now;
@@ -79,69 +73,52 @@ public sealed class DemoStatsSource : IStatsSource
         DateTime anchor = query.NotAfterLocal is { } na ? TimeUtil.FromUnixMs(TimeUtil.ToUnixMs(na) / 1000 * 1000) : cursor;
 
         Random rng = new(20250607);
-        List<InputEventItem> matched = [];
+        List<RecordedEvent> matched = [];
         DateTime stamp = cursor;
         int attempts = 0;
         while (stamp >= query.StartLocal && attempts < 1600)
         {
             attempts++;
             double r = rng.NextDouble();
+            RecordedEvent item;
+            bool wanted;
             if (r < 0.6)
             {
                 KeyCode key = PickWeighted(KeyWeights, rng, w => w.Weight).Key;
                 double m = rng.NextDouble();
-                string detail = m switch
+                int mods = m switch
                 {
-                    < 0.54 => "按下",
-                    < 0.72 => "按下 · Ctrl",
-                    < 0.84 => "按下 · Shift",
-                    < 0.9 => "按下 · Ctrl + Shift",
-                    < 0.95 => "按下 · Alt",
-                    _ => "释放",
+                    < 0.54 => 0,
+                    < 0.72 => KeyMods.Ctrl,
+                    < 0.84 => KeyMods.Shift,
+                    < 0.9 => KeyMods.Ctrl | KeyMods.Shift,
+                    < 0.95 => KeyMods.Alt,
+                    _ => 0,
                 };
-                if (includeKeys && (query.KeyCodes is null || query.KeyCodes.Contains(key)) && stamp <= anchor)
-                    matched.Add(new InputEventItem(stamp, InputEventKind.Key, KeyCatalogName(key), detail));
+                item = new RecordedKey(stamp, key, Pressed: m < 0.95, KeyMods.IsModifierKey(key) ? 0 : mods);
+                wanted = query.WantsKeys && (query.KeyCodes is null || query.KeyCodes.Contains(key));
             }
             else if (r < 0.89)
             {
                 MouseButton button = PickWeighted(ButtonWeights, rng, w => w.Weight).Button;
-                int x = 240 + rng.Next(1500);
-                int y = 120 + rng.Next(820);
-                string action = rng.NextDouble() < 0.5 ? "按下" : "释放";
-                if (includeButtons && (query.Buttons is null || query.Buttons.Contains(button)) && stamp <= anchor)
-                    matched.Add(new InputEventItem(stamp, InputEventKind.Mouse, ButtonTitle(button), $"{action} · ({x}, {y})"));
+                item = new RecordedButton(stamp, button, rng.NextDouble() < 0.5, 240 + rng.Next(1500), 120 + rng.Next(820));
+                wanted = query.WantsButtons && (query.Buttons is null || query.Buttons.Contains(button));
             }
             else
             {
                 double u = rng.NextDouble();
                 int steps = u < 0.55 ? 1 : u < 0.8 ? 2 : u < 0.92 ? 3 : rng.Next(4, 7);
-                int x = 240 + rng.Next(1500);
-                int y = 120 + rng.Next(820);
-                bool horizontal = rng.NextDouble() < 0.07;
-                if (includeWheel && stamp <= anchor)
-                {
-                    if (horizontal)
-                    {
-                        bool right = rng.NextDouble() < 0.5;
-                        matched.Add(new InputEventItem(stamp, InputEventKind.Wheel, "横向滚轮", $"{(right ? "向右" : "向左")}滚动 {steps} 格 · ({x}, {y})"));
-                    }
-                    else
-                    {
-                        bool up = rng.NextDouble() < 0.56;
-                        matched.Add(new InputEventItem(stamp, InputEventKind.Wheel, "滚轮", $"{(up ? "向上" : "向下")}滚动 {steps} 格 · ({x}, {y})"));
-                    }
-                }
+                if (rng.NextDouble() < 0.44) steps = -steps;
+                item = new RecordedWheel(stamp, rng.NextDouble() < 0.07, steps, 240 + rng.Next(1500), 120 + rng.Next(820));
+                wanted = query.WantsWheel;
             }
+            if (wanted && stamp <= anchor) matched.Add(item);
             stamp = stamp.AddSeconds(-(2.5 + rng.NextDouble() * 26));
         }
 
         int total = matched.Count;
-        int pageCount = Math.Max(1, (int)Math.Ceiling((double)total / pageSize));
-        if (pageIndex >= pageCount) pageIndex = pageCount - 1;
-        if (pageIndex < 0) pageIndex = 0;
-        List<InputEventItem> items = pageIndex * pageSize >= total
-            ? []
-            : matched.GetRange(pageIndex * pageSize, Math.Min(pageSize, total - pageIndex * pageSize));
+        pageIndex = Math.Clamp(pageIndex, 0, Math.Max(0, (total - 1) / pageSize));
+        List<RecordedEvent> items = [.. matched.Skip(pageIndex * pageSize).Take(pageSize)];
         return Task.FromResult(new EventPage(items, total, pageIndex, pageSize, keyTotal, mouseTotal, wheelTotal));
     }
 
@@ -291,16 +268,6 @@ public sealed class DemoStatsSource : IStatsSource
         long prevWheel = (long)Math.Round(prevClicks * 0.165);
         double prevMove = prevClicks * 1352.0 * (0.9 + 0.2 * Jitter(first.DayNumber - days + 3, 43));
         long prevActive = (long)Math.Round(activeSum * prevFactor);
-        string prevLabel = kind switch
-        {
-            RangeKind.Today => "昨日",
-            RangeKind.Yesterday => "前日",
-            RangeKind.Last7Days => "前 7 天",
-            RangeKind.Last30Days => "前 30 天",
-            RangeKind.ThisMonth => $"前 {range.Days} 天",
-            _ => range.IsSingleDay ? "前一日" : $"前 {range.Days} 天",
-        };
-
         return new StatsSnapshot
         {
             StartLocal = range.StartLocal,
@@ -322,23 +289,11 @@ public sealed class DemoStatsSource : IStatsSource
             Combos = combos,
             LastEventLocal = lastEvent,
             Previous = new PeriodTotals(prevKeys, prevClicks, prevWheel, prevMove, prevActive),
-            PreviousLabel = prevLabel,
+            PreviousLabel = range.PreviousLabel,
             StreakDays = 11,
             IdleGapMinutes = idleGapMinutes,
         };
     }
-
-    static string ButtonTitle(MouseButton button) => button switch
-    {
-        MouseButton.Button1 => "鼠标左键",
-        MouseButton.Button2 => "鼠标右键",
-        MouseButton.Button3 => "鼠标中键",
-        MouseButton.Button4 => "鼠标侧键 1",
-        MouseButton.Button5 => "鼠标侧键 2",
-        _ => "鼠标",
-    };
-
-    static string KeyCatalogName(KeyCode key) => Native.KeyCatalog.GetKeyName(key);
 
     static double Jitter(int a, int b)
     {

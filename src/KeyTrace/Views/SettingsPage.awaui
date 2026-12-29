@@ -1,93 +1,50 @@
 <div class="flex flex-col gap-4">
-    @if (Notice is { Length: > 0 } notice)
+    @if (_notice.Value is { Text: { Length: > 0 } notice, Tone: var noticeTone })
     {
-        <KtAlert Tone="@NoticeAlertTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
+        <KtAlert Tone="@noticeTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
     }
 
     @if (PermissionMissing)
     {
         <div class="kt-panel">
-            <div class="kt-panel-head">
-                <div class="kt-tile shrink-0">
-                    <Icon Document="@AppIcons.Shield" Size="16px" />
-                </div>
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-panel-title">需要辅助功能权限</text>
-                    <text class="kt-panel-desc">@PermissionDetail</text>
-                </div>
-            </div>
+            <PanelHead Icon="@AppIcons.Shield" Title="需要辅助功能权限" Desc="@PermissionDetail" />
             <div class="flex flex-wrap items-center gap-2">
-                <div class="kt-btn kt-btn-primary kt-btn-sm" role="button" tabindex="0" @onclick="() => OnOpenPermissionSettings()">
+                <Button class="kt-btn kt-btn-primary kt-btn-sm" @onclick="OnOpenPermissionSettings">
                     <Icon Document="@AppIcons.Shield" Size="16px" />
                     <text>打开系统设置</text>
-                </div>
-                <div class="kt-btn kt-btn-secondary kt-btn-sm" role="button" tabindex="0" @onclick="() => OnRecheckPermission()">
+                </Button>
+                <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OnRecheckPermission">
                     <Icon Document="@AppIcons.Refresh" Size="16px" />
                     <text>重新检测权限</text>
-                </div>
+                </Button>
             </div>
         </div>
     }
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.Power" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">启动与托盘</text>
-                <text class="kt-panel-desc">控制应用的启动方式与后台驻留行为</text>
-            </div>
-        </div>
+        <PanelHead Icon="@AppIcons.Power" Title="启动与托盘" Desc="控制应用的启动方式与后台驻留行为" />
         <div class="kt-divided">
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">开机自启动</text>
-                    <text class="kt-setting-desc">登录系统后自动在后台启动 KeyTrace</text>
-                </div>
+            <SettingRow Title="开机自启动" Desc="登录系统后自动在后台启动 KeyTrace">
                 <KtSwitch Checked="@_autoStart.Value" CheckedChanged="OnAutoStartChanged" Disabled="@(!AppServices.AutoStartSupported)" />
-            </div>
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">静默启动</text>
-                    <text class="kt-setting-desc">开机自启动时不弹出主窗口，直接在托盘后台运行</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="静默启动" Desc="开机自启动时不弹出主窗口，直接在托盘后台运行">
                 <KtSwitch Checked="@SilentStart" CheckedChanged="OnSilentStartChanged" />
-            </div>
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">关闭窗口时最小化到托盘</text>
-                    <text class="kt-setting-desc">关闭主窗口后继续在后台记录，可从托盘图标重新打开或退出</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="关闭窗口时最小化到托盘" Desc="关闭主窗口后继续在后台记录，可从托盘图标重新打开或退出">
                 <KtSwitch Checked="@CloseToTray" CheckedChanged="OnCloseToTrayChanged" />
-            </div>
+            </SettingRow>
         </div>
     </div>
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.Sliders" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">记录</text>
-                <text class="kt-panel-desc">暂停控制、全局快捷键、采集范围与数据保留策略</text>
-            </div>
-            <div class="@KtStyles.Tag(RecordingBadgeTone) ml-auto shrink-0"><text>@RecordingBadgeText()</text></div>
-        </div>
+        <PanelHead Icon="@AppIcons.Sliders" Title="记录" Desc="暂停控制、全局快捷键、采集范围与数据保留策略">
+            <div class="@KtStyles.Tag(RecordingBadgeTone)"><text>@Live.StatusTitle</text></div>
+        </PanelHead>
         <div class="kt-divided">
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">暂停记录</text>
-                    <text class="kt-setting-desc">@PauseDesc</text>
-                </div>
+            <SettingRow Title="暂停记录" Desc="@PauseDesc">
                 <KtSwitch Checked="@IsPausedNow" CheckedChanged="OnPauseChanged" Disabled="@(!CanToggleRecording)" />
-            </div>
-            <div class="flex flex-col gap-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">全局快捷键</text>
-                    <text class="kt-setting-desc">@HotkeyDesc()</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="全局快捷键" Desc="@HotkeyDesc()" Stacked="true">
                 <div class="kt-subcard flex flex-col gap-3">
                     <div @ref="_hotkeyRef" class="@HotkeyBoxClass()" role="button" tabindex="0" @onclick="OnHotkeyBoxClick" @onkeydown="OnHotkeyKeyDown" @onblur="OnHotkeyBlur">
                         <div class="kt-tile shrink-0">
@@ -119,66 +76,38 @@
                         <text class="shrink-0 kt-text-soft">@HotkeyActionText()</text>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="kt-btn kt-btn-secondary kt-btn-sm" role="button" tabindex="0" @onclick="() => ResetHotkeyToDefault()">
+                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="ResetHotkeyToDefault">
                             <Icon Document="@AppIcons.Refresh" Size="16px" />
                             <text>恢复默认</text>
-                        </div>
-                        <div class="@DisableHotkeyBtnClass()" role="button" tabindex="0" @onclick="() => DisableHotkey()">
+                        </Button>
+                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@(HotkeyDisabled || HotkeyCapturing)" @onclick="DisableHotkey">
                             <Icon Document="@AppIcons.KeyboardOff" Size="16px" />
                             <text>禁用快捷键</text>
-                        </div>
+                        </Button>
                         <div class="flex-1"></div>
                         <div class="@KtStyles.Tag(HotkeyBadgeTone)"><text>@HotkeyBadgeText()</text></div>
                     </div>
                 </div>
-            </div>
-            <div class="flex flex-col gap-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">空闲判定阈值</text>
-                    <text class="kt-setting-desc">连续超过该时长没有任何键鼠输入时视为空闲，空闲时段不计入活跃时长；修改后立即重新计算</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="空闲判定阈值" Desc="连续超过该时长没有任何键鼠输入时视为空闲，空闲时段不计入活跃时长；修改后立即重新计算" Stacked="true">
                 <KtChipGroup Options="@IdleOptions" Value="@IdleValue" ValueChanged="OnIdleValueChanged" />
-            </div>
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">记录键盘事件</text>
-                    <text class="kt-setting-desc">关闭后不再统计按键次数与按键排行，已有历史数据保持不变</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="记录键盘事件" Desc="关闭后不再统计按键次数与按键排行，已有历史数据保持不变">
                 <KtSwitch Checked="@RecordKeyboard" CheckedChanged="OnRecordKeyboardChanged" />
-            </div>
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">记录鼠标事件</text>
-                    <text class="kt-setting-desc">关闭后不再统计点击、滚轮与移动距离，已有历史数据保持不变</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="记录鼠标事件" Desc="关闭后不再统计点击、滚轮与移动距离，已有历史数据保持不变">
                 <KtSwitch Checked="@RecordMouse" CheckedChanged="OnRecordMouseChanged" />
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">数据保留时长</text>
-                    <text class="kt-setting-desc">超过保留期限的历史记录会在启动后自动清理</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="数据保留时长" Desc="超过保留期限的历史记录会在启动后自动清理">
                 <KtChipGroup Options="@RetentionOptions" Value="@RetentionValue" ValueChanged="OnRetentionValueChanged" />
-            </div>
+            </SettingRow>
         </div>
     </div>
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.Shield" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">隐私与排除应用</text>
-                <text class="kt-panel-desc">切到指定应用时自动暂停记录，避免采集密码管理器等敏感窗口</text>
-            </div>
-        </div>
+        <PanelHead Icon="@AppIcons.Shield" Title="隐私与排除应用" Desc="切到指定应用时自动暂停记录，避免采集密码管理器等敏感窗口" />
         <div class="kt-divided">
-            <div class="flex flex-col gap-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">排除的应用</text>
-                    <text class="kt-setting-desc">@ExcludedHint()</text>
-                </div>
+            <SettingRow Title="排除的应用" Desc="@ExcludedHint()" Stacked="true">
                 @if (AppServices.ExcludedAppsSupported)
                 {
                     <div class="kt-subcard flex flex-col gap-3">
@@ -193,9 +122,9 @@
                                 {
                                     <div @key="app" class="kt-token" title="@app">
                                         <text class="max-w-[220px] truncate">@app</text>
-                                        <div class="kt-token-x" role="button" tabindex="0" title="移除" @onclick="() => RemoveExcluded(app)">
+                                        <Button class="kt-token-x" title="移除" @onclick="() => RemoveExcluded(app)">
                                             <Icon Document="@AppIcons.X" Size="16px" />
-                                        </div>
+                                        </Button>
                                     </div>
                                 }
                             </div>
@@ -204,14 +133,14 @@
                             <div class="min-w-[220px] max-w-[360px] flex-1">
                                 <KtInput Value="@ExcludedInput" ValueChanged="OnExcludedInputChanged" Placeholder="输入进程名，例如 chrome.exe" OnSubmit="OnExcludedSubmit" />
                             </div>
-                            <div class="kt-btn kt-btn-secondary kt-btn-sm" role="button" tabindex="0" @onclick="() => AddExcluded()">
+                            <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="AddExcluded">
                                 <Icon Document="@AppIcons.Plus" Size="16px" />
                                 <text>添加</text>
-                            </div>
-                            <div class="@CaptureButtonClass" role="button" tabindex="0" @onclick="() => OnCaptureForeground()">
+                            </Button>
+                            <Button class="@CaptureButtonClass" Disabled="@AppServices.IsDemo" @onclick="OnCaptureForeground">
                                 <Icon Document="@AppIcons.Target" Size="16px" />
                                 <text>@CaptureButtonText()</text>
-                            </div>
+                            </Button>
                         </div>
                     </div>
                 }
@@ -221,39 +150,17 @@
                         <text class="kt-text-soft">排除应用功能当前仅支持 Windows 系统；在 macOS 与 Linux 上可使用「暂停记录」或全局快捷键手动暂停记录。</text>
                     </div>
                 }
-            </div>
-            <div>
-                <div class="kt-note-row">
-                    <div class="kt-tile shrink-0">
-                        <Icon Document="@AppIcons.Info" Size="16px" />
-                    </div>
-                    <text class="min-w-0 flex-1 kt-text-soft">只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。</text>
-                </div>
-            </div>
+            </SettingRow>
+            <NoteRow Icon="@AppIcons.Info" Text="只统计按键次数、鼠标点击、滚轮与移动距离，不记录具体输入文本、窗口标题或屏幕内容。被排除应用处于前台时，键盘、鼠标与移动距离均不会被采集。" />
             @if (AppServices.ExcludedAppsSupported)
             {
-                <div>
-                    <div class="kt-note-row">
-                        <div class="kt-tile shrink-0">
-                            <Icon Document="@AppIcons.Alert" Size="16px" />
-                        </div>
-                        <text class="min-w-0 flex-1 kt-text-soft">以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTrace。</text>
-                    </div>
-                </div>
+                <NoteRow Icon="@AppIcons.Alert" Text="以管理员身份运行的窗口中的输入不会被记录（系统 UIPI 限制）；如需完整记录，请以管理员身份运行 KeyTrace。" />
             }
         </div>
     </div>
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.Palette" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">外观</text>
-                <text class="kt-panel-desc">界面主题与配色风格</text>
-            </div>
-        </div>
+        <PanelHead Icon="@AppIcons.Palette" Title="外观" Desc="界面主题与配色风格" />
         <div class="flex flex-col gap-3">
             <div class="flex min-w-0 flex-col gap-1">
                 <text class="kt-setting-title">主题</text>
@@ -262,103 +169,19 @@
             <div class="grid grid-cols-3 gap-3">
                 @foreach (var card in ThemeCards)
                 {
-                    <div @key="card.Value" class="@ThemeCardClass(card)" role="button" tabindex="0" @onclick="() => OnThemeValueChanged(card.Value)">
+                    <Button @key="card.Value" class="@ThemeCardClass(card)" @onclick="() => OnThemeValueChanged(card.Value)">
                         <div class="kt-theme-prev">
                             @foreach (var tone in ThemePreviewTones(card.Value))
                             {
-                                <div @key="tone" class="@ThemePreviewClass(tone)">
-                                    <div class="kt-tp-titlebar">
-                                        <div class="kt-tp-lights">
-                                            <div class="kt-tp-chrome-light kt-tp-light-coral"></div>
-                                            <div class="kt-tp-chrome-light kt-tp-light-gold"></div>
-                                            <div class="kt-tp-chrome-light kt-tp-light-sea"></div>
-                                        </div>
-                                        <div class="kt-tp-caption"></div>
-                                        <div class="kt-tp-winbtns">
-                                            <div class="kt-tp-winbtn"></div>
-                                            <div class="kt-tp-winbtn"></div>
-                                            <div class="kt-tp-winbtn"></div>
-                                        </div>
+                                <div @key="tone" class="@("kt-tp kt-tp-" + tone)">
+                                    <div class="kt-tp-bar"></div>
+                                    <div class="kt-tp-body">
+                                        <div class="kt-tp-card kt-tp-card-wide"></div>
+                                        <div class="kt-tp-card"><div class="kt-tp-sea"></div></div>
+                                        <div class="kt-tp-card"><div class="kt-tp-gold"></div></div>
+                                        <div class="kt-tp-card"><div class="kt-tp-coral"></div></div>
                                     </div>
-                                    <div class="kt-tp-hud">
-                                        <div class="kt-tp-hud-logo"></div>
-                                        <div class="kt-tp-hud-brand">
-                                            <div class="kt-tp-hud-brand-title"></div>
-                                            <div class="kt-tp-hud-brand-sub"></div>
-                                        </div>
-                                        <div class="kt-tp-hud-sep"></div>
-                                        <div class="kt-tp-hud-code"><div class="kt-tp-hud-code-mark"></div></div>
-                                        <div class="kt-tp-hud-stage">
-                                            <div class="kt-tp-hud-title"></div>
-                                            <div class="kt-tp-hud-sub"></div>
-                                        </div>
-                                        <div class="kt-tp-range">
-                                            <div class="kt-tp-range-tab is-active"></div>
-                                            <div class="kt-tp-range-tab"></div>
-                                            <div class="kt-tp-range-tab"></div>
-                                        </div>
-                                        <div class="kt-tp-clock">
-                                            <div class="kt-tp-clock-time"></div>
-                                            <div class="kt-tp-clock-date"></div>
-                                        </div>
-                                    </div>
-                                    <div class="kt-tp-content">
-                                        <div class="kt-tp-hero">
-                                            <div class="kt-tp-hero-chrome">
-                                                <div class="kt-tp-hero-status">
-                                                    <div class="kt-tp-status-dot"></div>
-                                                    <div class="kt-tp-hero-label"></div>
-                                                    <div class="kt-tp-hero-tag"></div>
-                                                </div>
-                                                <div class="kt-tp-lights">
-                                                    <div class="kt-tp-chrome-light kt-tp-light-coral"></div>
-                                                    <div class="kt-tp-chrome-light kt-tp-light-gold"></div>
-                                                    <div class="kt-tp-chrome-light kt-tp-light-sea"></div>
-                                                </div>
-                                            </div>
-                                            <div class="kt-tp-hero-body">
-                                                <div class="kt-tp-hero-top">
-                                                    <div class="kt-tp-hero-sub"></div>
-                                                    <div class="kt-tp-hero-clock">
-                                                        <div class="kt-tp-hero-time"></div>
-                                                        <div class="kt-tp-hero-date"></div>
-                                                    </div>
-                                                </div>
-                                                <div class="kt-tp-readouts">
-                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
-                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
-                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
-                                                    <div class="kt-tp-readout"><div class="kt-tp-readout-label"></div><div class="kt-tp-readout-value"></div></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="kt-tp-cards">
-                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
-                                            <div class="kt-tp-card"><div class="kt-tp-card-head"></div><div class="kt-tp-card-line"></div></div>
-                                        </div>
-                                    </div>
-                                    <div class="kt-tp-hotbar">
-                                        <div class="kt-tp-hot-status">
-                                            <div class="kt-tp-status-row">
-                                                <div class="kt-tp-status-dot"></div>
-                                                <div class="kt-tp-status-title"></div>
-                                            </div>
-                                            <div class="kt-tp-status-line"></div>
-                                        </div>
-                                        <div class="kt-tp-hotbar-spacer"></div>
-                                        <div class="kt-tp-slots">
-                                            <div class="kt-tp-slot"></div>
-                                            <div class="kt-tp-slot is-active"></div>
-                                            <div class="kt-tp-slot"></div>
-                                            <div class="kt-tp-slot"></div>
-                                            <div class="kt-tp-slot"></div>
-                                            <div class="kt-tp-slot"></div>
-                                        </div>
-                                        <div class="kt-tp-hotbar-spacer"></div>
-                                        <div class="kt-tp-pause"></div>
-                                    </div>
+                                    <div class="kt-tp-bar kt-tp-bar-foot"><div class="kt-tp-gold"></div></div>
                                 </div>
                             }
                             @if (IsThemeSelected(card.Value))
@@ -371,114 +194,65 @@
                             <text class="kt-text-strong">@card.Label</text>
                             <text class="ml-auto kt-text-muted">@card.Desc</text>
                         </div>
-                    </div>
+                    </Button>
                 }
             </div>
         </div>
     </div>
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.Database" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">导出与备份</text>
-                <text class="kt-panel-desc">导出统计报表与原始事件，或备份 / 恢复本地数据库</text>
-            </div>
-        </div>
+        <PanelHead Icon="@AppIcons.Database" Title="导出与备份" Desc="导出统计报表与原始事件，或备份 / 恢复本地数据库" />
         <div class="kt-divided">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">导出统计报表</text>
-                    <text class="kt-setting-desc">按当前时间范围（@RangeLabel）导出汇总数据：CSV 适合表格查看，JSON 包含全部分布、排行与排行明细</text>
-                </div>
-                <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <div class="@IoSecondaryClass" role="button" tabindex="0" @onclick="() => ExportSummary(false)">
-                        <Icon Document="@AppIcons.Download" Size="16px" />
-                        <text>汇总 CSV</text>
-                    </div>
-                    <div class="@IoSecondaryClass" role="button" tabindex="0" @onclick="() => ExportSummary(true)">
-                        <Icon Document="@AppIcons.Download" Size="16px" />
-                        <text>完整 JSON</text>
-                    </div>
-                </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">导出原始事件</text>
-                    <text class="kt-setting-desc">按当前时间范围（@RangeLabel）导出全部键盘、鼠标与滚轮事件明细为 CSV 文件</text>
-                </div>
-                <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <div class="@IoSecondaryClass" role="button" tabindex="0" @onclick="() => ExportEvents()">
-                        <Icon Document="@AppIcons.Download" Size="16px" />
-                        <text>事件 CSV</text>
-                    </div>
-                </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">备份与恢复数据库</text>
-                    <text class="kt-setting-desc">备份会生成与当前数据库一致的完整快照；恢复会用所选备份覆盖当前全部数据，恢复前请先做好备份</text>
-                </div>
-                <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <div class="@IoSecondaryClass" role="button" tabindex="0" @onclick="() => Backup()">
-                        <Icon Document="@AppIcons.Upload" Size="16px" />
-                        <text>备份数据库…</text>
-                    </div>
-                    <div class="@RestoreButtonClass" role="button" tabindex="0" @onclick="() => OnRestoreClick()">
-                        <Icon Document="@AppIcons.Refresh" Size="16px" />
-                        <text>@RestoreButtonText()</text>
-                    </div>
-                </div>
-            </div>
+            <SettingRow Title="导出统计报表" Desc="@($"按当前时间范围（{RangeLabel}）导出汇总数据：CSV 适合表格查看，JSON 包含全部分布、排行与排行明细")">
+                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(false)">
+                    <Icon Document="@AppIcons.Download" Size="16px" />
+                    <text>汇总 CSV</text>
+                </Button>
+                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(true)">
+                    <Icon Document="@AppIcons.Download" Size="16px" />
+                    <text>完整 JSON</text>
+                </Button>
+            </SettingRow>
+            <SettingRow Title="导出原始事件" Desc="@($"按当前时间范围（{RangeLabel}）导出全部键盘、鼠标与滚轮事件明细为 CSV 文件")">
+                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="ExportEvents">
+                    <Icon Document="@AppIcons.Download" Size="16px" />
+                    <text>事件 CSV</text>
+                </Button>
+            </SettingRow>
+            <SettingRow Title="备份与恢复数据库" Desc="备份会生成与当前数据库一致的完整快照；恢复会用所选备份覆盖当前全部数据，恢复前请先做好备份">
+                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="Backup">
+                    <Icon Document="@AppIcons.Upload" Size="16px" />
+                    <text>备份数据库…</text>
+                </Button>
+                <Button class="@RestoreButtonClass" Disabled="@IoDisabled" @onclick="OnRestoreClick">
+                    <Icon Document="@AppIcons.Refresh" Size="16px" />
+                    <text>@RestoreButtonText()</text>
+                </Button>
+            </SettingRow>
             @if (!IoAvailable)
             {
-                <div>
-                    <div class="kt-note-row">
-                        <div class="kt-tile shrink-0">
-                            <Icon Document="@AppIcons.Info" Size="16px" />
-                        </div>
-                        <text class="min-w-0 flex-1 kt-text-soft">当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。</text>
-                    </div>
-                </div>
+                <NoteRow Icon="@AppIcons.Info" Text="当前为演示模式（或尚未连接数据库），导出与备份功能在正式运行模式下可用。" />
             }
         </div>
     </div>
 
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-tile shrink-0">
-                <Icon Document="@AppIcons.HardDrive" Size="16px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">数据与存储</text>
-                <text class="kt-panel-desc">本地存储位置、数据规模与清理</text>
-            </div>
-        </div>
+        <PanelHead Icon="@AppIcons.HardDrive" Title="数据与存储" Desc="本地存储位置、数据规模与清理" />
         <div class="kt-divided">
-            <div class="flex flex-col gap-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">数据存储位置</text>
-                    <text class="kt-setting-desc">所有统计数据保存在本机 SQLite 数据库中，不联网、不上传</text>
-                </div>
+            <SettingRow Title="数据存储位置" Desc="所有统计数据保存在本机 SQLite 数据库中，不联网、不上传" Stacked="true">
                 <div class="kt-subcard flex flex-wrap items-center gap-2">
                     <text class="min-w-[200px] flex-1 truncate kt-text-soft" title="@AppServices.DataDir">@AppServices.DataDir</text>
-                    <div class="kt-btn kt-btn-secondary kt-btn-sm" role="button" tabindex="0" @onclick="() => OpenDataDir()">
+                    <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OpenDataDir">
                         <Icon Document="@AppIcons.FolderOpen" Size="16px" />
                         <text>打开目录</text>
-                    </div>
-                    <div class="kt-btn kt-btn-secondary kt-btn-sm" role="button" tabindex="0" @onclick="() => OnRefreshStorage()">
+                    </Button>
+                    <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OnRefreshStorage">
                         <Icon Document="@AppIcons.Refresh" Size="16px" />
                         <text>刷新</text>
-                    </div>
+                    </Button>
                 </div>
-            </div>
-            <div class="flex flex-col gap-3">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">本地数据概况</text>
-                    <text class="kt-setting-desc">数据库占用空间与已记录的事件数量</text>
-                </div>
+            </SettingRow>
+            <SettingRow Title="本地数据概况" Desc="数据库占用空间与已记录的事件数量" Stacked="true">
                 <div class="grid grid-cols-4 gap-3">
                     <div class="kt-metric-cell">
                         <text class="kt-text-muted">数据库大小</text>
@@ -497,17 +271,13 @@
                         <text class="kt-metric-value truncate">@OldestText()</text>
                     </div>
                 </div>
-            </div>
-            <div class="flex items-center justify-between gap-6">
-                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <text class="kt-setting-title">清空全部记录</text>
-                    <text class="kt-setting-desc">删除数据库中的全部按键、鼠标与移动记录，此操作无法撤销</text>
-                </div>
-                <div class="@ClearButtonClass" role="button" tabindex="0" @onclick="() => OnClearClick()">
+            </SettingRow>
+            <SettingRow Title="清空全部记录" Desc="删除数据库中的全部按键、鼠标与移动记录，此操作无法撤销">
+                <Button class="@ClearButtonClass" Disabled="@_clearBusy.Value" @onclick="OnClearClick">
                     <Icon Document="@AppIcons.Trash" Size="16px" />
                     <text>@ClearButtonText()</text>
-                </div>
-            </div>
+                </Button>
+            </SettingRow>
         </div>
     </div>
 
@@ -525,31 +295,10 @@
                 <div class="@KtStyles.Tag(KtTone.Warning) ml-auto shrink-0"><text>演示数据</text></div>
             }
         </div>
-        <div class="grid grid-cols-3 gap-x-6 gap-y-4 py-1">
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">版本</text>
-                <text class="kt-text-strong">v@(AppConstants.Version)</text>
-            </div>
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">技术栈</text>
-                <text class="kt-text-strong">.NET 11 · C# 14 · AwAUI</text>
-            </div>
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">数据存储</text>
-                <text class="kt-text-strong">SQLite 本地数据库</text>
-            </div>
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">全局快捷键</text>
-                <text class="kt-text-strong">@HotkeyAboutText()</text>
-            </div>
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">运行模式</text>
-                <text class="kt-text-strong">@RunModeText</text>
-            </div>
-            <div class="flex flex-col gap-1">
-                <text class="kt-text-muted">应用标识</text>
-                <text class="kt-text-strong">@AppConstants.AppId</text>
-            </div>
+        <div class="grid grid-cols-3 gap-2">
+            <StatCell Label="版本" Value="@AppVersionText" />
+            <StatCell Label="技术栈" Value=".NET 11 · C# 15 · AwAUI" />
+            <StatCell Label="数据存储" Value="SQLite 本地数据库" />
         </div>
     </div>
 </div>

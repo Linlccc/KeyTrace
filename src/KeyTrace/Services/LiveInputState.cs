@@ -14,9 +14,9 @@ public readonly record struct TodayCounters(long Keys, long Clicks, long WheelSt
 /// <summary>实时记录状态（线程安全）：运行状态、暂停、今日实时计数、当前按下的按键。</summary>
 public sealed class LiveInputState
 {
-    readonly object _dayGate = new();
-    readonly object _distanceGate = new();
-    readonly object _heldGate = new();
+    readonly Lock _dayGate = new();
+    readonly Lock _distanceGate = new();
+    readonly Lock _heldGate = new();
     readonly HashSet<KeyCode> _heldKeys = [];
     readonly HashSet<MouseButton> _heldButtons = [];
     long _todayKeys;
@@ -50,6 +50,9 @@ public sealed class LiveInputState
     public string? StatusMessage => _message;
 
     public bool IsPaused => _paused;
+
+    /// <summary>当前是否可以切换暂停（只有钩子正常工作时才有意义）。</summary>
+    public bool CanTogglePause => _status is RecordingStatus.Running or RecordingStatus.Paused;
 
     public string StatusTitle => _status switch
     {
@@ -168,9 +171,9 @@ public sealed class LiveInputState
         double distance;
         lock (_distanceGate) distance = _todayDistancePx;
         return new TodayCounters(
-            Interlocked.Read(ref _todayKeys),
-            Interlocked.Read(ref _todayClicks),
-            Interlocked.Read(ref _todayWheelSteps),
+            Math.Max(0, Interlocked.Read(ref _todayKeys)),
+            Math.Max(0, Interlocked.Read(ref _todayClicks)),
+            Math.Max(0, Interlocked.Read(ref _todayWheelSteps)),
             distance);
     }
 
@@ -181,6 +184,16 @@ public sealed class LiveInputState
         Interlocked.Exchange(ref _todayClicks, clicks);
         Interlocked.Exchange(ref _todayWheelSteps, wheelSteps);
         lock (_distanceGate) _todayDistancePx = distancePx;
+    }
+
+    /// <summary>用数据库累计值替换计数中已落盘的部分（<paramref name="counted"/>），保留其后新产生的计数。</summary>
+    public void AdjustToday(TodayCounters counted, TodayCounters stored)
+    {
+        RollDay();
+        Interlocked.Add(ref _todayKeys, stored.Keys - counted.Keys);
+        Interlocked.Add(ref _todayClicks, stored.Clicks - counted.Clicks);
+        Interlocked.Add(ref _todayWheelSteps, stored.WheelSteps - counted.WheelSteps);
+        lock (_distanceGate) _todayDistancePx = Math.Max(0, _todayDistancePx + stored.DistancePx - counted.DistancePx);
     }
 
     public void RecordKeyPress()

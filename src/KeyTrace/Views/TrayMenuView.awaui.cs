@@ -81,14 +81,7 @@ public partial class TrayMenuView
 
     void OnExit() => ExitRequested?.Invoke();
 
-    bool Opaque
-    {
-        get
-        {
-            _ = _opaque.Value;
-            return _opaque.Value;
-        }
-    }
+    bool Opaque => _opaque.Value;
 
     RecordingStatus Status
     {
@@ -99,7 +92,7 @@ public partial class TrayMenuView
         }
     }
 
-    bool IsPausedNow => Status == RecordingStatus.Paused || AppServices.Live.IsPaused;
+    bool IsPausedNow => Status == RecordingStatus.Paused;
 
     bool CanTogglePause => Status is RecordingStatus.Running or RecordingStatus.Paused;
 
@@ -112,28 +105,6 @@ public partial class TrayMenuView
     string PanelClass() => Opaque
         ? "kt-tray-panel kt-tray-panel-opaque flex h-full w-full flex-col overflow-hidden"
         : "kt-tray-panel flex h-full w-full flex-col overflow-hidden";
-
-    string HeroClass() => Status switch
-    {
-        RecordingStatus.Paused => "kt-tray-hero kt-tray-hero-paused shrink-0",
-        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-tray-hero kt-tray-hero-danger shrink-0",
-        _ => "kt-tray-hero shrink-0",
-    };
-
-    string HeroDotClass() => Status switch
-    {
-        RecordingStatus.Running => "kt-hero-dot",
-        RecordingStatus.Paused => "kt-hero-dot kt-hero-dot-warn",
-        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero-dot kt-hero-dot-danger",
-        _ => "kt-hero-dot kt-hero-dot-idle",
-    };
-
-    string StatusTagClass() => Status switch
-    {
-        RecordingStatus.Paused => "kt-hero-tag kt-hero-tag-warn",
-        RecordingStatus.Error or RecordingStatus.NoPermission => "kt-hero-tag kt-hero-tag-danger",
-        _ => "kt-hero-tag",
-    };
 
     string StatusText
     {
@@ -171,10 +142,6 @@ public partial class TrayMenuView
     string PauseLabel => IsPausedNow ? "继续记录" : "暂停记录";
 
     SvgDocument PauseIcon => IsPausedNow ? AppIcons.Play : AppIcons.Pause;
-
-    string PauseTileClass() => "kt-tray-action-tile";
-
-    string PauseItemClass() => CanTogglePause ? "kt-tray-item" : "kt-tray-item kt-tray-item-disabled";
 
     string PauseTip
     {

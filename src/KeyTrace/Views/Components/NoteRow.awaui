@@ -1,0 +1,12 @@
+<div class="kt-note-row">
+    <div class="kt-tile shrink-0">
+        <Icon Document="@Icon" Size="16px" />
+    </div>
+    <text class="min-w-0 flex-1 kt-text-soft">@Text</text>
+</div>
+
+@code {
+    public SvgDocument? Icon { get; set; }
+
+    public string Text { get; set; } = "";
+}

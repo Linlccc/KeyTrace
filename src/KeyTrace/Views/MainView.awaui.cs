@@ -34,13 +34,13 @@ public partial class MainView
     readonly State<string?> _pageId = new((string?)null);
     readonly State<StatsSnapshot?> _snapshot = new((StatsSnapshot?)null);
     readonly State<bool> _loading = new(true);
+    readonly State<string?> _loadError = new((string?)null);
     readonly State<int> _rangeRev = new(0);
     readonly State<int> _liveRev = new(0);
-    readonly State<int> _prefsRev = new(0);
     readonly State<int> _windowRev = new(0);
     readonly State<DateTime> _now = new(DateTime.Now);
 
-    readonly object _reloadGate = new();
+    readonly Lock _reloadGate = new();
     Window? _titleBarWindow;
     bool _dirty;
     bool _reloading;
@@ -76,17 +76,6 @@ public partial class MainView
     bool ShowRangeSelector => ActivePageId is not ("settings" or "live");
 
     IReadOnlyList<RangeKind> RangeKinds => s_rangeKinds;
-
-    string CurrentCode
-    {
-        get
-        {
-            string page = ActivePageId;
-            for (int i = 0; i < NavItems.Count; i++)
-                if (NavItems[i].Id == page) return NavItems[i].Code;
-            return "00";
-        }
-    }
 
     string RangeOptionClass(RangeKind kind) => kind == ActiveKind ? "kt-range-item is-active" : "kt-range-item";
 
@@ -140,59 +129,18 @@ public partial class MainView
         }
     }
 
-    string LiveStatusTitle
+    LiveInputState Live
     {
         get
         {
             _ = _liveRev.Value;
-            return AppServices.Live.StatusTitle;
+            return AppServices.Live;
         }
     }
 
-    string LiveStatusDetail
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            return AppServices.Live.StatusDetail;
-        }
-    }
+    string PauseButtonLabel => Live.IsPaused ? "继续记录" : "暂停记录";
 
-    bool IsPausedNow
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            return AppServices.Live.IsPaused;
-        }
-    }
-
-    bool CanTogglePause
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            RecordingStatus status = AppServices.Live.Status;
-            return status is RecordingStatus.Running or RecordingStatus.Paused;
-        }
-    }
-
-    string PauseButtonLabel => IsPausedNow ? "继续记录" : "暂停记录";
-
-    SvgDocument PauseButtonIcon => IsPausedNow ? AppIcons.Play : AppIcons.Pause;
-
-    string StatusDotClass()
-    {
-        _ = _liveRev.Value;
-        RecordingStatus status = AppServices.Live.Status;
-        return status switch
-        {
-            RecordingStatus.Running => "kt-status-dot kt-dot-ok",
-            RecordingStatus.Paused => "kt-status-dot kt-dot-warn",
-            RecordingStatus.Error or RecordingStatus.NoPermission => "kt-status-dot kt-dot-danger",
-            _ => "kt-status-dot kt-dot-idle",
-        };
-    }
+    SvgDocument PauseButtonIcon => Live.IsPaused ? AppIcons.Play : AppIcons.Pause;
 
     string NavItemClass(string id) => ActivePageId == id ? "kt-hotbar-slot is-active" : "kt-hotbar-slot";
 
@@ -285,6 +233,8 @@ public partial class MainView
         base.OnUnmount();
     }
 
+    void OnOpenSettingsPage() => Navigate("settings");
+
     void Navigate(string page)
     {
         string normalized = NormalizePage(page);
@@ -293,11 +243,7 @@ public partial class MainView
         RequestReload();
     }
 
-    void SelectRange(RangeKind kind)
-    {
-        _ = ActiveKind;
-        AppServices.Range.Select(kind);
-    }
+    void SelectRange(RangeKind kind) => AppServices.Range.Select(kind);
 
     void OnCustomStartChanged(DateOnly date) => AppServices.Range.SelectCustom(date.ToDateTime(TimeOnly.MinValue), AppServices.Range.CustomEnd);
 
@@ -323,13 +269,15 @@ public partial class MainView
 
     void OnUiActiveChanged()
     {
-        if (AppServices.IsUiActive) RequestReload();
+        if (!AppServices.IsUiActive) return;
+        _now.Value = DateTime.Now;
+        RequestReload();
     }
 
     void OnTick()
     {
         DateTime now = DateTime.Now;
-        _now.Value = now;
+        if (AppServices.IsUiActive) _now.Value = now;
         DateOnly today = DateOnly.FromDateTime(now);
         if (today != _lastToday)
         {
@@ -346,7 +294,6 @@ public partial class MainView
         AppServices.Post(() =>
         {
             ThemeManager.Apply(Root, AppServices.Prefs.Theme);
-            _prefsRev.Value++;
             int idleGap = AppServices.Prefs.IdleGapMinutes;
             if (idleGap != _appliedIdleGap)
             {
@@ -398,11 +345,22 @@ public partial class MainView
             ? RangeSelection.Create(RangeKind.Today, DateTime.Now)
             : AppServices.Range.Current;
         int version = Interlocked.Increment(ref _loadVersion);
-        StatsSnapshot snapshot = await AppServices.Stats.QueryAsync(range, AppServices.Prefs.IdleGapMinutes);
+        StatsSnapshot? snapshot = null;
+        string? error = null;
+        try
+        {
+            snapshot = await AppServices.Stats.QueryAsync(range, AppServices.Prefs.IdleGapMinutes);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Loading statistics failed: " + ex.Message);
+            error = ex.Message;
+        }
         AppServices.Post(() =>
         {
             if (version != Volatile.Read(ref _loadVersion)) return;
-            _snapshot.Value = snapshot;
+            if (snapshot is not null) _snapshot.Value = snapshot;
+            _loadError.Value = error;
             _loading.Value = false;
         });
     }

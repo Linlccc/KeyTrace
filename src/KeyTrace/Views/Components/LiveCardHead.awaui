@@ -1,0 +1,15 @@
+<div class="kt-live-card-head">
+    <div class="flex min-w-0 items-center gap-2">
+        <Icon Document="@Icon" Size="16px" />
+        <text class="kt-live-card-title truncate">@Title</text>
+    </div>
+    <text class="kt-live-card-tag">@Tag</text>
+</div>
+
+@code {
+    public SvgDocument? Icon { get; set; }
+
+    public string Title { get; set; } = "";
+
+    public string Tag { get; set; } = "";
+}

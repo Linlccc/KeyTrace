@@ -1,0 +1,10 @@
+<div class="kt-live-line">
+    <text class="kt-live-line-label">@Label</text>
+    <text class="kt-live-line-value truncate">@Value</text>
+</div>
+
+@code {
+    public string Label { get; set; } = "";
+
+    public string Value { get; set; } = "";
+}

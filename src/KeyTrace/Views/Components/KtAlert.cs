@@ -1,4 +1,3 @@
-using System;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -13,6 +12,10 @@ public sealed class KtAlert : Component
     public string Title { get; set; } = "";
 
     public string? Description { get; set; }
+
+    public string? ActionLabel { get; set; }
+
+    public Action? OnAction { get; set; }
 
     public bool Dismissible { get; set; }
 
@@ -32,22 +35,33 @@ public sealed class KtAlert : Component
         if (!string.IsNullOrEmpty(Title)) body.Children.Add(new Text(Title) { Class = "kt-alert-title" });
         if (!string.IsNullOrEmpty(Description)) body.Children.Add(new Text(Description) { Class = "kt-alert-desc" });
         box.Children.Add(body);
+        if (ActionLabel is not null)
+        {
+            box.Children.Add(new Button
+            {
+                Class = "kt-btn kt-btn-secondary kt-btn-sm shrink-0",
+                Children = [new Text(ActionLabel)],
+                OnClick = _ => OnAction?.Invoke(),
+            });
+        }
         if (Dismissible)
         {
-            var close = new Div { Class = "kt-alert-close", TabIndex = 0 };
-            close.Children.Add(new Icon(AppIcons.X) { Size = "16px" });
-            close.OnClick = _ => OnDismiss?.Invoke();
-            box.Children.Add(close);
+            box.Children.Add(new Button
+            {
+                Class = "kt-alert-close",
+                AriaLabel = "关闭提示",
+                Children = [new Icon(AppIcons.X) { Size = "16px" }],
+                OnClick = _ => OnDismiss?.Invoke(),
+            });
         }
         return box;
     }
 
-        static string ToneClass(KtTone tone) => tone switch
+    static string ToneClass(KtTone tone) => tone switch
     {
         KtTone.Success => "kt-alert-success",
         KtTone.Warning => "kt-alert-warning",
         KtTone.Danger => "kt-alert-danger",
-        KtTone.Info => "kt-alert-info",
         _ => "kt-alert-info",
     };
 
@@ -56,6 +70,8 @@ public sealed class KtAlert : Component
             && Tone == o.Tone
             && string.Equals(Title, o.Title, StringComparison.Ordinal)
             && string.Equals(Description, o.Description, StringComparison.Ordinal)
+            && string.Equals(ActionLabel, o.ActionLabel, StringComparison.Ordinal)
+            && OnAction == o.OnAction
             && Dismissible == o.Dismissible
             && Equals(OnDismiss, o.OnDismiss);
 
@@ -65,6 +81,8 @@ public sealed class KtAlert : Component
         Tone = o.Tone;
         Title = o.Title;
         Description = o.Description;
+        ActionLabel = o.ActionLabel;
+        OnAction = o.OnAction;
         Dismissible = o.Dismissible;
         OnDismiss = o.OnDismiss;
     }
@@ -95,10 +113,12 @@ public sealed class KtEmptyState : Component
         if (!string.IsNullOrEmpty(Description)) box.Children.Add(new Text(Description) { Class = "kt-empty-desc" });
         if (!string.IsNullOrEmpty(ActionLabel))
         {
-            var btn = new Div { Class = "kt-btn kt-btn-primary", TabIndex = 0 };
-            btn.Children.Add(new Text(ActionLabel));
-            btn.OnClick = _ => OnAction?.Invoke();
-            box.Children.Add(btn);
+            box.Children.Add(new Button
+            {
+                Class = "kt-btn kt-btn-primary",
+                Children = [new Text(ActionLabel)],
+                OnClick = _ => OnAction?.Invoke(),
+            });
         }
         return box;
     }

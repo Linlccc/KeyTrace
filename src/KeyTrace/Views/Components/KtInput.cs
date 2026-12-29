@@ -1,4 +1,3 @@
-using System;
 using AwAUI.UI;
 using KeyTrace.Native;
 
@@ -67,10 +66,13 @@ public sealed class KtSearchInput : Component
         });
         if (!string.IsNullOrEmpty(Value))
         {
-            var clear = new Div { Class = "kt-input-clear", TabIndex = 0 };
-            clear.Children.Add(new Icon(AppIcons.X) { Size = "16px" });
-            clear.OnClick = _ => ValueChanged?.Invoke("");
-            wrap.Children.Add(clear);
+            wrap.Children.Add(new Button
+            {
+                Class = "kt-input-clear",
+                AriaLabel = "清除搜索",
+                Children = [new Icon(AppIcons.X) { Size = "16px" }],
+                OnClick = _ => ValueChanged?.Invoke(""),
+            });
         }
         return wrap;
     }

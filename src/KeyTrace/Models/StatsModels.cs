@@ -4,7 +4,7 @@ public sealed record KeyCount(KeyCode Key, long Count);
 
 public sealed record ButtonCount(MouseButton Button, long Count);
 
-/// <summary>组合键统计（Mods 位掩码：1=Ctrl，2=Alt，4=Shift，8=Meta）。</summary>
+/// <summary>组合键统计（Mods 位掩码见 <see cref="KeyMods"/>）。</summary>
 public sealed record ComboCount(KeyCode Key, int Mods, long Count);
 
 public sealed record HourlyBucket(int Hour, long Keys, long Clicks)
@@ -28,15 +28,6 @@ public sealed record DailyBucket(
 
 /// <summary>某一时间段的汇总指标（用于与上一周期对比）。</summary>
 public sealed record PeriodTotals(long KeyPresses, long MouseClicks, long WheelSteps, double MoveDistancePx, long ActiveMinutes);
-
-public enum InputEventKind
-{
-    Key,
-    Mouse,
-    Wheel,
-}
-
-public sealed record InputEventItem(DateTime LocalTime, InputEventKind Kind, string Title, string Detail);
 
 /// <summary>指定时间范围内的统计快照。</summary>
 public sealed class StatsSnapshot
@@ -78,17 +69,11 @@ public sealed class StatsSnapshot
 
     public long WheelSteps => WheelUp + WheelDown;
 
-    public long WheelTotalEvents => WheelEvents + WheelHorizontalEvents;
-
     public int SpanDays => Math.Max(1, (int)Math.Round((EndLocalExclusive - StartLocal).TotalDays));
 
     public int UsedKeyCount => Keys.Count;
 
     public KeyCount? TopKey => Keys.Count > 0 ? Keys[0] : null;
-
-    public long MaxHourlyTotal => Hourly.Count == 0 ? 0 : Hourly.Max(h => h.Total);
-
-    public long MaxDailyTotal => Daily.Count == 0 ? 0 : Daily.Max(d => d.Total);
 
     public long MaxDailyWheelSteps => Daily.Count == 0 ? 0 : Daily.Max(d => d.WheelSteps);
 
@@ -98,64 +83,18 @@ public sealed class StatsSnapshot
 
     public long MaxComboCount => Combos.Count == 0 ? 0 : Combos[0].Count;
 
-    public long ButtonClicks(MouseButton button)
-    {
-        IReadOnlyList<ButtonCount> buttons = Buttons;
-        for (int i = 0; i < buttons.Count; i++)
-            if (buttons[i].Button == button) return buttons[i].Count;
-        return 0;
-    }
+    public long ButtonClicks(MouseButton button) => Buttons.FirstOrDefault(b => b.Button == button)?.Count ?? 0;
 
-    public HourlyBucket? PeakHour
-    {
-        get
-        {
-            HourlyBucket? best = null;
-            foreach (HourlyBucket h in Hourly)
-                if (h.Total > 0 && (best is null || h.Total > best.Total)) best = h;
-            return best;
-        }
-    }
+    public HourlyBucket? PeakHour => Hourly.Where(h => h.Total > 0).MaxBy(h => h.Total);
 
-    public DailyBucket? PeakDay
-    {
-        get
-        {
-            DailyBucket? best = null;
-            foreach (DailyBucket d in Daily)
-                if (d.Total > 0 && (best is null || d.Total > best.Total)) best = d;
-            return best;
-        }
-    }
+    public DailyBucket? PeakDay => Daily.Where(d => d.Total > 0).MaxBy(d => d.Total);
 
-    public DailyBucket? PeakWheelDay
-    {
-        get
-        {
-            DailyBucket? best = null;
-            foreach (DailyBucket d in Daily)
-                if (d.WheelSteps > 0 && (best is null || d.WheelSteps > best.WheelSteps)) best = d;
-            return best;
-        }
-    }
+    public DailyBucket? PeakWheelDay => Daily.Where(d => d.WheelSteps > 0).MaxBy(d => d.WheelSteps);
 
-    public DailyBucket? PeakMoveDay
-    {
-        get
-        {
-            DailyBucket? best = null;
-            foreach (DailyBucket d in Daily)
-                if (d.MoveDistancePx > 0 && (best is null || d.MoveDistancePx > best.MoveDistancePx)) best = d;
-            return best;
-        }
-    }
+    public DailyBucket? PeakMoveDay => Daily.Where(d => d.MoveDistancePx > 0).MaxBy(d => d.MoveDistancePx);
 
     public static IReadOnlyList<HourlyBucket> CreateEmptyHours()
-    {
-        HourlyBucket[] hours = new HourlyBucket[24];
-        for (int i = 0; i < hours.Length; i++) hours[i] = new HourlyBucket(i, 0, 0);
-        return hours;
-    }
+        => [.. Enumerable.Range(0, 24).Select(hour => new HourlyBucket(hour, 0, 0))];
 
     public static StatsSnapshot Empty(DateTime startLocal, DateTime endLocalExclusive, int idleGapMinutes = 5)
     {
@@ -217,11 +156,18 @@ public sealed class EventQuery
     public DateTime? NotAfterLocal { get; init; }
     public int PageIndex { get; init; }
     public int PageSize { get; init; } = 100;
+
+    /// <summary>类型筛选与明细条件合并后，是否需要查询键盘事件。</summary>
+    public bool WantsKeys => IncludeKeys && Kind is EventFilterKind.All or EventFilterKind.Key && KeyCodes is not { Count: 0 };
+
+    public bool WantsButtons => IncludeButtons && Kind is EventFilterKind.All or EventFilterKind.Mouse && Buttons is not { Count: 0 };
+
+    public bool WantsWheel => IncludeWheel && Kind is EventFilterKind.All or EventFilterKind.Wheel;
 }
 
 /// <summary>输入记录分页结果。</summary>
 public sealed record EventPage(
-    IReadOnlyList<InputEventItem> Items,
+    IReadOnlyList<RecordedEvent> Items,
     int Total,
     int PageIndex,
     int PageSize,

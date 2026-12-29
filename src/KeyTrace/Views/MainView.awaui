@@ -3,18 +3,18 @@
         @if (IsMacChrome)
         {
             <div class="kt-titlebar-lights kt-chrome-lights kt-titlebar-lights-mac">
-                <div class="kt-light-btn" data-window-region="close" role="button" tabindex="0" title="关闭" @onclick="CloseWindow">
+                <Button class="kt-light-btn" data-window-region="close" title="关闭" aria-label="关闭" @onclick="CloseWindow">
                     <div class="kt-chrome-light kt-light-coral"></div>
                     <div class="kt-light-glyph"><Icon Document="@AppIcons.MacGlyphClose" Size="12px" /></div>
-                </div>
-                <div class="kt-light-btn" data-window-region="minimize" role="button" tabindex="0" title="最小化" @onclick="MinimizeWindow">
+                </Button>
+                <Button class="kt-light-btn" data-window-region="minimize" title="最小化" aria-label="最小化" @onclick="MinimizeWindow">
                     <div class="kt-chrome-light kt-light-gold"></div>
                     <div class="kt-light-glyph"><Icon Document="@AppIcons.MacGlyphMinimize" Size="12px" /></div>
-                </div>
-                <div class="kt-light-btn" data-window-region="maximize" role="button" tabindex="0" title="@MaximizeTip" @onclick="ToggleMaximizeWindow">
+                </Button>
+                <Button class="kt-light-btn" data-window-region="maximize" title="@MaximizeTip" aria-label="@MaximizeTip" @onclick="ToggleMaximizeWindow">
                     <div class="kt-chrome-light kt-light-sea"></div>
                     <div class="kt-light-glyph"><Icon Document="@MaximizeGlyph" Size="12px" /></div>
-                </div>
+                </Button>
             </div>
         }
         else
@@ -32,34 +32,24 @@
         @if (!IsMacChrome)
         {
             <div class="kt-titlebar-actions">
-                <div class="kt-win-btn" data-window-region="minimize" role="button" tabindex="0" title="最小化" @onclick="MinimizeWindow">
+                <Button class="kt-win-btn" data-window-region="minimize" title="最小化" aria-label="最小化" @onclick="MinimizeWindow">
                     <Icon Document="@AppIcons.WindowMinimize" Size="16px" />
-                </div>
-                <div class="kt-win-btn" data-window-region="maximize" role="button" tabindex="0" title="@MaximizeTip" @onclick="ToggleMaximizeWindow">
+                </Button>
+                <Button class="kt-win-btn" data-window-region="maximize" title="@MaximizeTip" aria-label="@MaximizeTip" @onclick="ToggleMaximizeWindow">
                     <Icon Document="@MaximizeIcon" Size="16px" />
-                </div>
-                <div class="kt-win-btn kt-win-btn-close" data-window-region="close" role="button" tabindex="0" title="关闭" @onclick="CloseWindow">
+                </Button>
+                <Button class="kt-win-btn kt-win-btn-close" data-window-region="close" title="关闭" aria-label="关闭" @onclick="CloseWindow">
                     <Icon Document="@AppIcons.WindowClose" Size="16px" />
-                </div>
+                </Button>
             </div>
         }
     </div>
 
     <div class="kt-hud">
-        <div class="kt-hud-brand">
-            <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
-                <Icon Document="@AppIcons.LogoMark" Size="32px" />
-            </div>
-            <div class="flex min-w-0 flex-col gap-1">
-                <text class="kt-hud-brand-title truncate">KeyTrace</text>
-                <text class="kt-hud-brand-sub truncate">键鼠使用统计</text>
-            </div>
+        <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
+            <Icon Document="@AppIcons.LogoMark" Size="32px" />
         </div>
-        <div class="kt-hud-sep"></div>
         <div class="kt-hud-stage">
-            <div class="kt-hud-code">
-                <text>@CurrentCode</text>
-            </div>
             <div class="flex min-w-0 flex-col gap-1">
                 <text class="kt-hud-title truncate">@CurrentTitle</text>
                 <text class="kt-hud-sub truncate">@CurrentSubtitle</text>
@@ -71,9 +61,9 @@
             <div class="kt-range" role="tablist">
                 @foreach (var kind in RangeKinds)
                 {
-                    <div @key="kind" class="@RangeOptionClass(kind)" role="tab" tabindex="0" @onclick="() => SelectRange(kind)">
+                    <Button @key="kind" class="@RangeOptionClass(kind)" role="tab" aria-selected="@(kind == ActiveKind ? "true" : "false")" @onclick="() => SelectRange(kind)">
                         <text>@RangeSelection.KindLabel(kind)</text>
-                    </div>
+                    </Button>
                 }
             </div>
         }
@@ -101,6 +91,20 @@
                     <div class="min-w-[12px] flex-1"></div>
                     <text class="kt-text-muted">选择起止日期后自动刷新统计</text>
                 </div>
+            }
+
+            @if (ActivePageId != "settings" && Live.Status is RecordingStatus.NoPermission)
+            {
+                <KtAlert Tone="@KtTone.Danger" Title="缺少系统权限，暂时无法记录" Description="@Live.StatusDetail" ActionLabel="前往授权" OnAction="OnOpenSettingsPage" />
+            }
+            else if (ActivePageId != "settings" && Live.Status is RecordingStatus.Error)
+            {
+                <KtAlert Tone="@KtTone.Danger" Title="记录已中断" Description="@Live.StatusDetail" />
+            }
+
+            @if (_loadError.Value is { } loadError)
+            {
+                <KtAlert Tone="@KtTone.Danger" Title="加载统计数据失败" Description="@loadError" />
             }
 
             @if (ActivePageId == "live")
@@ -133,29 +137,28 @@
     <div class="kt-hotbar">
         <div class="kt-hotbar-status">
             <div class="flex items-center gap-2">
-                <div class="@StatusDotClass()"></div>
-                <text class="kt-hotbar-status-title truncate">@LiveStatusTitle</text>
+                <div class="@ViewText.StatusDot(Live.Status)"></div>
+                <text class="kt-hotbar-status-title truncate">@Live.StatusTitle</text>
             </div>
-            <text class="kt-hotbar-status-detail truncate">@LiveStatusDetail</text>
+            <text class="kt-hotbar-status-detail truncate">@Live.StatusDetail</text>
         </div>
         <div class="kt-hotbar-nav">
             @foreach (var item in NavItems)
             {
-                <div @key="item.Id" class="@NavItemClass(item.Id)" role="button" tabindex="0" @onclick="() => Navigate(item.Id)">
+                <Button @key="item.Id" class="@NavItemClass(item.Id)" @onclick="() => Navigate(item.Id)">
                     <text class="kt-hotbar-code">@item.Code</text>
                     <Icon Document="@item.Icon" Size="16px" />
                     <text class="kt-hotbar-label">@item.Label</text>
-                </div>
+                </Button>
             }
         </div>
         <div class="kt-hotbar-actions">
-            <text class="kt-hotbar-version">v@(AppConstants.Version) · AwAUI</text>
-            @if (CanTogglePause)
+            @if (Live.CanTogglePause)
             {
-                <div class="kt-hotbar-toggle" role="button" tabindex="0" @onclick="OnTogglePause">
+                <Button class="kt-hotbar-toggle" @onclick="OnTogglePause">
                     <Icon Document="@PauseButtonIcon" Size="16px" />
                     <text>@PauseButtonLabel</text>
-                </div>
+                </Button>
             }
         </div>
     </div>

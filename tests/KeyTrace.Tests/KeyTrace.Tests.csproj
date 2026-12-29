@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>KeyTrace.Tests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>KeyTrace.Tests</AssemblyName>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -9,7 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\KeyTrace\KeyTrace.csproj" />
-    <PackageReference Include="AwAUI.Headless" Version="0.3.10" />
+    <PackageReference Include="AwAUI.Headless" Version="$(AwAUIVersion)" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />

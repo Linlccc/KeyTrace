@@ -31,8 +31,7 @@ public static class Fmt
     public static string Pct(double ratio)
     {
         if (ratio <= 0) return "0%";
-        double p = ratio * 100;
-        return p.ToString(p >= 99.95 || p < 10 ? "0.#" : "0.#", Inv) + "%";
+        return (ratio * 100).ToString("0.#", Inv) + "%";
     }
 
     public static double PxToMeters(double px) => px / PixelsPerMeter;

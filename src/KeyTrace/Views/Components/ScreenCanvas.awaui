@@ -1,0 +1,30 @@
+<div class="kt-screen-canvas" style="@($"width:{Px(Map.CanvasWidth)};height:{Px(Map.CanvasHeight)}")">
+    @foreach (var cell in Map.Cells)
+    {
+        <div @key="cell.Id" class="@(cell == Map.Active ? "kt-screen is-active" : "kt-screen")" style="@($"left:{Px(cell.X)};top:{Px(cell.Y)};width:{Px(cell.Width)};height:{Px(cell.Height)}")">
+            <div class="flex items-center gap-1">
+                <text class="kt-screen-name truncate">@cell.Label</text>
+                @if (cell.IsPrimary)
+                {
+                    <div class="kt-screen-tag"><text>主屏</text></div>
+                }
+            </div>
+            <text class="kt-screen-res truncate">@cell.Resolution</text>
+        </div>
+    }
+    @if (Map.OnScreen && Map.Active is { } active)
+    {
+        <div class="kt-screen-cross-h" style="@($"left:{Px(active.X)};top:{Px(Map.PointerY)};width:{Px(active.Width)}")"></div>
+        <div class="kt-screen-cross-v" style="@($"left:{Px(Map.PointerX)};top:{Px(active.Y)};height:{Px(active.Height)}")"></div>
+        <div class="kt-pointer-ring" style="@PointerStyle"></div>
+        <div class="kt-pointer-dot" style="@PointerStyle"></div>
+    }
+</div>
+
+@code {
+    public ScreenMap.Layout Map { get; set; } = null!;
+
+    string PointerStyle => $"left:{Px(Map.PointerX)};top:{Px(Map.PointerY)}";
+
+    static string Px(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + "px";
+}

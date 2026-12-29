@@ -37,7 +37,7 @@ public partial class SettingsPage
     readonly State<bool> _storageLoading = new(true);
     readonly State<int> _clearStep = new(0);
     readonly State<bool> _clearBusy = new(false);
-    readonly State<int> _noticeRev = new(0);
+    readonly State<(string? Text, KtTone Tone)> _notice = new((null, KtTone.Info));
     readonly State<int> _hotkeyUiRev = new(0);
     readonly State<string> _excludedInput = new("");
     readonly State<int> _captureCount = new(0);
@@ -45,8 +45,6 @@ public partial class SettingsPage
     readonly State<bool> _ioBusy = new(false);
     readonly Ref<Element> _hotkeyRef = new();
 
-    string? _notice;
-    string _noticeTone = "info";
     bool _hotkeyCapturing;
     string? _hotkeyCaptureHint;
     int _captureToken;
@@ -65,6 +63,7 @@ public partial class SettingsPage
         AppServices.Prefs.Changed -= OnPrefsChanged;
         AppServices.Live.StatusChanged -= OnLiveStatusChanged;
         Interlocked.Increment(ref _captureToken);
+        EndHotkeyCapture();
         base.OnUnmount();
     }
 
@@ -76,149 +75,63 @@ public partial class SettingsPage
 
     void OnLiveStatusChanged() => _liveRev.Value++;
 
-    bool SilentStart
+    AppPreferences Prefs
     {
         get
         {
             _ = _prefsRev.Value;
-            return AppServices.Prefs.SilentStart;
+            return AppServices.Prefs;
         }
     }
 
-    bool CloseToTray
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.CloseToTray;
-        }
-    }
-
-    bool RecordKeyboard
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.RecordKeyboard;
-        }
-    }
-
-    bool RecordMouse
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.RecordMouse;
-        }
-    }
-
-    int IdleGapMinutes
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.IdleGapMinutes;
-        }
-    }
-
-    ThemeMode CurrentTheme
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.Theme;
-        }
-    }
-
-    RetentionOption CurrentRetention
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.Retention;
-        }
-    }
-
-    bool IsPausedNow
+    LiveInputState Live
     {
         get
         {
             _ = _liveRev.Value;
-            return AppServices.Live.IsPaused;
+            return AppServices.Live;
         }
     }
 
-    bool CanToggleRecording
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            RecordingStatus status = AppServices.Live.Status;
-            return status is RecordingStatus.Running or RecordingStatus.Paused;
-        }
-    }
+    bool SilentStart => Prefs.SilentStart;
 
-    string PauseDesc
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            return AppServices.Live.Status switch
-            {
-                RecordingStatus.Paused => "记录已暂停，期间的键鼠操作不会被统计",
-                RecordingStatus.Running => "打开后临时暂停全局键鼠监听，再次关闭即可继续记录",
-                RecordingStatus.NoPermission => AppServices.Live.StatusMessage ?? "缺少系统权限，无法开始记录",
-                RecordingStatus.Error => AppServices.Live.StatusMessage ?? "全局输入监听启动失败",
-                _ => "正在初始化全局输入监听",
-            };
-        }
-    }
+    bool CloseToTray => Prefs.CloseToTray;
 
-    string? Notice
-    {
-        get
-        {
-            _ = _noticeRev.Value;
-            return _notice;
-        }
-    }
+    bool RecordKeyboard => Prefs.RecordKeyboard;
 
-    string NoticeTone
-    {
-        get
-        {
-            _ = _noticeRev.Value;
-            return _noticeTone;
-        }
-    }
+    bool RecordMouse => Prefs.RecordMouse;
 
-    void SetNotice(string? text, string tone = "info")
-    {
-        _notice = text;
-        _noticeTone = tone;
-        _noticeRev.Value++;
-    }
+    int IdleGapMinutes => Prefs.IdleGapMinutes;
 
-    KtTone NoticeAlertTone => NoticeTone switch
+    ThemeMode CurrentTheme => Prefs.Theme;
+
+    RetentionOption CurrentRetention => Prefs.Retention;
+
+    bool IsPausedNow => Live.IsPaused;
+
+    bool CanToggleRecording => Live.CanTogglePause;
+
+    string PauseDesc => Live.Status switch
     {
-        "ok" => KtTone.Success,
-        "warn" => KtTone.Warning,
-        "error" => KtTone.Danger,
-        _ => KtTone.Info,
+        RecordingStatus.Paused => "记录已暂停，期间的键鼠操作不会被统计",
+        RecordingStatus.Running => "打开后临时暂停全局键鼠监听，再次关闭即可继续记录",
+        _ => Live.StatusDetail,
     };
+
+    void SetNotice(string? text, KtTone tone = KtTone.Info) => _notice.Value = (text, tone);
 
     void DismissNotice() => SetNotice(null);
 
     void OnAutoStartChanged(bool value)
     {
-        if (AutoStartService.SetEnabled(value))
+        if (StartupRegistration.SetEnabled(value))
         {
             _autoStart.Value = value;
-            SetNotice(value ? "已开启开机自启动" : "已关闭开机自启动", "ok");
+            SetNotice(value ? "已开启开机自启动" : "已关闭开机自启动", KtTone.Success);
         }
         else
         {
-            SetNotice("修改开机自启动失败，请检查系统权限", "error");
+            SetNotice("修改开机自启动失败，请检查系统权限", KtTone.Danger);
         }
     }
 
@@ -230,21 +143,21 @@ public partial class SettingsPage
     {
         if (AppServices.Prefs.RecordKeyboard == value) return;
         AppServices.Prefs.SetRecordKeyboard(value);
-        SetNotice(value ? "已开启键盘记录" : "已关闭键盘记录，键盘事件将不再写入数据库", "info");
+        SetNotice(value ? "已开启键盘记录" : "已关闭键盘记录，键盘事件将不再写入数据库");
     }
 
     void OnRecordMouseChanged(bool value)
     {
         if (AppServices.Prefs.RecordMouse == value) return;
         AppServices.Prefs.SetRecordMouse(value);
-        SetNotice(value ? "已开启鼠标记录" : "已关闭鼠标记录，点击、滚轮与移动距离将不再写入数据库", "info");
+        SetNotice(value ? "已开启鼠标记录" : "已关闭鼠标记录，点击、滚轮与移动距离将不再写入数据库");
     }
 
     void SelectIdleGap(int minutes)
     {
         if (IdleGapMinutes == minutes) return;
         AppServices.Prefs.SetIdleGapMinutes(minutes);
-        SetNotice($"空闲阈值已调整为 {minutes} 分钟", "info");
+        SetNotice($"空闲阈值已调整为 {minutes} 分钟");
     }
 
     IReadOnlyList<KtChipOption> IdleOptions
@@ -289,27 +202,18 @@ public partial class SettingsPage
     {
         get
         {
-            _ = _prefsRev.Value;
-            string saved = AppServices.Prefs.Hotkey;
+            string saved = Prefs.Hotkey;
             if (string.IsNullOrWhiteSpace(saved)) return "";
             return Hotkeys.FormatText(saved) ?? saved;
         }
     }
 
-    bool HotkeyDisabled
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return string.IsNullOrWhiteSpace(AppServices.Prefs.Hotkey);
-        }
-    }
+    bool HotkeyDisabled => string.IsNullOrWhiteSpace(Prefs.Hotkey);
 
     IReadOnlyList<string> HotkeyParts
     {
         get
         {
-            _ = _prefsRev.Value;
             string text = HotkeyText;
             return text.Length == 0 ? [] : text.Split(" + ", StringSplitOptions.RemoveEmptyEntries);
         }
@@ -386,7 +290,7 @@ public partial class SettingsPage
     {
         if (_hotkeyCapturing)
         {
-            CancelHotkeyCapture();
+            EndHotkeyCapture();
             return;
         }
         BeginHotkeyCapture();
@@ -394,23 +298,28 @@ public partial class SettingsPage
 
     void BeginHotkeyCapture()
     {
+        AppHost.SuspendHotkey();
         _hotkeyCapturing = true;
         _hotkeyCaptureHint = null;
         _hotkeyUiRev.Value++;
         AppServices.Post(() => _hotkeyRef.Current?.Focus());
     }
 
-    void CancelHotkeyCapture()
+    /// <summary>结束录制；<paramref name="gesture"/> 非 null 时保存为新的快捷键。</summary>
+    void EndHotkeyCapture(string? gesture = null)
     {
         if (!_hotkeyCapturing) return;
         _hotkeyCapturing = false;
         _hotkeyCaptureHint = null;
+        if (gesture is not null) AppServices.Prefs.SetHotkey(gesture);
+        AppHost.ResumeHotkey();
         _hotkeyUiRev.Value++;
+        _prefsRev.Value++;
     }
 
     void OnHotkeyBlur(FocusEvent e)
     {
-        if (_hotkeyCapturing) CancelHotkeyCapture();
+        EndHotkeyCapture();
     }
 
     static bool IsModifierOnlyKey(PhysicalKey key) => key is PhysicalKey.ShiftLeft or PhysicalKey.ShiftRight
@@ -420,8 +329,19 @@ public partial class SettingsPage
 
     void OnHotkeyKeyDown(KeyEvent e)
     {
-        if (!_hotkeyCapturing || e.IsRepeat) return;
         PhysicalKey key = e.PhysicalKey;
+        if (!_hotkeyCapturing)
+        {
+            // 录制区域需要接收任意组合键，不能用 <button>，因此自行处理键盘激活
+            if (!e.IsRepeat && e.Modifiers == KeyModifiers.None && key is (PhysicalKey.Enter or PhysicalKey.Space))
+            {
+                e.PreventDefault();
+                BeginHotkeyCapture();
+            }
+            return;
+        }
+        e.PreventDefault();
+        if (e.IsRepeat) return;
         if (IsModifierOnlyKey(key))
         {
             _hotkeyCaptureHint = "继续按住修饰键，再按下主键（Esc 取消）";
@@ -430,16 +350,13 @@ public partial class SettingsPage
         }
         if (key == PhysicalKey.Escape && e.Modifiers == KeyModifiers.None)
         {
-            CancelHotkeyCapture();
+            EndHotkeyCapture();
             return;
         }
         if (Hotkeys.TryFromKeyEvent(key, e.Modifiers, out GlobalHotKeyGesture gesture))
         {
-            _hotkeyCapturing = false;
-            _hotkeyCaptureHint = null;
-            AppServices.Prefs.SetHotkey(gesture.ToString());
-            _hotkeyUiRev.Value++;
-            SetNotice($"快捷键已保存为 {Hotkeys.Format(gesture)}", "ok");
+            EndHotkeyCapture(gesture.ToString());
+            SetNotice($"快捷键已保存为 {Hotkeys.Format(gesture)}", KtTone.Success);
             return;
         }
         _hotkeyCaptureHint = e.Modifiers == KeyModifiers.None
@@ -450,32 +367,30 @@ public partial class SettingsPage
 
     void ResetHotkeyToDefault()
     {
-        _hotkeyCapturing = false;
-        _hotkeyCaptureHint = null;
-        _hotkeyUiRev.Value++;
+        EndHotkeyCapture();
         if (AppServices.Prefs.Hotkey == Hotkeys.DefaultGestureText)
         {
-            SetNotice("当前已是默认快捷键 " + (Hotkeys.FormatText(Hotkeys.DefaultGestureText) ?? Hotkeys.DefaultGestureText), "info");
+            SetNotice("当前已是默认快捷键 " + (Hotkeys.FormatText(Hotkeys.DefaultGestureText) ?? Hotkeys.DefaultGestureText));
             return;
         }
         AppServices.Prefs.SetHotkey(Hotkeys.DefaultGestureText);
-        SetNotice("已恢复默认快捷键 " + (Hotkeys.FormatText(Hotkeys.DefaultGestureText) ?? Hotkeys.DefaultGestureText), "ok");
+        SetNotice("已恢复默认快捷键 " + (Hotkeys.FormatText(Hotkeys.DefaultGestureText) ?? Hotkeys.DefaultGestureText), KtTone.Success);
     }
 
     void DisableHotkey()
     {
         if (_hotkeyCapturing)
         {
-            CancelHotkeyCapture();
+            EndHotkeyCapture();
             return;
         }
         if (HotkeyDisabled)
         {
-            SetNotice("全局快捷键已处于禁用状态", "info");
+            SetNotice("全局快捷键已处于禁用状态");
             return;
         }
         AppServices.Prefs.SetHotkey("");
-        SetNotice("全局快捷键已禁用", "info");
+        SetNotice("全局快捷键已禁用");
     }
 
     KtTone HotkeyBadgeTone
@@ -492,8 +407,6 @@ public partial class SettingsPage
         }
     }
 
-    string DisableHotkeyBtnClass() => "kt-btn kt-btn-secondary kt-btn-sm" + (HotkeyDisabled || HotkeyCapturing ? " is-disabled" : "");
-
     string HotkeyBadgeText()
     {
         if (HotkeyDisabled) return "已禁用";
@@ -509,61 +422,30 @@ public partial class SettingsPage
 
     // ---------- 辅助功能权限（macOS）----------
 
-    bool PermissionMissing
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            return AppServices.Live.Status == RecordingStatus.NoPermission;
-        }
-    }
+    bool PermissionMissing => Live.Status == RecordingStatus.NoPermission;
 
-    string PermissionDetail
-    {
-        get
-        {
-            _ = _liveRev.Value;
-            string detail = AppServices.Live.StatusMessage ?? "";
-            return detail.Length > 0 ? detail : PlatformPermission.HookPermissionMessage;
-        }
-    }
+    string PermissionDetail => Live.StatusMessage is { Length: > 0 } detail ? detail : PlatformPermission.HookPermissionMessage;
 
     void OnOpenPermissionSettings()
     {
         PlatformPermission.RequestHookPermission();
         PlatformPermission.OpenHookSettings();
-        SetNotice("请在系统设置的“隐私与安全性 → 辅助功能”中允许 KeyTrace，授权后会自动开始记录", "info");
+        SetNotice("请在系统设置的“隐私与安全性 → 辅助功能”中允许 KeyTrace，授权后会自动开始记录");
     }
 
     void OnRecheckPermission()
     {
         if (AppHost.RecheckHookPermission(prompt: false))
-            SetNotice("已获得辅助功能权限，开始记录", "ok");
+            SetNotice("已获得辅助功能权限，开始记录", KtTone.Success);
         else
-            SetNotice("尚未获得辅助功能权限，请在系统设置中允许 KeyTrace", "warn");
+            SetNotice("尚未获得辅助功能权限，请在系统设置中允许 KeyTrace", KtTone.Warning);
     }
-
-    string HotkeyAboutText() => HotkeyDisabled ? "已禁用" : HotkeyText;
 
     // ---------- 排除应用 ----------
 
-    IReadOnlyList<string> ExcludedApps
-    {
-        get
-        {
-            _ = _prefsRev.Value;
-            return AppServices.Prefs.ExcludedApps;
-        }
-    }
+    IReadOnlyList<string> ExcludedApps => Prefs.ExcludedApps;
 
-    string ExcludedInput
-    {
-        get
-        {
-            _ = _excludedInput.Value;
-            return _excludedInput.Value;
-        }
-    }
+    string ExcludedInput => _excludedInput.Value;
 
     void OnExcludedInputChanged(string text) => _excludedInput.Value = text ?? "";
 
@@ -574,32 +456,31 @@ public partial class SettingsPage
         string raw = _excludedInput.Value.Trim();
         if (raw.Length == 0)
         {
-            SetNotice("请输入要排除的进程名，例如 chrome.exe", "warn");
+            SetNotice("请输入要排除的进程名，例如 chrome.exe", KtTone.Warning);
             return;
         }
         string name = AppPreferences.NormalizeAppName(raw);
         if (AppServices.Prefs.AddExcludedApp(name))
         {
             _excludedInput.Value = "";
-            SetNotice($"已将 {name} 加入排除列表，切到该应用时自动暂停记录", "ok");
+            SetNotice($"已将 {name} 加入排除列表，切到该应用时自动暂停记录", KtTone.Success);
         }
         else
         {
-            SetNotice($"{name} 已在排除列表中", "info");
+            SetNotice($"{name} 已在排除列表中");
         }
     }
 
     void RemoveExcluded(string name)
     {
         AppServices.Prefs.RemoveExcludedApp(name);
-        SetNotice($"已从排除列表移除 {name}", "info");
+        SetNotice($"已从排除列表移除 {name}");
     }
 
-    string CaptureButtonClass => "kt-btn kt-btn-sm " + (!AppServices.IsDemo && _captureCount.Value > 0 ? "kt-btn-primary" : "kt-btn-secondary") + (AppServices.IsDemo ? " is-disabled" : "");
+    string CaptureButtonClass => "kt-btn kt-btn-sm " + (!AppServices.IsDemo && _captureCount.Value > 0 ? "kt-btn-primary" : "kt-btn-secondary");
 
     string CaptureButtonText()
     {
-        _ = _captureCount.Value;
         int count = _captureCount.Value;
         return count > 0 ? $"等待切换… {count} 秒" : "捕获前台应用";
     }
@@ -607,7 +488,6 @@ public partial class SettingsPage
     string ExcludedHint()
     {
         if (!AppServices.ExcludedAppsSupported) return "排除应用当前仅支持 Windows 系统。";
-        _ = _captureCount.Value;
         int count = _captureCount.Value;
         if (count > 0) return $"请在 {count} 秒内切换到要排除的应用窗口，倒计时结束后自动读取其进程名并添加；再次点击按钮可取消";
         return "添加后立即生效，无需重启应用；点击“捕获前台应用”后 3 秒会自动读取当前前台窗口的进程名。";
@@ -617,13 +497,13 @@ public partial class SettingsPage
     {
         if (AppServices.IsDemo)
         {
-            SetNotice("演示模式无法读取前台窗口进程名", "warn");
+            SetNotice("演示模式无法读取前台窗口进程名", KtTone.Warning);
             return;
         }
         if (_captureCount.Value > 0)
         {
             CancelForegroundCapture();
-            SetNotice("已取消捕获前台应用", "info");
+            SetNotice("已取消捕获前台应用");
             return;
         }
         int token = Interlocked.Increment(ref _captureToken);
@@ -661,14 +541,14 @@ public partial class SettingsPage
                 _captureCount.Value = 0;
                 if (string.IsNullOrWhiteSpace(name))
                 {
-                    SetNotice("无法读取当前前台应用的进程名", "warn");
+                    SetNotice("无法读取当前前台应用的进程名", KtTone.Warning);
                     return;
                 }
                 string normalized = AppPreferences.NormalizeAppName(name);
                 if (AppServices.Prefs.AddExcludedApp(normalized))
-                    SetNotice($"已捕获并添加 {normalized}，切到该应用时自动暂停记录", "ok");
+                    SetNotice($"已捕获并添加 {normalized}，切到该应用时自动暂停记录", KtTone.Success);
                 else
-                    SetNotice($"{normalized} 已在排除列表中", "info");
+                    SetNotice($"{normalized} 已在排除列表中");
             });
         }
         catch (Exception ex)
@@ -678,7 +558,7 @@ public partial class SettingsPage
             {
                 if (token != Volatile.Read(ref _captureToken)) return;
                 _captureCount.Value = 0;
-                SetNotice("捕获前台应用失败", "error");
+                SetNotice("捕获前台应用失败", KtTone.Danger);
             });
         }
     }
@@ -719,8 +599,6 @@ public partial class SettingsPage
         _ => ["light"],
     };
 
-    static string ThemePreviewClass(string tone) => "kt-tp-half kt-tp-" + tone;
-
     void OnThemeValueChanged(string value)
     {
         if (Enum.TryParse(value, out ThemeMode mode)) SelectTheme(mode);
@@ -745,211 +623,118 @@ public partial class SettingsPage
 
     bool IoAvailable => !AppServices.IsDemo && AppServices.Storage is not null && AppServices.StorageProvider is not null;
 
-    bool IoBusy
-    {
-        get
-        {
-            _ = _ioBusy.Value;
-            return _ioBusy.Value;
-        }
-    }
+    bool IoBusy => _ioBusy.Value;
 
     bool IoDisabled => !IoAvailable || IoBusy;
 
-    string IoSecondaryClass => "kt-btn kt-btn-secondary kt-btn-sm" + (IoDisabled ? " is-disabled" : "");
-
-    string RestoreButtonClass => "kt-btn kt-btn-sm " + (_restoreStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary") + (IoDisabled ? " is-disabled" : "");
+    string RestoreButtonClass => "kt-btn kt-btn-sm " + (_restoreStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary");
 
     string RestoreButtonText()
     {
-        _ = _restoreStep.Value;
-        return _restoreStep.Value != 0 ? "再次点击确认恢复" : "恢复备份…";
+        return _restoreStep.Value != 0 ? "确认恢复…" : "恢复备份…";
     }
 
     string RangeLabel => AppServices.Range.Current.Label;
-
-    bool TryBeginIo()
-    {
-        if (!IoAvailable)
-        {
-            SetNotice("演示模式下不可用导出与备份功能", "warn");
-            return false;
-        }
-        return Interlocked.CompareExchange(ref _ioLock, 1, 0) == 0;
-    }
-
-    void EndIo()
-    {
-        Interlocked.Exchange(ref _ioLock, 0);
-        AppServices.Post(() => _ioBusy.Value = false);
-    }
 
     void DisarmRestore()
     {
         if (_restoreStep.Value != 0) _restoreStep.Value = 0;
     }
 
-    static FilePickerFileType MakeFileType(string name, string pattern, string mime)
+    static FilePickerOptions PickerOptions(string title, string extension, string typeName, string mime, string? fileName = null)
     {
-        FilePickerFileType type = new(name);
-        type.Patterns.Add(pattern);
+        FilePickerFileType type = new(typeName);
+        type.Patterns.Add("*" + extension);
         type.MimeTypes.Add(mime);
-        return type;
+        FilePickerOptions options = new() { Title = title, DefaultExtension = extension };
+        if (fileName is not null)
+            options.SuggestedFileName = $"KeyTrace-{fileName}-{DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}{extension}";
+        options.FileTypes.Add(type);
+        return options;
     }
 
-    static string FileStamp() => DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+    static FilePickerOptions DatabaseOptions(string title, string? fileName = null)
+        => PickerOptions(title, ".db", "KeyTrace 数据库备份", "application/x-sqlite3", fileName);
+
+    /// <summary>选择文件并执行一次导出 / 备份 / 恢复；同一时间只允许一个操作。</summary>
+    /// <param name="action">动作名称，用于进度与失败提示。</param>
+    /// <param name="work">执行实际工作并返回完成提示。</param>
+    async Task RunFileOperationAsync(string action, FilePickerOptions options, bool open, Func<StorageService, StorageFile, Task<string>> work)
+    {
+        if (AppServices.Storage is not { } storage || AppServices.StorageProvider is not { } provider) return;
+        if (Interlocked.CompareExchange(ref _ioLock, 1, 0) != 0) return;
+        try
+        {
+            StorageFile? file = open ? await provider.OpenFileAsync(options) : await provider.SaveFileAsync(options);
+            if (file is null) return;
+            if (storage.IsDatabaseFile(file.Path))
+            {
+                AppServices.Post(() => SetNotice($"{action}失败：不能选择正在使用的数据库文件，请换一个文件", KtTone.Danger));
+                return;
+            }
+            AppServices.Post(() =>
+            {
+                _ioBusy.Value = true;
+                SetNotice($"正在{action}…");
+            });
+            string done = await work(storage, file);
+            AppServices.Post(() => SetNotice($"{done}：{file.Name}", KtTone.Success));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"File operation failed: {action}", ex);
+            AppServices.Post(() => SetNotice($"{action}失败：{ex.Message}", KtTone.Danger));
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _ioLock, 0);
+            AppServices.Post(() => _ioBusy.Value = false);
+        }
+    }
 
     void ExportSummary(bool json)
     {
         DisarmRestore();
-        _ = ExportSummaryAsync(json);
-    }
-
-    async Task ExportSummaryAsync(bool json)
-    {
-        if (!TryBeginIo()) return;
-        try
+        FilePickerOptions options = json
+            ? PickerOptions("导出完整统计 JSON", ".json", "JSON 文件", "application/json", "full")
+            : PickerOptions("导出汇总统计 CSV", ".csv", "CSV 文件", "text/csv", "summary");
+        _ = RunFileOperationAsync("导出统计报表", options, open: false, async (_, file) =>
         {
-            StorageProvider? provider = AppServices.StorageProvider;
-            if (provider is null) return;
-            string kind = json ? "JSON" : "CSV";
-            string stamp = FileStamp();
-            FilePickerOptions options = new()
-            {
-                Title = json ? "导出完整统计 JSON" : "导出汇总统计 CSV",
-                SuggestedFileName = (json ? "KeyTrace-full-" : "KeyTrace-summary-") + stamp + (json ? ".json" : ".csv"),
-                DefaultExtension = json ? ".json" : ".csv",
-            };
-            options.FileTypes.Add(json
-                ? MakeFileType("JSON 文件", "*.json", "application/json")
-                : MakeFileType("CSV 文件", "*.csv", "text/csv"));
-            StorageFile? file = await provider.SaveFileAsync(options);
-            if (file is null) return;
-            AppServices.Post(() =>
-            {
-                _ioBusy.Value = true;
-                SetNotice($"正在导出{kind}…");
-            });
-            RangeSelection range = AppServices.Range.Current;
-            StatsSnapshot snapshot = await AppServices.Stats.QueryAsync(range, AppServices.Prefs.IdleGapMinutes);
-            if (json) await ExportService.ExportJsonAsync(file.Path, snapshot);
-            else await ExportService.ExportSummaryCsvAsync(file.Path, snapshot);
-            AppServices.Post(() => SetNotice($"已导出{kind}：{file.Name}", "ok"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("Exporting summary failed", ex);
-            AppServices.Post(() => SetNotice("导出失败：" + ex.Message, "error"));
-        }
-        finally
-        {
-            EndIo();
-        }
+            StatsSnapshot snapshot = await AppServices.Stats.QueryAsync(AppServices.Range.Current, AppServices.Prefs.IdleGapMinutes);
+            await (json ? ExportService.ExportJsonAsync(file.Path, snapshot) : ExportService.ExportSummaryCsvAsync(file.Path, snapshot));
+            return json ? "已导出 JSON" : "已导出 CSV";
+        });
     }
 
     void ExportEvents()
     {
         DisarmRestore();
-        _ = ExportEventsAsync();
-    }
-
-    async Task ExportEventsAsync()
-    {
-        if (!TryBeginIo()) return;
-        try
+        _ = RunFileOperationAsync("导出事件明细", PickerOptions("导出原始事件 CSV", ".csv", "CSV 文件", "text/csv", "events"), open: false, async (storage, file) =>
         {
-            StorageService? storage = AppServices.Storage;
-            StorageProvider? provider = AppServices.StorageProvider;
-            if (storage is null || provider is null) return;
-            FilePickerOptions options = new()
-            {
-                Title = "导出原始事件 CSV",
-                SuggestedFileName = "KeyTrace-events-" + FileStamp() + ".csv",
-                DefaultExtension = ".csv",
-            };
-            options.FileTypes.Add(MakeFileType("CSV 文件", "*.csv", "text/csv"));
-            StorageFile? file = await provider.SaveFileAsync(options);
-            if (file is null) return;
-            AppServices.Post(() =>
-            {
-                _ioBusy.Value = true;
-                SetNotice("正在导出事件明细…");
-            });
             RangeSelection range = AppServices.Range.Current;
-            EventQuery query = new()
-            {
-                StartLocal = range.StartLocal,
-                EndLocalExclusive = range.EndLocalExclusive,
-                Kind = EventFilterKind.All,
-                IncludeKeys = true,
-                IncludeButtons = true,
-                IncludeWheel = true,
-                PageIndex = 0,
-                PageSize = 1,
-            };
+            EventQuery query = new() { StartLocal = range.StartLocal, EndLocalExclusive = range.EndLocalExclusive };
             int rows = await ExportService.ExportEventsCsvAsync(storage, query, file.Path);
-            AppServices.Post(() => SetNotice($"已导出 {Fmt.Num(rows)} 条事件：{file.Name}", "ok"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("Exporting events failed", ex);
-            AppServices.Post(() => SetNotice("导出事件失败：" + ex.Message, "error"));
-        }
-        finally
-        {
-            EndIo();
-        }
+            return $"已导出 {Fmt.Num(rows)} 条事件";
+        });
     }
 
-    void Backup() 
+    void Backup()
     {
         DisarmRestore();
-        _ = BackupAsync();
-    }
-
-    async Task BackupAsync()
-    {
-        if (!TryBeginIo()) return;
-        try
+        _ = RunFileOperationAsync("备份数据库", DatabaseOptions("备份数据库", "backup"), open: false, async (storage, file) =>
         {
-            StorageService? storage = AppServices.Storage;
-            StorageProvider? provider = AppServices.StorageProvider;
-            if (storage is null || provider is null) return;
-            FilePickerOptions options = new()
-            {
-                Title = "备份数据库",
-                SuggestedFileName = "KeyTrace-backup-" + FileStamp() + ".db",
-                DefaultExtension = ".db",
-            };
-            options.FileTypes.Add(MakeFileType("KeyTrace 数据库备份", "*.db", "application/x-sqlite3"));
-            StorageFile? file = await provider.SaveFileAsync(options);
-            if (file is null) return;
-            AppServices.Post(() =>
-            {
-                _ioBusy.Value = true;
-                SetNotice("正在备份数据库…");
-            });
             await storage.BackupToAsync(file.Path);
-            AppServices.Post(() => SetNotice($"已备份数据库：{file.Name}", "ok"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("Backing up database failed", ex);
-            AppServices.Post(() => SetNotice("备份失败：" + ex.Message, "error"));
-        }
-        finally
-        {
-            EndIo();
-        }
+            return "已备份数据库";
+        });
     }
 
     void OnRestoreClick()
     {
-        if (!IoAvailable || Volatile.Read(ref _ioLock) != 0) return;
         if (_restoreStep.Value == 0)
         {
             _restoreStep.Value = 1;
-            SetNotice("再次点击“确认恢复”并选择备份文件。恢复会覆盖当前全部数据，且无法撤销。", "warn");
+            _clearStep.Value = 0;
+            SetNotice("再次点击“确认恢复”并选择备份文件。恢复会覆盖当前全部数据，且无法撤销。", KtTone.Warning);
             return;
         }
         _restoreStep.Value = 0;
@@ -958,40 +743,12 @@ public partial class SettingsPage
 
     async Task RestoreAsync()
     {
-        if (!TryBeginIo()) return;
-        try
+        await RunFileOperationAsync("恢复备份", DatabaseOptions("选择备份文件"), open: true, async (storage, file) =>
         {
-            StorageService? storage = AppServices.Storage;
-            StorageProvider? provider = AppServices.StorageProvider;
-            if (storage is null || provider is null) return;
-            FilePickerOptions options = new()
-            {
-                Title = "选择备份文件",
-                DefaultExtension = ".db",
-            };
-            options.FileTypes.Add(MakeFileType("KeyTrace 数据库备份", "*.db", "application/x-sqlite3"));
-            StorageFile? file = await provider.OpenFileAsync(options);
-            if (file is null) return;
-            AppServices.Post(() =>
-            {
-                _ioBusy.Value = true;
-                SetNotice("正在恢复备份…");
-            });
-            await storage.RestoreFromAsync(file.Path);
-            await AppHost.ReseedTodayAsync();
-            AppServices.RaiseDataChanged();
-            AppServices.Post(() => SetNotice($"已从备份恢复：{file.Name}", "ok"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("Restoring backup failed", ex);
-            AppServices.Post(() => SetNotice("恢复失败：" + ex.Message, "error"));
-        }
-        finally
-        {
-            EndIo();
-            await LoadStorageAsync();
-        }
+            await AppHost.ChangeHistoryAsync(() => storage.RestoreFromAsync(file.Path));
+            return "已从备份恢复";
+        });
+        await LoadStorageAsync();
     }
 
     void OnClearClick()
@@ -1001,7 +758,7 @@ public partial class SettingsPage
         if (_clearStep.Value == 0)
         {
             _clearStep.Value = 1;
-            SetNotice("再次点击红色按钮确认清空。此操作会删除全部历史记录且无法恢复。", "warn");
+            SetNotice("再次点击红色按钮确认清空。此操作会删除全部历史记录且无法恢复。", KtTone.Warning);
             return;
         }
         _clearStep.Value = 0;
@@ -1013,14 +770,13 @@ public partial class SettingsPage
         AppServices.Post(() => _clearBusy.Value = true);
         try
         {
-            await AppServices.Stats.ClearAllAsync();
-            await AppHost.ReseedTodayAsync();
-            AppServices.Post(() => SetNotice("已清空全部记录", "ok"));
+            await AppHost.ChangeHistoryAsync(() => AppServices.Stats.ClearAllAsync());
+            AppServices.Post(() => SetNotice("已清空全部记录", KtTone.Success));
         }
         catch (Exception ex)
         {
             AppLog.Error("Clearing statistics failed", ex);
-            AppServices.Post(() => SetNotice("清空失败：" + ex.Message, "error"));
+            AppServices.Post(() => SetNotice("清空失败：" + ex.Message, KtTone.Danger));
         }
         finally
         {
@@ -1039,7 +795,7 @@ public partial class SettingsPage
     {
         try
         {
-            bool autoStart = AutoStartService.IsEnabled();
+            bool autoStart = StartupRegistration.IsEnabled();
             AppServices.Post(() => _autoStart.Value = autoStart);
         }
         catch (Exception ex)
@@ -1067,36 +823,23 @@ public partial class SettingsPage
         }
     }
 
-    KtTone RecordingBadgeTone
+    KtTone RecordingBadgeTone => Live.Status switch
     {
-        get
-        {
-            _ = _liveRev.Value;
-            return AppServices.Live.Status switch
-            {
-                RecordingStatus.Running => KtTone.Success,
-                RecordingStatus.Paused => KtTone.Warning,
-                RecordingStatus.Error or RecordingStatus.NoPermission => KtTone.Danger,
-                _ => KtTone.Neutral,
-            };
-        }
-    }
+        RecordingStatus.Running => KtTone.Success,
+        RecordingStatus.Paused => KtTone.Warning,
+        RecordingStatus.Error or RecordingStatus.NoPermission => KtTone.Danger,
+        _ => KtTone.Neutral,
+    };
 
-    string RecordingBadgeText()
-    {
-        _ = _liveRev.Value;
-        return AppServices.Live.StatusTitle;
-    }
-
-    string ClearButtonClass => "kt-btn kt-btn-sm " + (_clearStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary") + (_clearBusy.Value ? " is-disabled" : "");
-
-    string RunModeText => AppServices.IsDemo ? "演示数据" : "实时记录";
+    string ClearButtonClass => "kt-btn kt-btn-sm " + (_clearStep.Value != 0 ? "kt-btn-danger kt-btn-solid" : "kt-btn-secondary");
 
     string ClearButtonText()
     {
         if (_clearBusy.Value) return "正在清空…";
         return _clearStep.Value != 0 ? "再次点击确认清空" : "清空全部记录";
     }
+
+    static string AppVersionText => "v" + AppConstants.Version;
 
     string StorageSizeText() => _storage.Value is { } info ? FormatBytes(info.DatabaseBytes) : "…";
 

@@ -13,10 +13,15 @@ public sealed class KtSwitch : Component
 
     protected override Node Build()
     {
-        string cls = "kt-switch" + (Checked ? " is-on" : "") + (Disabled ? " is-disabled" : "");
-        var track = new Div { Class = cls, TabIndex = Disabled ? null : 0 };
-        if (!Disabled) track.OnClick = _ => CheckedChanged?.Invoke(!Checked);
-        track.Children.Add(new Div { Class = "kt-switch-knob" });
+        var track = new Button
+        {
+            Class = Checked ? "kt-switch is-on" : "kt-switch",
+            Role = Role.Switch,
+            Disabled = Disabled,
+            Children = [new Div { Class = "kt-switch-knob" }],
+            OnClick = _ => CheckedChanged?.Invoke(!Checked),
+        };
+        track.Attributes["aria-checked"] = Checked ? "true" : "false";
         return track;
     }
 

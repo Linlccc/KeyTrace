@@ -133,12 +133,12 @@ public sealed class HotkeysTests
 
     [Theory]
     [InlineData(0, "")]
-    [InlineData(1, "Ctrl + ")]
-    [InlineData(2, "Alt + ")]
-    [InlineData(3, "Ctrl + Alt + ")]
-    [InlineData(4, "Shift + ")]
-    [InlineData(5, "Ctrl + Shift + ")]
-    [InlineData(8, "Win + ")]
-    [InlineData(15, "Ctrl + Alt + Shift + Win + ")]
-    public void ComboPrefix_MapsModifierBits(int mods, string expected) => Assert.Equal(Platform(expected), Hotkeys.ComboPrefix(mods));
+    [InlineData(1, "Ctrl")]
+    [InlineData(2, "Alt")]
+    [InlineData(3, "Ctrl + Alt")]
+    [InlineData(4, "Shift")]
+    [InlineData(5, "Ctrl + Shift")]
+    [InlineData(8, "Win")]
+    [InlineData(15, "Ctrl + Alt + Shift + Win")]
+    public void ModifierText_MapsModifierBits(int mods, string expected) => Assert.Equal(Platform(expected), Hotkeys.ModifierText(mods));
 }

@@ -19,10 +19,6 @@ public static class AppIconFactory
 
     public static Bitmap CreateTrayIcon(AppIconState state) => RenderBitmap(64, state, withBadge: true);
 
-    /// <summary>托盘图标（带状态角标）的直通 RGBA 像素，供原生托盘 HICON 使用。</summary>
-    public static byte[] RenderTrayIconRgba(AppIconState state, int size)
-        => Render(Math.Clamp(size, 16, 256), state, withBadge: true);
-
     /// <summary>图标直通 RGBA 像素，可指定尺寸、状态与是否带角标，用于品牌素材与托盘图标导出。</summary>
     public static byte[] RenderIconRgba(AppIconState state, int size, bool withBadge = false)
         => Render(Math.Clamp(size, 16, 1024), state, withBadge);

@@ -1,67 +1,16 @@
-<div class="@HeroClass()">
-    <div class="kt-hero-chrome">
-        <div class="flex items-center gap-2">
-            <div class="@HeroDotClass()"></div>
-            <text class="kt-hero-chrome-label">今日实时</text>
-            <div class="@StatusTagClass()">
-                <text>@StatusText</text>
-            </div>
-        </div>
-        <div class="kt-chrome-lights">
-            <div class="kt-chrome-light kt-light-coral"></div>
-            <div class="kt-chrome-light kt-light-gold"></div>
-            <div class="kt-chrome-light kt-light-sea"></div>
-        </div>
+<div class="@("kt-strip kt-strip-" + ViewText.StatusVariant(Status))">
+    <div class="flex shrink-0 items-center gap-2">
+        <div class="@ViewText.StatusDot(Status)"></div>
+        <text class="kt-text-strong">今日实时</text>
     </div>
-    <div class="kt-hero-body">
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <text class="kt-hero-sub">@SubText</text>
-            <div class="flex shrink-0 flex-col items-end gap-1">
-                <text class="kt-hero-clock">@Fmt.EventTime(_now.Value)</text>
-                <text class="kt-hero-date">@Fmt.ShortDate(_now.Value) @Fmt.Weekday(_now.Value)</text>
+    <div class="kt-strip-items">
+        @foreach (var item in Items)
+        {
+            <div @key="item.Label" class="kt-strip-item">
+                <Icon Document="@item.Icon" Size="16px" />
+                <text class="kt-strip-label">@item.Label</text>
+                <text class="kt-strip-value">@item.Value</text>
             </div>
-        </div>
-
-        <div class="kt-readouts">
-            <div class="kt-readout">
-                <div class="kt-readout-label">
-                    <Icon Document="@AppIcons.Keyboard" Size="16px" />
-                    <text>今日按键</text>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <text class="kt-readout-value">@KeysText</text>
-                    <text class="kt-readout-unit">次</text>
-                </div>
-            </div>
-            <div class="kt-readout">
-                <div class="kt-readout-label">
-                    <Icon Document="@AppIcons.PointerClick" Size="16px" />
-                    <text>今日点击</text>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <text class="kt-readout-value">@ClicksText</text>
-                    <text class="kt-readout-unit">次</text>
-                </div>
-            </div>
-            <div class="kt-readout">
-                <div class="kt-readout-label">
-                    <Icon Document="@AppIcons.Mouse" Size="16px" />
-                    <text>滚轮滚动</text>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <text class="kt-readout-value">@WheelText</text>
-                    <text class="kt-readout-unit">格</text>
-                </div>
-            </div>
-            <div class="kt-readout">
-                <div class="kt-readout-label">
-                    <Icon Document="@AppIcons.Move" Size="16px" />
-                    <text>鼠标旅程</text>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <text class="kt-readout-value">@MoveText</text>
-                </div>
-            </div>
-        </div>
+        }
     </div>
 </div>
