@@ -45,7 +45,7 @@ public static class AppServices
     /// <summary>最近一次注册全局快捷键的失败原因（成功或未配置时为 None）。</summary>
     public static HotkeyFailureKind HotkeyFailure { get; private set; }
 
-    public static bool AutoStartSupported => AutoStartService.IsSupported;
+    public static bool AutoStartSupported => StartupRegistration.IsSupported;
 
     /// <summary>“排除应用”是否可用（前台应用识别目前仅 Windows 支持）。</summary>
     public static bool ExcludedAppsSupported => ForegroundApp.IsSupported;
@@ -78,8 +78,6 @@ public static class AppServices
         stats.DataChanged += RaiseDataChanged;
     }
 
-    public static void SetStorageProvider(StorageProvider? provider) => s_storageProvider = provider;
-
     public static void SetScreens(Screens? screens) => s_screens = screens;
 
     public static void SetPauseHandler(Action<bool>? handler) => s_pauseHandler = handler;
@@ -102,7 +100,11 @@ public static class AppServices
 
     public static void RequestPause(bool paused) => s_pauseHandler?.Invoke(paused);
 
-    public static void TogglePause() => RequestPause(!s_live.IsPaused);
+    /// <summary>切换暂停状态；尚未开始记录（无权限 / 异常）时忽略，避免快捷键让状态与界面不一致。</summary>
+    public static void TogglePause()
+    {
+        if (s_live.CanTogglePause) RequestPause(!s_live.IsPaused);
+    }
 
     public static void RequestNavigation(string page)
     {

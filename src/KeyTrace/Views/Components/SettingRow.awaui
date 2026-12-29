@@ -1,0 +1,25 @@
+<div class="@(Stacked ? "flex flex-col gap-3" : "flex flex-wrap items-center justify-between gap-4")">
+    <div class="@(Stacked ? "flex min-w-0 flex-col gap-1" : "flex min-w-[240px] flex-1 flex-col gap-1")">
+        <text class="kt-setting-title">@Title</text>
+        <text class="kt-setting-desc">@Desc</text>
+    </div>
+    @if (Stacked)
+    {
+        @Children
+    }
+    else
+    {
+        <div class="flex shrink-0 flex-wrap items-center gap-2">@Children</div>
+    }
+</div>
+
+@code {
+    public string Title { get; set; } = "";
+
+    public string Desc { get; set; } = "";
+
+    /// <summary>控件较宽时放到说明文字下方。</summary>
+    public bool Stacked { get; set; }
+
+    public NodeList? Children { get; set; }
+}

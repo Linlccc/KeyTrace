@@ -1,0 +1,26 @@
+<div class="kt-panel-head">
+    <div class="kt-tile shrink-0">
+        <Icon Document="@Icon" Size="16px" />
+    </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <text class="kt-panel-title truncate">@Title</text>
+        @if (!string.IsNullOrEmpty(Desc))
+        {
+            <text class="kt-panel-desc">@Desc</text>
+        }
+    </div>
+    @if (Children is not null)
+    {
+        <div class="kt-panel-aside">@Children</div>
+    }
+</div>
+
+@code {
+    public SvgDocument? Icon { get; set; }
+
+    public string Title { get; set; } = "";
+
+    public string? Desc { get; set; }
+
+    public NodeList? Children { get; set; }
+}

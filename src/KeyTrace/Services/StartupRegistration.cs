@@ -3,10 +3,10 @@ using AutoLaunch;
 namespace KeyTrace.Services;
 
 /// <summary>开机自启动（基于 AutoLaunch 包：Windows 注册表 Run 项 / macOS LaunchAgent / Linux XDG autostart）。</summary>
-public static class AutoStartService
+public static class StartupRegistration
 {
     const string LegacyLinuxEntryName = "keytrace.desktop";
-    static readonly object s_gate = new();
+    static readonly Lock s_gate = new();
     static SafeAutoLauncher? s_launcher;
 
     public static bool IsSupported => AutoLauncher.IsSupported();
@@ -62,8 +62,8 @@ public static class AutoStartService
                     .Automatic()
                     .SetAppName(AppConstants.AppName)
                     .SetWorkScope(WorkScope.CurrentUser)
-                    .SetArgs(new[] { "--autostart" })
-                    .SetIdentifiers(new[] { AppConstants.AppId })
+                    .SetArgs(["--autostart"])
+                    .SetIdentifiers([AppConstants.AppId])
                     .SetExtraConfigIf(OperatingSystem.IsLinux(), "X-GNOME-Autostart-enabled=true")
                     .BuildSafe();
             }

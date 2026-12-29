@@ -2,7 +2,6 @@ using System.Diagnostics;
 using AwAUI;
 using AwAUI.Platform;
 using AwAUI.UI;
-using KeyTrace.Models;
 using KeyTrace.Native;
 using KeyTrace.Views;
 
@@ -25,7 +24,7 @@ public static class AppHost
     static string? s_pendingPage;
     static bool s_initialized;
     static bool s_shuttingDown;
-    static bool s_preferGpu = true;
+    static RetentionOption s_appliedRetention;
 
     public static bool IsSilentStart { get; private set; }
 
@@ -33,7 +32,6 @@ public static class AppHost
     public static void Prepare(string[] args)
     {
         s_args = args;
-        s_preferGpu = !Array.Exists(args, a => a.Equals("--software", StringComparison.OrdinalIgnoreCase));
         AppLog.Init();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => AppLog.Error("Unhandled exception", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) =>
@@ -79,8 +77,6 @@ public static class AppHost
         AppServices.SetPauseHandler(paused => s_record?.SetPaused(paused));
         AppServices.StartTick();
 
-        _ = ReseedTodayAsync();
-
         s_record = new RecordService(s_storage, AppServices.Live, prefs);
         // 会话锁定 / 睡眠监听目前仅有 Windows 实现；AwAUI 暂无跨平台的电源与会话事件服务
         if (OperatingSystem.IsWindows())
@@ -98,26 +94,28 @@ public static class AppHost
         // macOS 非静默启动时弹出“辅助功能”授权提示；未授权时由 RecordService 看门狗持续检测，授权后自动开始记录
         if (!IsSilentStart) PlatformPermission.RequestHookPermission();
         s_record.Start();
+        _ = SeedTodayAsync();
 
         s_appliedHotkey = prefs.Hotkey;
         ApplyHotkey();
 
         if (s_platform is not null) CreateTray();
 
+        s_appliedRetention = prefs.Retention;
         prefs.Changed += OnPreferencesChanged;
         ThemeManager.SystemThemeChanged += OnSystemThemeChanged;
         s_maintenanceTimer = new Timer(_ => _ = RunMaintenanceAsync(), null, TimeSpan.FromSeconds(6), TimeSpan.FromHours(1));
     }
 
-    /// <summary>重新读取今日累计计数（例如清空数据或恢复备份后）。</summary>
-    public static async Task ReseedTodayAsync()
+    /// <summary>执行会改变历史数据的操作（清空、恢复备份），并与正在进行的记录协调。</summary>
+    public static Task ChangeHistoryAsync(Func<Task> operation)
+        => s_record is { } record ? record.SynchronizeAsync(operation) : operation();
+
+    static async Task SeedTodayAsync()
     {
         try
         {
-            StorageService? storage = s_storage;
-            if (storage is null) return;
-            StatsSnapshot today = await storage.QueryAsync(RangeSelection.Create(RangeKind.Today, DateTime.Now), AppServices.Prefs.IdleGapMinutes).ConfigureAwait(false);
-            AppServices.Live.SeedToday(today.KeyPresses, today.MouseClicks, today.WheelSteps, today.MoveDistancePx);
+            if (s_record is { } record) await record.SynchronizeAsync().ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -129,13 +127,12 @@ public static class AppHost
     {
         if (s_tray is not null || s_shuttingDown || s_platform is null) return;
         s_tray = TrayService.TryCreate(s_platform, AppServices.Live, new TrayCallbacks(
-            TodayTotals: QueryTodayTotalsAsync,
             Post: PostToUi,
             Open: () => ShowMainWindow(null),
             OpenSettings: () => ShowMainWindow("settings"),
             TogglePause: AppServices.TogglePause,
             OpenDataDir: OpenDataDir,
-            Exit: Exit), s_preferGpu);
+            Exit: Exit));
         if (s_tray is null) AppLog.Warn("Tray icon unavailable; closing the window will exit the application.");
         else AppLog.Info("Tray icon created.");
     }
@@ -179,6 +176,18 @@ public static class AppHost
             AppServices.SetHotkeyState(false, true, HotkeyFailureKind.Failed);
             AppLog.Warn("Global hotkey registration failed: " + ex.Message);
         }
+    }
+
+    /// <summary>录制新快捷键期间暂时注销当前快捷键，避免按下旧组合时切换暂停状态。</summary>
+    public static void SuspendHotkey()
+    {
+        s_hotkey?.Dispose();
+        s_hotkey = null;
+    }
+
+    public static void ResumeHotkey()
+    {
+        if (s_hotkey is null && !s_shuttingDown) ApplyHotkey();
     }
 
     /// <summary>显示主窗口（可指定初始页面）；窗口尚未创建时按需创建。</summary>
@@ -381,12 +390,6 @@ public static class AppHost
         PostToUi(() => AppServices.Prefs.RaiseChanged());
     }
 
-    static async Task<TodayCounters> QueryTodayTotalsAsync()
-    {
-        StatsSnapshot snapshot = await AppServices.Stats.QueryAsync(RangeSelection.Create(RangeKind.Today, DateTime.Now), AppServices.Prefs.IdleGapMinutes).ConfigureAwait(false);
-        return new TodayCounters(snapshot.KeyPresses, snapshot.MouseClicks, snapshot.WheelSteps, snapshot.MoveDistancePx);
-    }
-
     static void OnPreferencesChanged()
     {
         PostToUi(ApplyWindowChrome);
@@ -396,7 +399,11 @@ public static class AppHost
             s_appliedHotkey = hotkey;
             PostToUi(ApplyHotkey);
         }
-        if (AppServices.Prefs.Retention != RetentionOption.Forever) _ = RunMaintenanceAsync();
+        if (AppServices.Prefs.Retention != s_appliedRetention)
+        {
+            s_appliedRetention = AppServices.Prefs.Retention;
+            _ = RunMaintenanceAsync();
+        }
     }
 
     static async Task RunMaintenanceAsync()

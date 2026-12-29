@@ -1,4 +1,6 @@
 using System.Globalization;
+using AwAUI.Platform;
+using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
 
@@ -11,6 +13,8 @@ public sealed class KtDatePicker : Component
 
     public Action<DateOnly>? ValueChanged { get; set; }
 
+    static readonly string[] s_weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+
     readonly State<bool> _open = new(false);
     readonly State<int> _rev = new(0);
     int _viewYear;
@@ -20,88 +24,100 @@ public sealed class KtDatePicker : Component
     {
         _ = _rev.Value;
         DateOnly current = Value ?? DateOnly.FromDateTime(DateTime.Today);
-        var wrap = new Div { Class = "kt-datepicker" };
-
-        var trigger = new Div { Class = _open.Value ? "kt-date-trigger is-open" : "kt-date-trigger", TabIndex = 0 };
-        trigger.Children.Add(new Div { Class = "kt-date-trigger-icon", Children = { new Icon(AppIcons.Calendar) { Size = "16px" } } });
-        trigger.Children.Add(new Text(current.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) { Class = "kt-date-trigger-text" });
-        trigger.Children.Add(new Div { Class = "kt-date-trigger-mark" });
-        trigger.OnClick = _ => Toggle(current);
-        wrap.Children.Add(trigger);
-
-        if (_open.Value)
-            wrap.Children.Add(BuildPopup(current));
-        return wrap;
+        bool open = _open.Value;
+        return new Div
+        {
+            Class = "kt-datepicker",
+            OnKeyDown = e =>
+            {
+                if (!_open.Peek() || e.PhysicalKey != PhysicalKey.Escape) return;
+                e.PreventDefault();
+                _open.Value = false;
+            },
+            Children =
+            [
+                new Button
+                {
+                    Class = open ? "kt-date-trigger is-open" : "kt-date-trigger",
+                    Children =
+                    [
+                        new Div { Class = "kt-date-trigger-icon", Children = [new Icon(AppIcons.Calendar) { Size = "16px" }] },
+                        new Text(current.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) { Class = "kt-date-trigger-text" },
+                        new Div { Class = "kt-date-trigger-mark" },
+                    ],
+                    OnClick = _ => Toggle(current),
+                },
+                // 透明遮罩：点击日历以外的任意位置即关闭
+                open ? new Div { Class = "kt-date-backdrop", OnClick = _ => _open.Value = false } : null,
+                open ? BuildPopup(current) : null,
+            ],
+        };
     }
 
     void Toggle(DateOnly current)
     {
-        if (_open.Value)
-        {
-            _open.Value = false;
-        }
-        else
-        {
-            _viewYear = current.Year;
-            _viewMonth = current.Month;
-            _open.Value = true;
-        }
-        _rev.Value++;
+        _viewYear = current.Year;
+        _viewMonth = current.Month;
+        _open.Value = !_open.Peek();
     }
 
     void ShiftMonth(int delta)
     {
-        int month = _viewMonth + delta;
-        int year = _viewYear;
-        if (month < 1) { month = 12; year--; }
-        else if (month > 12) { month = 1; year++; }
-        _viewYear = year;
-        _viewMonth = month;
+        // 限制在 DateOnly 可表示的年份内，避免翻页越界
+        int months = Math.Clamp(_viewYear * 12 + _viewMonth - 1 + delta, 12, 9999 * 12 + 11);
+        _viewYear = months / 12;
+        _viewMonth = months % 12 + 1;
         _rev.Value++;
     }
 
     Node BuildPopup(DateOnly current)
     {
-        var pop = new Div { Class = "kt-date-pop" };
-        var head = new Div { Class = "kt-cal-head" };
-        var prev = new Div { Class = "kt-cal-nav", TabIndex = 0, Children = { new Icon(AppIcons.ChevronLeft) { Size = "16px" } } };
-        prev.OnClick = _ => ShiftMonth(-1);
-        head.Children.Add(prev);
-        head.Children.Add(new Text($"{_viewYear} 年 {_viewMonth} 月") { Class = "kt-cal-title" });
-        var next = new Div { Class = "kt-cal-nav", TabIndex = 0, Children = { new Icon(AppIcons.ChevronRight) { Size = "16px" } } };
-        next.OnClick = _ => ShiftMonth(1);
-        head.Children.Add(next);
-        pop.Children.Add(head);
-
-        var week = new Div { Class = "kt-cal-week" };
-        foreach (string label in new[] { "日", "一", "二", "三", "四", "五", "六" })
-            week.Children.Add(new Text(label));
-        pop.Children.Add(week);
-
         var grid = new Div { Class = "kt-cal-grid" };
-        var first = new DateOnly(_viewYear, _viewMonth, 1);
-        int offset = (int)first.DayOfWeek;
-        for (int i = 0; i < offset; i++)
+        for (int i = (int)new DateOnly(_viewYear, _viewMonth, 1).DayOfWeek; i > 0; i--)
             grid.Children.Add(new Div { Class = "kt-cal-empty" });
-        int days = DateTime.DaysInMonth(_viewYear, _viewMonth);
-        for (int day = 1; day <= days; day++)
+        for (int day = 1; day <= DateTime.DaysInMonth(_viewYear, _viewMonth); day++)
         {
             var date = new DateOnly(_viewYear, _viewMonth, day);
-            bool selected = date == current;
-            var cell = new Div { Class = selected ? "kt-cal-cell is-selected" : "kt-cal-cell", TabIndex = 0 };
-            cell.Children.Add(new Text(day.ToString(CultureInfo.InvariantCulture)));
-            DateOnly picked = date;
-            cell.OnClick = _ =>
+            grid.Children.Add(new Button
             {
-                _open.Value = false;
-                _rev.Value++;
-                ValueChanged?.Invoke(picked);
-            };
-            grid.Children.Add(cell);
+                Class = date == current ? "kt-cal-cell is-selected" : "kt-cal-cell",
+                Children = [new Text(day.ToString(CultureInfo.InvariantCulture))],
+                OnClick = _ =>
+                {
+                    _open.Value = false;
+                    ValueChanged?.Invoke(date);
+                },
+            });
         }
-        pop.Children.Add(grid);
-        return pop;
+
+        return new Div
+        {
+            Class = "kt-date-pop",
+            Children =
+            [
+                new Div
+                {
+                    Class = "kt-cal-head",
+                    Children =
+                    [
+                        MonthButton(AppIcons.ChevronLeft, "上个月", -1),
+                        new Text($"{_viewYear} 年 {_viewMonth} 月") { Class = "kt-cal-title" },
+                        MonthButton(AppIcons.ChevronRight, "下个月", 1),
+                    ],
+                },
+                new Div { Class = "kt-cal-week", Children = [.. s_weekdays.Select(label => new Text(label))] },
+                grid,
+            ],
+        };
     }
+
+    Button MonthButton(SvgDocument icon, string label, int delta) => new()
+    {
+        Class = "kt-cal-nav",
+        AriaLabel = label,
+        Children = [new Icon(icon) { Size = "16px" }],
+        OnClick = _ => ShiftMonth(delta),
+    };
 
     protected override bool PropsEqual(Component other)
         => other is KtDatePicker o

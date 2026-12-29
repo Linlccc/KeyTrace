@@ -11,18 +11,9 @@ else if (!HasResult && ErrorText is { } loadError)
 else if (CurrentPage is { } page)
 {
     <div class="kt-panel">
-        <div class="kt-panel-head flex-wrap">
-            <div class="flex items-center gap-2">
-                <div class="kt-tile shrink-0">
-                    <Icon Document="@AppIcons.History" Size="16px" />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <text class="kt-panel-title">事件流</text>
-                    <text class="kt-panel-desc">按时间倒序浏览所选范围内的键盘与鼠标事件</text>
-                </div>
-            </div>
+        <PanelHead Icon="@AppIcons.History" Title="事件流" Desc="按时间倒序浏览所选范围内的键盘与鼠标事件">
             <KtChipGroup Options="@FilterOptions" Value="@FilterValue" ValueChanged="SelectFilter" />
-        </div>
+        </PanelHead>
 
         <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
@@ -34,9 +25,9 @@ else if (CurrentPage is { } page)
                     <div class="kt-anchor-chip">
                         <Icon Document="@AppIcons.Clock" Size="16px" />
                         <text>不晚于 @AnchorLabel()</text>
-                        <div class="kt-anchor-close" role="button" tabindex="0" title="取消时间定位" @onclick="ClearAnchor">
+                        <Button class="kt-anchor-close" title="取消时间定位" @onclick="ClearAnchor">
                             <Icon Document="@AppIcons.X" Size="16px" />
-                        </div>
+                        </Button>
                     </div>
                 }
                 <div class="flex-1"></div>
@@ -62,25 +53,30 @@ else if (CurrentPage is { } page)
             else
             {
                 <div class="flex flex-col">
+                    <div class="kt-event-grid kt-event-head">
+                        <text class="text-right">#</text>
+                        <text>时间</text>
+                        <text>类型</text>
+                        <text>按键</text>
+                        <text>动作</text>
+                        <text class="text-right">指针坐标</text>
+                    </div>
                     @foreach (var row in Rows)
                     {
-                        <div @key="row.Index" class="kt-event-row" role="button" tabindex="0" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
-                            <div class="kt-event-bar"></div>
-                            <text class="w-10 shrink-0 text-right kt-text-muted">@row.Index</text>
-                            <div class="flex w-[88px] shrink-0 flex-col">
+                        <Button @key="row.Index" class="kt-event-grid kt-event-row" title="@JumpTip(row)" @onclick="() => JumpTo(row.Item.LocalTime)">
+                            <text class="text-right kt-text-muted">@row.Index</text>
+                            <div class="flex items-center gap-2">
                                 <text class="kt-text-strong">@Fmt.EventTime(row.Item.LocalTime)</text>
                                 <text class="kt-text-muted">@Fmt.EventDate(row.Item.LocalTime)</text>
                             </div>
-                            <div class="kt-tile shrink-0" title="@KindLabel(row.Item)">
+                            <div class="flex items-center gap-2 kt-text-soft">
                                 <Icon Document="@KindIcon(row.Item)" Size="16px" />
+                                <text>@row.Item.KindLabel</text>
                             </div>
-                            <text class="min-w-0 flex-1 truncate kt-text-strong" title="@row.Item.Title">@row.Item.Title</text>
-                            <text class="w-[168px] shrink-0 truncate text-right kt-text-muted">@row.Item.Detail</text>
-                            <div class="kt-event-locate">
-                                <Icon Document="@AppIcons.Target" Size="16px" />
-                                <text>定位</text>
-                            </div>
-                        </div>
+                            <text class="truncate kt-text-strong">@row.Item.Title</text>
+                            <text class="truncate kt-text-soft">@row.Item.Action</text>
+                            <text class="truncate text-right kt-text-muted">@PositionText(row.Item)</text>
+                        </Button>
                     }
                 </div>
                 <div class="kt-event-foot">
@@ -91,20 +87,20 @@ else if (CurrentPage is { } page)
                     <div class="flex items-center gap-2">
                         @if (AnchorTime is not null)
                         {
-                            <div class="kt-btn kt-btn-ghost kt-btn-sm" role="button" tabindex="0" @onclick="ClearAnchor">
+                            <Button class="kt-btn kt-btn-ghost kt-btn-sm" @onclick="ClearAnchor">
                                 <Icon Document="@AppIcons.Refresh" Size="16px" />
                                 <text>回到最新</text>
-                            </div>
+                            </Button>
                         }
-                        <div class="@PrevClass()" role="button" tabindex="0" @onclick="() => GoToPage(-1)">
+                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@(page.PageIndex <= 0)" @onclick="() => GoToPage(-1)">
                             <Icon Document="@AppIcons.ChevronLeft" Size="16px" />
                             <text>上一页</text>
-                        </div>
+                        </Button>
                         <text class="px-1 kt-text-strong">@PageNumText()</text>
-                        <div class="@NextClass()" role="button" tabindex="0" @onclick="() => GoToPage(1)">
+                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@(page.PageIndex >= page.PageCount - 1)" @onclick="() => GoToPage(1)">
                             <text>下一页</text>
                             <Icon Document="@AppIcons.ChevronRight" Size="16px" />
-                        </div>
+                        </Button>
                     </div>
                 </div>
             }

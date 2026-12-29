@@ -1,4 +1,3 @@
-using System;
 using AwAUI.UI;
 
 namespace KeyTrace.Views.Components;
@@ -19,9 +18,15 @@ public sealed class KtChipGroup : Component
         {
             bool active = string.Equals(option.Value, Value, StringComparison.Ordinal);
             string value = option.Value;
-            var chip = new Div { Class = active ? "kt-chip is-active" : "kt-chip", TabIndex = 0 };
-            chip.Children.Add(new Text(option.Label));
-            chip.OnClick = _ => ValueChanged?.Invoke(value);
+            var chip = new Button
+            {
+                Key = value,
+                Class = active ? "kt-chip is-active" : "kt-chip",
+                Role = Role.Radio,
+                Children = [new Text(option.Label)],
+                OnClick = _ => ValueChanged?.Invoke(value),
+            };
+            chip.Attributes["aria-checked"] = active ? "true" : "false";
             row.Children.Add(chip);
         }
         return row;

@@ -1,0 +1,10 @@
+<div class="kt-stat-cell">
+    <text class="truncate kt-text-muted">@Label</text>
+    <text class="truncate kt-text-strong">@Value</text>
+</div>
+
+@code {
+    public string Label { get; set; } = "";
+
+    public string Value { get; set; } = "";
+}

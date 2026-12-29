@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using AwAUI.Platform;
 
 namespace KeyTrace.Models;
@@ -53,7 +51,7 @@ public sealed class AppPreferences
     public void Attach(PreferencesStore store)
     {
         _store = store;
-        if (store.ContainsKey("theme") && Enum.TryParse(store.GetString("theme", "System"), ignoreCase: true, out ThemeMode theme))
+        if (store.ContainsKey("theme") && Enum.TryParse(store.GetString("theme", "System"), ignoreCase: true, out ThemeMode theme) && Enum.IsDefined(theme))
             Theme = theme;
         CloseToTray = store.GetBool("closeToTray", true);
         SilentStart = store.GetBool("silentStart", false);

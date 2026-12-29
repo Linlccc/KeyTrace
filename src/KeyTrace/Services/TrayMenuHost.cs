@@ -18,16 +18,14 @@ public sealed class TrayMenuHost : IDisposable
 
     readonly TrayCallbacks _callbacks;
     readonly PlatformBackend? _platform;
-    readonly bool _preferTransparent;
 
     Window? _window;
     long? _dismissedAt;
 
-    public TrayMenuHost(TrayCallbacks callbacks, PlatformBackend? platform, bool preferTransparent)
+    public TrayMenuHost(TrayCallbacks callbacks, PlatformBackend? platform)
     {
         _callbacks = callbacks;
         _platform = platform;
-        _preferTransparent = preferTransparent;
     }
 
     public bool IsOpen => _window is { IsClosed: false, IsVisible: true };
@@ -69,11 +67,9 @@ public sealed class TrayMenuHost : IDisposable
         float panelX = maxX;
         float panelY = OperatingSystem.IsMacOS() ? Math.Min(work.Top + EdgeGap, maxY) : maxY;
 
-        bool transparent = _preferTransparent;
-
         TrayMenuView view = new()
         {
-            Transparent = transparent,
+            Transparent = true,
             OpenRequested = () => Act(_callbacks.Open),
             SettingsRequested = () => Act(_callbacks.OpenSettings),
             TogglePauseRequested = () => Act(_callbacks.TogglePause),
@@ -95,13 +91,13 @@ public sealed class TrayMenuHost : IDisposable
             Decorations = WindowDecorations.None,
             // 圆角统一由视图面板绘制，关闭系统外框圆角避免与面板圆角叠加出现双圆角
             CornerPreference = WindowCornerPreference.None,
-            TransparentBackground = transparent,
+            TransparentBackground = true,
             Backdrop = WindowBackdrop.None,
         })
         {
             Content = view,
         };
-        // 菜单面板自带圆角，让根元素透明，避免 Arc 主题给 :root 铺的底色从圆角外露出来
+        // 菜单面板自带圆角，让根元素透明，避免主题给 :root 铺的底色从圆角外露出来
         window.Styles.Add(StyleSheet.Parse(":root { background-color: transparent; }", "TrayMenuHost"));
 
         window.Deactivated += _ =>
@@ -120,11 +116,9 @@ public sealed class TrayMenuHost : IDisposable
         _window = window;
         window.Show();
 
-        if (transparent && !SupportsTransparent(window))
-        {
-            view.UseOpaqueFallback();
-            transparent = false;
-        }
+        // 透明窗口取决于实际生效的渲染后端，显示后才能确定
+        bool transparent = SupportsTransparent(window);
+        if (!transparent) view.UseOpaqueFallback();
         // 先接入 AwAUI 系统外观偏好（跨平台），再据此决定不透明窗口的底色
         ThemeManager.AttachFromWindow(window);
         if (!transparent) ApplyOpaqueClearColor(window);

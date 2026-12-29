@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using KeyTrace.Models;
+using KeyTrace.Native;
 using KeyTrace.Services;
 using Microsoft.Data.Sqlite;
 using SharpHook.Data;
@@ -107,7 +103,6 @@ public sealed class StorageServiceTests : IDisposable
         Assert.Equal(2, snap.WheelEvents);
         Assert.Equal(3, snap.WheelHorizontalSteps);
         Assert.Equal(2, snap.WheelHorizontalEvents);
-        Assert.Equal(4, snap.WheelTotalEvents);
         Assert.Equal(200.0, snap.MoveDistancePx, 6);
         Assert.Equal(5, snap.ActiveMinutes);
 
@@ -127,8 +122,8 @@ public sealed class StorageServiceTests : IDisposable
         Assert.Equal(200.0, day.MoveDistancePx, 6);
 
         Assert.Equal(2, snap.Combos.Count);
-        Assert.Equal(1, snap.Combos.Single(c => c.Key == KeyCode.VcA && c.Mods == StorageService.ModShift).Count);
-        Assert.Equal(1, snap.Combos.Single(c => c.Key == KeyCode.VcB && c.Mods == (StorageService.ModCtrl | StorageService.ModAlt)).Count);
+        Assert.Equal(1, snap.Combos.Single(c => c.Key == KeyCode.VcA && c.Mods == KeyMods.Shift).Count);
+        Assert.Equal(1, snap.Combos.Single(c => c.Key == KeyCode.VcB && c.Mods == (KeyMods.Ctrl | KeyMods.Alt)).Count);
         Assert.DoesNotContain(snap.Combos, c => c.Key == KeyCode.VcLeftShift);
 
         Assert.Equal(_day.AddHours(10).AddMinutes(20), snap.LastEventLocal);
@@ -192,19 +187,7 @@ public sealed class StorageServiceTests : IDisposable
         StatsSnapshot before = await storage.QueryAsync(TodayRange());
 
         SqliteConnection.ClearAllPools();
-        using (SqliteConnection conn = new(new SqliteConnectionStringBuilder { DataSource = _dbPath, Pooling = false }.ToString()))
-        {
-            conn.Open();
-            using SqliteCommand cmd = conn.CreateCommand();
-            cmd.CommandText = """
-                DELETE FROM meta;
-                DELETE FROM minute_stats;
-                DELETE FROM key_minute;
-                DELETE FROM button_minute;
-                DELETE FROM combo_minute;
-                """;
-            cmd.ExecuteNonQuery();
-        }
+        MakeLegacy(_dbPath);
 
         StorageService upgraded = new(_dbPath);
         StatsSnapshot after = await upgraded.QueryAsync(TodayRange());
@@ -477,23 +460,27 @@ public sealed class StorageServiceTests : IDisposable
         Assert.Equal(2, first.MouseTotal);
         Assert.Equal(4, first.WheelTotal);
 
-        Assert.Equal(InputEventKind.Key, first.Items[0].Kind);
-        Assert.Equal(ExportService.KeyName(KeyCode.VcC), first.Items[0].Title);
-        Assert.Equal("按下", first.Items[0].Detail);
+        Assert.IsType<RecordedKey>(first.Items[0]);
+        Assert.Equal(KeyCatalog.GetKeyName(KeyCode.VcC), first.Items[0].Title);
+        Assert.Equal("按下", first.Items[0].Action);
         Assert.Equal(_day.AddHours(10).AddMinutes(20), first.Items[0].LocalTime);
 
-        Assert.Equal(InputEventKind.Wheel, first.Items[1].Kind);
+        Assert.IsType<RecordedWheel>(first.Items[1]);
         Assert.Equal("横向滚轮", first.Items[1].Title);
-        Assert.Equal("向右滚动 2 格 · (130, 230)", first.Items[1].Detail);
+        Assert.Equal("向右滚动 2 格", first.Items[1].Action);
+        Assert.Equal((130, 230), first.Items[1].Position);
 
         Assert.Equal("横向滚轮", first.Items[2].Title);
-        Assert.Equal("向左滚动 1 格 · (130, 230)", first.Items[2].Detail);
+        Assert.Equal("向左滚动 1 格", first.Items[2].Action);
+        Assert.Equal((130, 230), first.Items[2].Position);
 
         Assert.Equal("滚轮", first.Items[3].Title);
-        Assert.Equal("向下滚动 2 格 · (120, 220)", first.Items[3].Detail);
+        Assert.Equal("向下滚动 2 格", first.Items[3].Action);
+        Assert.Equal((120, 220), first.Items[3].Position);
 
         Assert.Equal("滚轮", first.Items[4].Title);
-        Assert.Equal("向上滚动 3 格 · (120, 220)", first.Items[4].Detail);
+        Assert.Equal("向上滚动 3 格", first.Items[4].Action);
+        Assert.Equal((120, 220), first.Items[4].Position);
     }
 
     [Fact]
@@ -507,9 +494,10 @@ public sealed class StorageServiceTests : IDisposable
         Assert.Equal(11, last.FirstIndex);
         Assert.Equal(14, last.LastIndex);
         Assert.Equal(_day.AddHours(10).AddMinutes(0).AddSeconds(30), last.Items[0].LocalTime);
-        Assert.Equal(InputEventKind.Mouse, last.Items[0].Kind);
+        Assert.IsType<RecordedButton>(last.Items[0]);
         Assert.Equal("鼠标左键", last.Items[0].Title);
-        Assert.Equal("按下 · (100, 200)", last.Items[0].Detail);
+        Assert.Equal("按下", last.Items[0].Action);
+        Assert.Equal((100, 200), last.Items[0].Position);
         Assert.Equal(_day.AddHours(10).AddMinutes(0).AddSeconds(10), last.Items[3].LocalTime);
 
         EventPage clampedHigh = await storage.QueryEventsAsync(TodayQuery(pageSize: 5, pageIndex: 99));
@@ -534,7 +522,7 @@ public sealed class StorageServiceTests : IDisposable
             PageSize = 50,
         });
         Assert.Equal(7, keys.Total);
-        Assert.All(keys.Items, item => Assert.Equal(InputEventKind.Key, item.Kind));
+        Assert.All(keys.Items, item => Assert.IsType<RecordedKey>(item));
 
         EventPage mouse = await storage.QueryEventsAsync(new EventQuery
         {
@@ -544,10 +532,12 @@ public sealed class StorageServiceTests : IDisposable
             PageSize = 50,
         });
         Assert.Equal(3, mouse.Total);
-        Assert.All(mouse.Items, item => Assert.Equal(InputEventKind.Mouse, item.Kind));
+        Assert.All(mouse.Items, item => Assert.IsType<RecordedButton>(item));
         Assert.Equal("鼠标右键", mouse.Items[0].Title);
-        Assert.Equal("按下 · (300, 400)", mouse.Items[0].Detail);
-        Assert.Equal("释放 · (100, 200)", mouse.Items[1].Detail);
+        Assert.Equal("按下", mouse.Items[0].Action);
+        Assert.Equal((300, 400), mouse.Items[0].Position);
+        Assert.Equal("释放", mouse.Items[1].Action);
+        Assert.Equal((100, 200), mouse.Items[1].Position);
 
         EventPage wheel = await storage.QueryEventsAsync(new EventQuery
         {
@@ -557,7 +547,7 @@ public sealed class StorageServiceTests : IDisposable
             PageSize = 50,
         });
         Assert.Equal(4, wheel.Total);
-        Assert.All(wheel.Items, item => Assert.Equal(InputEventKind.Wheel, item.Kind));
+        Assert.All(wheel.Items, item => Assert.IsType<RecordedWheel>(item));
         Assert.Equal(5, wheel.KeyTotal);
         Assert.Equal(2, wheel.MouseTotal);
         Assert.Equal(4, wheel.WheelTotal);
@@ -579,9 +569,9 @@ public sealed class StorageServiceTests : IDisposable
             PageSize = 50,
         });
         Assert.Equal(3, keyA.Total);
-        Assert.Equal("释放", keyA.Items[0].Detail);
-        Assert.Equal("按下", keyA.Items[1].Detail);
-        Assert.Equal("按下 · Shift", keyA.Items[2].Detail);
+        Assert.Equal("释放", keyA.Items[0].Action);
+        Assert.Equal("按下", keyA.Items[1].Action);
+        Assert.Equal("按下 · Shift", keyA.Items[2].Action);
 
         EventPage emptyKeyCodes = await storage.QueryEventsAsync(new EventQuery
         {
@@ -603,7 +593,8 @@ public sealed class StorageServiceTests : IDisposable
         });
         Assert.Equal(1, rightButton.Total);
         Assert.Equal("鼠标右键", rightButton.Items[0].Title);
-        Assert.Equal("按下 · (300, 400)", rightButton.Items[0].Detail);
+        Assert.Equal("按下", rightButton.Items[0].Action);
+        Assert.Equal((300, 400), rightButton.Items[0].Position);
 
         EventPage emptyButtons = await storage.QueryEventsAsync(new EventQuery
         {
@@ -647,8 +638,8 @@ public sealed class StorageServiceTests : IDisposable
 
         Assert.Equal(7, page.Total);
         Assert.Equal(_day.AddHours(10).AddMinutes(1).AddSeconds(5), page.Items[0].LocalTime);
-        Assert.Equal(ExportService.KeyName(KeyCode.VcLeftShift), page.Items[0].Title);
-        Assert.Equal("按下", page.Items[0].Detail);
+        Assert.Equal(KeyCatalog.GetKeyName(KeyCode.VcLeftShift), page.Items[0].Title);
+        Assert.Equal("按下", page.Items[0].Action);
         Assert.All(page.Items, item => Assert.True(item.LocalTime <= _day.AddHours(10).AddMinutes(1).AddSeconds(5)));
         Assert.Equal(5, page.KeyTotal);
         Assert.Equal(2, page.MouseTotal);
@@ -687,27 +678,100 @@ public sealed class StorageServiceTests : IDisposable
         Assert.Equal(_day.AddHours(10).AddMinutes(0).AddSeconds(10), info.OldestLocal);
     }
 
-    // ---------- 事件格式化辅助 ----------
+    // ---------- 数据迁移与一致性 ----------
 
-    [Fact]
-    public void FormatKeyDetail_DescribesPressReleaseAndModifiers()
+    static SqliteConnection OpenRaw(string path)
     {
-        Assert.Equal("按下", StorageService.FormatKeyDetail(RecordType.Pressed, KeyCode.VcA, 0));
-        Assert.Equal("释放", StorageService.FormatKeyDetail(RecordType.Released, KeyCode.VcA, EventMask.LeftCtrl));
-        Assert.Equal("按下 · Ctrl + Alt", StorageService.FormatKeyDetail(RecordType.Pressed, KeyCode.VcA, EventMask.LeftCtrl | EventMask.LeftAlt));
-        Assert.Equal("按下 · Ctrl + Shift + Win", StorageService.FormatKeyDetail(RecordType.Pressed, KeyCode.VcA, EventMask.RightCtrl | EventMask.LeftShift | EventMask.LeftMeta));
-        Assert.Equal("按下", StorageService.FormatKeyDetail(RecordType.Pressed, KeyCode.VcLeftShift, EventMask.LeftShift));
+        SqliteConnection conn = new(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        conn.Open();
+        return conn;
     }
 
     [Fact]
-    public void ComboMods_MapsModifierMaskAndIgnoresModifierKeys()
+    public async Task Constructor_ConvertsLegacyWheelUnitsOnlyOnce()
     {
-        Assert.Equal(StorageService.ModCtrl, StorageService.ComboMods(KeyCode.VcA, (int)EventMask.LeftCtrl));
-        Assert.Equal(StorageService.ModAlt, StorageService.ComboMods(KeyCode.VcA, (int)EventMask.RightAlt));
-        Assert.Equal(StorageService.ModShift, StorageService.ComboMods(KeyCode.VcA, (int)EventMask.LeftShift));
-        Assert.Equal(StorageService.ModMeta, StorageService.ComboMods(KeyCode.VcA, (int)EventMask.RightMeta));
-        Assert.Equal(0, StorageService.ComboMods(KeyCode.VcA, 0));
-        Assert.Equal(0, StorageService.ComboMods(KeyCode.VcLeftShift, (int)EventMask.LeftCtrl));
+        StorageService storage = await SeedSampleAsync();
+        StatsSnapshot before = await storage.QueryAsync(TodayRange());
+        SqliteConnection.ClearAllPools();
+        MakeLegacy(_dbPath);
+
+        // 打开两次：第二次不应再次换算
+        _ = new StorageService(_dbPath);
+        StatsSnapshot after = await new StorageService(_dbPath).QueryAsync(TodayRange());
+        Assert.Equal(before.WheelUp, after.WheelUp);
+        Assert.Equal(before.WheelDown, after.WheelDown);
+        Assert.Equal(before.WheelHorizontalSteps, after.WheelHorizontalSteps);
+        Assert.Equal(before.Daily[0].WheelSteps, after.Daily[0].WheelSteps);
+        EventPage wheel = await storage.QueryEventsAsync(new EventQuery { StartLocal = _day, EndLocalExclusive = _day.AddDays(1), Kind = EventFilterKind.Wheel });
+        Assert.Equal([2, -1, -2, 3], wheel.Items.Cast<RecordedWheel>().Select(item => item.Steps));
+    }
+
+    /// <summary>把数据库改写成旧版本格式：滚轮保存原始增量，且没有新的版本号。</summary>
+    static void MakeLegacy(string path)
+    {
+        using SqliteConnection conn = OpenRaw(path);
+        using SqliteCommand cmd = conn.CreateCommand();
+        int unit = StorageService.LegacyWheelUnit;
+        cmd.CommandText = $"""
+            DELETE FROM meta;
+            DELETE FROM minute_stats;
+            DELETE FROM key_minute;
+            DELETE FROM button_minute;
+            DELETE FROM combo_minute;
+            UPDATE mouse_events SET delta = delta * {unit};
+            """;
+        cmd.ExecuteNonQuery();
+    }
+
+    [Fact]
+    public async Task QueryAsync_StreakIsCountedToTodayForPastRanges()
+    {
+        StorageService storage = new(_dbPath);
+        List<KeyEventRecord> keys = [];
+        for (int i = 0; i < 4; i++) keys.Add(Key(TimeUtil.ToUnixMs(_day.AddDays(-i).AddHours(1)), RecordType.Pressed, KeyCode.VcA));
+        await storage.SaveBatchAsync(keys, [], []);
+        StatsSnapshot yesterday = await storage.QueryAsync(RangeSelection.Create(RangeKind.Yesterday, DateTime.Now));
+        Assert.Equal(1, yesterday.KeyPresses);
+        Assert.Equal(4, yesterday.StreakDays);
+    }
+
+    [Fact]
+    public async Task BackupAndRestore_RejectTheLiveDatabaseFile()
+    {
+        StorageService storage = await SeedSampleAsync();
+        Assert.True(storage.IsDatabaseFile(_dbPath));
+        Assert.True(storage.IsDatabaseFile(Path.Combine(_dir, ".", "stats.db")));
+        Assert.False(storage.IsDatabaseFile(Path.Combine(_dir, "other.db")));
+        await Assert.ThrowsAnyAsync<Exception>(() => storage.BackupToAsync(_dbPath));
+        await Assert.ThrowsAnyAsync<Exception>(() => storage.RestoreFromAsync(_dbPath));
+        Assert.Equal(5, (await storage.QueryAsync(TodayRange())).KeyPresses);
+    }
+
+    // ---------- 事件文案 ----------
+
+    [Fact]
+    public void RecordedKey_DescribesPressReleaseAndModifiers()
+    {
+        static string Action(bool pressed, KeyCode key, EventMask mask)
+            => new RecordedKey(default, key, pressed, KeyMods.FromMask(key, (int)mask)).Action;
+
+        Assert.Equal("按下", Action(true, KeyCode.VcA, 0));
+        Assert.Equal("释放", Action(false, KeyCode.VcA, EventMask.LeftCtrl));
+        Assert.Equal($"按下 · Ctrl + {Hotkeys.AltModifierLabel}", Action(true, KeyCode.VcA, EventMask.LeftCtrl | EventMask.LeftAlt));
+        Assert.Equal($"按下 · Ctrl + Shift + {Hotkeys.MetaModifierLabel}", Action(true, KeyCode.VcA, EventMask.RightCtrl | EventMask.LeftShift | EventMask.LeftMeta));
+        Assert.Equal("按下", Action(true, KeyCode.VcLeftShift, EventMask.LeftShift));
+        Assert.Null(new RecordedKey(default, KeyCode.VcA, true, 0).Position);
+    }
+
+    [Fact]
+    public void KeyMods_MapsModifierMaskAndIgnoresModifierKeys()
+    {
+        Assert.Equal(KeyMods.Ctrl, KeyMods.FromMask(KeyCode.VcA, (int)EventMask.LeftCtrl));
+        Assert.Equal(KeyMods.Alt, KeyMods.FromMask(KeyCode.VcA, (int)EventMask.RightAlt));
+        Assert.Equal(KeyMods.Shift, KeyMods.FromMask(KeyCode.VcA, (int)EventMask.LeftShift));
+        Assert.Equal(KeyMods.Meta, KeyMods.FromMask(KeyCode.VcA, (int)EventMask.RightMeta));
+        Assert.Equal(0, KeyMods.FromMask(KeyCode.VcA, 0));
+        Assert.Equal(0, KeyMods.FromMask(KeyCode.VcLeftShift, (int)EventMask.LeftCtrl));
     }
 
     [Theory]
@@ -721,35 +785,19 @@ public sealed class StorageServiceTests : IDisposable
     [InlineData(KeyCode.VcRightMeta, true)]
     [InlineData(KeyCode.VcA, false)]
     [InlineData(KeyCode.VcSpace, false)]
-    public void IsModifierKey_DetectsModifiers(KeyCode key, bool expected) => Assert.Equal(expected, StorageService.IsModifierKey(key));
+    public void IsModifierKey_DetectsModifiers(KeyCode key, bool expected) => Assert.Equal(expected, KeyMods.IsModifierKey(key));
 
     [Fact]
-    public void CreateMouseEventItem_FormatsCoordinatesAndWheelDirection()
+    public void RecordedMouseEvents_DescribeDirectionAndButton()
     {
-        DateTime local = _day.AddHours(10);
-        InputEventItem wheel = StorageService.CreateMouseEventItem(local, RecordType.Wheel, MouseButton.Button1, 5, 6, -3);
-        Assert.Equal(InputEventKind.Wheel, wheel.Kind);
-        Assert.Equal("滚轮", wheel.Title);
-        Assert.Equal("向下滚动 3 格 · (5, 6)", wheel.Detail);
+        static string Wheel(bool horizontal, int steps) => new RecordedWheel(default, horizontal, steps, 5, 6).Action;
+        Assert.Equal("向下滚动 3 格", Wheel(false, -3));
+        Assert.Equal("向上滚动 2 格", Wheel(false, 2));
+        Assert.Equal("向左滚动 1 格", Wheel(true, -1));
+        Assert.Equal("向右滚动 3 格", Wheel(true, 3));
+        Assert.Equal("横向滚轮", new RecordedWheel(default, true, 1, 5, 6).Title);
 
-        InputEventItem wheelUp = StorageService.CreateMouseEventItem(local, RecordType.Wheel, MouseButton.Button1, 5, 6, 2);
-        Assert.Equal("向上滚动 2 格 · (5, 6)", wheelUp.Detail);
-
-        InputEventItem hWheel = StorageService.CreateMouseEventItem(local, RecordType.HorizontalWheel, MouseButton.Button1, 7, 8, -1);
-        Assert.Equal(InputEventKind.Wheel, hWheel.Kind);
-        Assert.Equal("横向滚轮", hWheel.Title);
-        Assert.Equal("向左滚动 1 格 · (7, 8)", hWheel.Detail);
-
-        InputEventItem hRight = StorageService.CreateMouseEventItem(local, RecordType.HorizontalWheel, MouseButton.Button1, 7, 8, 3);
-        Assert.Equal("向右滚动 3 格 · (7, 8)", hRight.Detail);
-
-        InputEventItem press = StorageService.CreateMouseEventItem(local, RecordType.Pressed, MouseButton.Button3, 11, 22, 0);
-        Assert.Equal(InputEventKind.Mouse, press.Kind);
-        Assert.Equal("鼠标中键", press.Title);
-        Assert.Equal("按下 · (11, 22)", press.Detail);
-
-        InputEventItem release = StorageService.CreateMouseEventItem(local, RecordType.Released, MouseButton.Button5, 33, 44, 0);
-        Assert.Equal("鼠标侧键 2", release.Title);
-        Assert.Equal("释放 · (33, 44)", release.Detail);
+        RecordedButton release = new(default, MouseButton.Button5, false, 33, 44);
+        Assert.Equal(("鼠标侧键 2", "释放", (33, 44)), (release.Title, release.Action, release.Position!.Value));
     }
 }

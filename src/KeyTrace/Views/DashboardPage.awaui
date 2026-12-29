@@ -13,7 +13,10 @@ else if (Snapshot is not { } snap)
 else
 {
     <div class="flex flex-col gap-4">
-        <LiveStrip />
+        @if (!IsToday(snap))
+        {
+            <LiveStrip />
+        }
 
         <div class="grid grid-cols-4 gap-4">
             <StatCard Index="01" Label="按键次数" Value="@KeysValue(snap)" Delta="@(KeyDelta(snap)?.Text)" DeltaPositive="@(KeyDelta(snap)?.Positive)" Subtext="@KeysFoot(snap)" Icon="@AppIcons.Keyboard" Footer="@KeySparkNode(snap)" />
@@ -30,17 +33,7 @@ else
         {
             <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-stretch gap-4">
                 <div class="kt-panel">
-                    <div class="kt-panel-head">
-                        <div class="flex items-center gap-2">
-                            <div class="kt-tile">
-                                <Icon Document="@AppIcons.Activity" Size="16px" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <text class="kt-panel-title">分时活跃</text>
-                                <text class="kt-panel-desc">按小时汇总的按键与点击</text>
-                            </div>
-                        </div>
-                    </div>
+                    <PanelHead Icon="@AppIcons.Activity" Title="分时活跃" Desc="按小时汇总的按键与点击" />
                     <KtBarChart ShowLegend="true" Height="192" Labels="@HourLabels" Series="@HourSeries(snap)" FormatValue="@FormatCompact" />
                     <div class="kt-panel-foot">
                         <text>@HourFoot(snap)</text>
@@ -49,17 +42,7 @@ else
                 </div>
 
                 <div class="kt-panel">
-                    <div class="kt-panel-head">
-                        <div class="flex items-center gap-2">
-                            <div class="kt-tile">
-                                <Icon Document="@AppIcons.Sparkles" Size="16px" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <text class="kt-panel-title">数据洞察</text>
-                                <text class="kt-panel-desc">环比基于紧邻的等长周期</text>
-                            </div>
-                        </div>
-                    </div>
+                    <PanelHead Icon="@AppIcons.Sparkles" Title="数据洞察" Desc="环比基于紧邻的等长周期" />
                     <div class="flex flex-col">
                         @foreach (var item in Insights(snap))
                         {
@@ -79,18 +62,9 @@ else
 
             <div class="grid grid-cols-2 items-stretch gap-4">
                 <div class="kt-panel">
-                    <div class="kt-panel-head">
-                        <div class="flex items-center gap-2">
-                            <div class="kt-tile">
-                                <Icon Document="@AppIcons.Trophy" Size="16px" />
-                            </div>
-                            <div class="flex flex-col gap-1">
-                                <text class="kt-panel-title">常用按键 Top @TopKeys.Count</text>
-                                <text class="kt-panel-desc">按下次数排名</text>
-                            </div>
-                        </div>
+                    <PanelHead Icon="@AppIcons.Trophy" Title="@($"常用按键 Top {TopKeys.Count}")" Desc="按下次数排名">
                         <text class="shrink-0 kt-text-muted">共使用 @snap.UsedKeyCount 个按键</text>
-                    </div>
+                    </PanelHead>
                     @if (TopKeys.Count == 0)
                     {
                         <text class="kt-text-muted">暂无按键记录</text>
@@ -101,10 +75,10 @@ else
                             @foreach (var rank in TopKeys)
                             {
                                 <div @key="rank.Item.Key" class="flex items-center gap-2">
-                                    <div class="@RankBadgeClass(rank.Rank)"><text>@rank.Rank</text></div>
+                                    <div class="@ViewText.RankBadge(rank.Rank)"><text>@rank.Rank</text></div>
                                     <text class="w-[104px] shrink-0 truncate kt-text-strong">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
                                     <div class="kt-bar-track min-w-0 flex-1">
-                                        <div class="kt-bar-fill" style="@WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
+                                        <div class="kt-bar-fill" style="@ViewText.WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
                                     </div>
                                     <text class="w-14 shrink-0 text-right kt-text-strong">@Fmt.Compact(rank.Item.Count)</text>
                                     <text class="w-10 shrink-0 text-right kt-text-muted">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
@@ -117,17 +91,7 @@ else
                 @if (snap.SpanDays > 1)
                 {
                     <div class="kt-panel">
-                        <div class="kt-panel-head">
-                            <div class="flex items-center gap-2">
-                                <div class="kt-tile">
-                                    <Icon Document="@AppIcons.TrendingUp" Size="16px" />
-                                </div>
-                                <div class="flex flex-col gap-1">
-                                    <text class="kt-panel-title">每日趋势</text>
-                                    <text class="kt-panel-desc">按键与点击的逐日变化</text>
-                                </div>
-                            </div>
-                        </div>
+                        <PanelHead Icon="@AppIcons.TrendingUp" Title="每日趋势" Desc="按键与点击的逐日变化" />
                         <KtBarChart ShowLegend="true" Height="190" Labels="@DayLabels(snap)" Series="@DaySeries(snap)" FormatValue="@FormatCompact" />
                         <div class="kt-panel-foot">
                             <text>@PeakDayText(snap)</text>
@@ -138,18 +102,9 @@ else
                 else
                 {
                     <div class="kt-panel">
-                        <div class="kt-panel-head">
-                            <div class="flex items-center gap-2">
-                                <div class="kt-tile">
-                                    <Icon Document="@AppIcons.Mouse" Size="16px" />
-                                </div>
-                                <div class="flex flex-col gap-1">
-                                    <text class="kt-panel-title">鼠标点击构成</text>
-                                    <text class="kt-panel-desc">各按键的点击占比</text>
-                                </div>
-                            </div>
+                        <PanelHead Icon="@AppIcons.Mouse" Title="鼠标点击构成" Desc="各按键的点击占比">
                             <text class="shrink-0 kt-text-muted">@ClicksHintText(snap)</text>
-                        </div>
+                        </PanelHead>
                         @if (snap.MouseClicks == 0)
                         {
                             <text class="kt-text-muted">暂无鼠标点击记录</text>

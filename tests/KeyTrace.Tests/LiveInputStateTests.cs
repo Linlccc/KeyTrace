@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using KeyTrace.Services;
 using SharpHook.Data;
 using Xunit;

@@ -1,18 +1,14 @@
 using System.Globalization;
 using AwAUI.Svg;
 using AwAUI.UI;
-using KeyTrace.Models;
 using KeyTrace.Native;
 using KeyTrace.Services;
 using KeyTrace.Views.Components;
-using SharpHook.Data;
 using UIText = AwAUI.UI.Text;
 
 namespace KeyTrace.Views;
 
 public sealed record InsightItem(SvgDocument Icon, string Label, string Value);
-
-public sealed record RankedKey(int Rank, KeyCount Item);
 
 public sealed record KpiDelta(bool? Positive, string Text);
 
@@ -34,38 +30,15 @@ public partial class DashboardPage
 
     public bool Loading { get; set; }
 
-    IReadOnlyList<RankedKey> TopKeys
-    {
-        get
-        {
-            if (Snapshot is not { Keys.Count: > 0 } snap) return [];
-            IReadOnlyList<KeyCount> keys = snap.Keys;
-            int count = Math.Min(keys.Count, TopKeyCount);
-            RankedKey[] top = new RankedKey[count];
-            for (int i = 0; i < count; i++) top[i] = new RankedKey(i + 1, keys[i]);
-            return top;
-        }
-    }
+    IReadOnlyList<RankedKey> TopKeys => Snapshot is { } snap ? ViewText.TopKeys(snap, TopKeyCount) : [];
+
+    static bool IsToday(StatsSnapshot snap) => snap.SpanDays == 1 && DateOnly.FromDateTime(snap.StartLocal) == DateOnly.FromDateTime(DateTime.Now);
 
     static string[] BuildHourLabels()
     {
         string[] labels = new string[24];
         for (int i = 0; i < labels.Length; i++) labels[i] = i.ToString("00", CultureInfo.InvariantCulture);
         return labels;
-    }
-
-    internal static string RankBadgeClass(int rank) => rank switch
-    {
-        1 => "kt-rank kt-rank-1",
-        2 => "kt-rank kt-rank-2",
-        3 => "kt-rank kt-rank-3",
-        _ => "kt-rank kt-rank-n",
-    };
-
-    internal static string WidthStyle(long part, long total)
-    {
-        if (part <= 0 || total <= 0) return "width:0%";
-        return "width:" + ((double)part / total * 100).ToString("0.###", CultureInfo.InvariantCulture) + "%";
     }
 
     internal static string FormatCompact(double value) => Fmt.Compact((long)Math.Round(value));
@@ -132,8 +105,8 @@ public partial class DashboardPage
     static Node WheelSplit(StatsSnapshot snap)
     {
         var bar = new NodeList();
-        bar.Add(new Div { Class = "kt-bar-fill", Style = WidthStyle(snap.WheelUp, snap.WheelSteps) });
-        bar.Add(new Div { Class = "kt-bar-fill-alt", Style = WidthStyle(snap.WheelDown, snap.WheelSteps) });
+        bar.Add(new Div { Class = "kt-bar-fill", Style = ViewText.WidthStyle(snap.WheelUp, snap.WheelSteps) });
+        bar.Add(new Div { Class = "kt-bar-fill-alt", Style = ViewText.WidthStyle(snap.WheelDown, snap.WheelSteps) });
         var legend = new NodeList();
         legend.Add(WheelLegend("kt-fill-coral", "向上 " + Fmt.Pct(snap.WheelUp, snap.WheelSteps)));
         legend.Add(WheelLegend("kt-fill-sea", "向下 " + Fmt.Pct(snap.WheelDown, snap.WheelSteps)));
@@ -145,7 +118,7 @@ public partial class DashboardPage
 
     static Node WheelFootNode(StatsSnapshot snap)
     {
-        if (snap.WheelSteps <= 0) return FooterNote("暂无滚轮记录");
+        if (snap.WheelSteps <= 0) return FooterNote("暂无趋势数据");
         if (snap.SpanDays > 1)
             return Spark(DailyValues(snap, DailyMetric.Wheel), KtSeriesColor.Sea);
         return WheelSplit(snap);
@@ -153,19 +126,16 @@ public partial class DashboardPage
 
     static Node MoveFields(StatsSnapshot snap)
     {
-        double fields = Fmt.PxToMeters(snap.MoveDistancePx) / 105.0;
-        string headline = fields < 0.1 ? "≈ 不到 0.1 个足球场" : "≈ " + Fmt.FootballFields(snap.MoveDistancePx) + " 个足球场";
         var children = new NodeList();
         var col = new NodeList();
-        col.Add(new UIText(headline) { Class = "kt-text-strong" });
-        col.Add(new UIText("按轨迹累计距离折算") { Class = "kt-text-muted" });
+        col.Add(new UIText(ViewText.FootballFields(snap.MoveDistancePx)) { Class = "kt-text-strong" });
         children.Add(new Div { Class = "flex min-w-0 flex-col gap-1", Children = col });
         return new Div { Class = "flex h-[32px] items-center gap-2", Children = children };
     }
 
     static Node MoveFootNode(StatsSnapshot snap)
     {
-        if (snap.MoveDistancePx <= 0) return FooterNote("暂无移动记录");
+        if (snap.MoveDistancePx <= 0) return FooterNote("暂无趋势数据");
         if (snap.SpanDays > 1)
             return Spark(DailyValues(snap, DailyMetric.Move), KtSeriesColor.Sea);
         return MoveFields(snap);

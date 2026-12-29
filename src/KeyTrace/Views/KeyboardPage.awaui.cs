@@ -1,13 +1,10 @@
-using System.Globalization;
-using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
 using KeyTrace.Services;
 using KeyTrace.Views.Components;
+using UIText = AwAUI.UI.Text;
 
 namespace KeyTrace.Views;
-
-public sealed record NavCell(string Id, KeyCap? Cap);
 
 public sealed record ComboChip(string Text, bool IsMod);
 
@@ -17,29 +14,7 @@ public partial class KeyboardPage
 {
     const int TopKeyCount = 10;
     const double UnitPx = 40;
-    const double KeyGapPx = 4;
-
-    static readonly Dictionary<KeyCode, KeyCap> s_caps = BuildCaps();
-    static readonly IReadOnlyList<IReadOnlyList<NavCell>> s_navCells = BuildNavCells();
-
-    static IReadOnlyList<IReadOnlyList<NavCell>> BuildNavCells()
-    {
-        List<IReadOnlyList<NavCell>> rows = [];
-        int r = 0;
-        foreach (IReadOnlyList<KeyCap?> row in KeyCatalog.NavRows)
-        {
-            List<NavCell> cells = [];
-            int c = 0;
-            foreach (KeyCap? cap in row)
-            {
-                cells.Add(new NavCell(cap?.Id ?? $"nav-sp-{r}-{c}", cap));
-                c++;
-            }
-            rows.Add(cells);
-            r++;
-        }
-        return rows;
-    }
+    const double SectionGapPx = 16;
 
     readonly State<KeyCode?> _selected = new((KeyCode?)null);
     readonly State<int> _pressedRev = new(0);
@@ -53,25 +28,11 @@ public partial class KeyboardPage
 
     public bool Loading { get; set; }
 
-    static Dictionary<KeyCode, KeyCap> BuildCaps()
-    {
-        Dictionary<KeyCode, KeyCap> caps = [];
-        foreach (KeyGroup group in KeyCatalog.FunctionRow)
-            foreach (KeyCap cap in group.Caps) caps.TryAdd(cap.Key, cap);
-        foreach (IReadOnlyList<KeyCap> row in KeyCatalog.MainRows)
-            foreach (KeyCap cap in row) caps.TryAdd(cap.Key, cap);
-        foreach (IReadOnlyList<KeyCap?> row in KeyCatalog.NavRows)
-            foreach (KeyCap? cap in row)
-                if (cap is not null) caps.TryAdd(cap.Key, cap);
-        foreach (IReadOnlyList<KeyCap> row in KeyCatalog.NumpadMainRows)
-            foreach (KeyCap cap in row) caps.TryAdd(cap.Key, cap);
-        foreach (KeyCap cap in KeyCatalog.NumpadTallColumn) caps.TryAdd(cap.Key, cap);
-        return caps;
-    }
-
     protected override void OnMount()
     {
         base.OnMount();
+        _pressed.UnionWith(AppServices.Live.HeldKeys());
+        _pressedRev.Value++;
         AppServices.Live.KeyStateChanged += OnKeyStateChanged;
     }
 
@@ -109,18 +70,7 @@ public partial class KeyboardPage
         _ranks = ranks;
     }
 
-    IReadOnlyList<RankedKey> TopKeys
-    {
-        get
-        {
-            if (Snapshot is not { Keys.Count: > 0 } snap) return [];
-            IReadOnlyList<KeyCount> keys = snap.Keys;
-            int count = Math.Min(keys.Count, TopKeyCount);
-            RankedKey[] top = new RankedKey[count];
-            for (int i = 0; i < count; i++) top[i] = new RankedKey(i + 1, keys[i]);
-            return top;
-        }
-    }
+    IReadOnlyList<RankedKey> TopKeys => Snapshot is { } snap ? ViewText.TopKeys(snap, TopKeyCount) : [];
 
     IReadOnlyList<RankedCombo> Combos
     {
@@ -133,7 +83,7 @@ public partial class KeyboardPage
             {
                 string key = $"{combos[i].Key}-{combos[i].Mods}";
                 string keyName = KeyCatalog.GetKeyName(combos[i].Key);
-                list[i] = new RankedCombo(i + 1, combos[i], Hotkeys.ComboPrefix(combos[i].Mods) + keyName, key, BuildComboChips(combos[i].Mods, keyName));
+                list[i] = new RankedCombo(i + 1, combos[i], KeyCatalog.GetComboName(combos[i]), key, BuildComboChips(combos[i].Mods, keyName));
             }
             return list;
         }
@@ -142,19 +92,15 @@ public partial class KeyboardPage
     static IReadOnlyList<ComboChip> BuildComboChips(int mods, string keyName)
     {
         List<ComboChip> chips = [];
-        if ((mods & 1) != 0) chips.Add(new ComboChip("Ctrl", true));
-        if ((mods & 2) != 0) chips.Add(new ComboChip(Hotkeys.AltModifierLabel, true));
-        if ((mods & 4) != 0) chips.Add(new ComboChip("Shift", true));
-        if ((mods & 8) != 0) chips.Add(new ComboChip(Hotkeys.MetaModifierLabel, true));
+        if ((mods & KeyMods.Ctrl) != 0) chips.Add(new ComboChip("Ctrl", true));
+        if ((mods & KeyMods.Alt) != 0) chips.Add(new ComboChip(Hotkeys.AltModifierLabel, true));
+        if ((mods & KeyMods.Shift) != 0) chips.Add(new ComboChip("Shift", true));
+        if ((mods & KeyMods.Meta) != 0) chips.Add(new ComboChip(Hotkeys.MetaModifierLabel, true));
         chips.Add(new ComboChip(keyName, false));
         return chips;
     }
 
     static string ComboChipClass(ComboChip chip) => chip.IsMod ? "kt-kbd kt-kbd-mod" : "kt-kbd";
-
-    public static string MetaModifierLabel => Hotkeys.MetaModifierLabel;
-
-    public static string AltModifierLabel => Hotkeys.AltModifierLabel;
 
     static string ComboShareText(StatsSnapshot snap)
     {
@@ -184,33 +130,21 @@ public partial class KeyboardPage
         return _ranks.TryGetValue(key, out int rank) ? rank : 0;
     }
 
-    int HeatLevel(KeyCode key)
-    {
-        long max = Snapshot?.MaxKeyCount ?? 0;
-        long count = KeyCountOf(key);
-        if (max <= 0 || count <= 0) return 0;
-        double ratio = (double)count / max;
-        if (ratio < 0.05) return 1;
-        if (ratio < 0.12) return 2;
-        if (ratio < 0.25) return 3;
-        if (ratio < 0.5) return 4;
-        return 5;
-    }
-
-    string KeyClass(KeyCap cap)
+    ElementNode RenderCap(KeyCap cap)
     {
         _ = _pressedRev.Value;
-        string cls = "keycap heat-" + HeatLevel(cap.Key).ToString(CultureInfo.InvariantCulture);
+        long count = KeyCountOf(cap.Key);
+        string cls = "keycap heat-" + ViewText.Num(ViewText.HeatLevel(count, Snapshot?.MaxKeyCount ?? 0));
         if (_pressed.Contains(cap.Key)) cls += " is-pressed";
         else if (cap.Key == ActiveKey) cls += " is-selected";
-        return cls;
-    }
-
-    static string KeyStyle(KeyCap cap)
-    {
-        int w = (int)Math.Round(cap.WidthUnits * UnitPx - KeyGapPx);
-        int h = (int)Math.Round(cap.HeightUnits * UnitPx - KeyGapPx);
-        return "width:" + w.ToString(CultureInfo.InvariantCulture) + "px;height:" + h.ToString(CultureInfo.InvariantCulture) + "px";
+        Button button = new()
+        {
+            Class = cls,
+            Children = [new UIText(cap.Legend) { Class = "keycap-legend" }, count > 0 ? new UIText(Fmt.Compact(count)) { Class = "keycap-count" } : null],
+            OnClick = _ => SelectKey(cap.Key),
+        };
+        button.Attributes["title"] = KeyTip(cap);
+        return button;
     }
 
     string KeyTip(KeyCap cap)
@@ -230,7 +164,7 @@ public partial class KeyboardPage
 
     static string KeysValue(StatsSnapshot snap) => Fmt.Num(snap.KeyPresses) + " 次";
 
-    static string UsedValue(StatsSnapshot snap) => snap.UsedKeyCount + " / " + KeyCatalog.LayoutKeys.Count;
+    static string UsedValue(StatsSnapshot snap) => snap.UsedKeyCount + " / " + KeyCatalog.LayoutKeyCount;
 
     static string TopKeyValue(StatsSnapshot snap) => snap.TopKey is { } top ? KeyCatalog.GetKeyName(top.Key) : "—";
 
@@ -238,15 +172,6 @@ public partial class KeyboardPage
         => snap.ActiveMinutes > 0 ? Fmt.PerMinute(snap.KeyPresses, snap.ActiveMinutes) + " 次/分" : "—";
 
     long ActiveCount => KeyCountOf(ActiveKey);
-
-    string ActiveLegend
-    {
-        get
-        {
-            KeyCode key = ActiveKey;
-            return s_caps.TryGetValue(key, out KeyCap? cap) ? cap.Legend : KeyCatalog.GetKeyName(key);
-        }
-    }
 
     string ActiveSubtitle(StatsSnapshot snap)
     {

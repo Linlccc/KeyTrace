@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 using KeyTrace.Models;
+using KeyTrace.Native;
 using KeyTrace.Services;
 using Microsoft.Data.Sqlite;
 using SharpHook.Data;
@@ -106,23 +102,23 @@ public sealed class ExportServiceTests : IDisposable
         Assert.Contains("活跃时长(分钟),30,10", lines);
 
         Assert.Contains("[按键分布],按键,按键码,次数,占比", lines);
-        Assert.Contains($",{ExportService.KeyName(KeyCode.VcA)},VcA,3,75.0%", lines);
-        Assert.Contains($",{ExportService.KeyName(KeyCode.VcSpace)},VcSpace,1,25.0%", lines);
+        Assert.Contains($",{KeyCatalog.GetKeyName(KeyCode.VcA)},VcA,3,75.0%", lines);
+        Assert.Contains($",{KeyCatalog.GetKeyName(KeyCode.VcSpace)},VcSpace,1,25.0%", lines);
 
         Assert.Contains("[鼠标按键分布],按键,次数,占比", lines);
         Assert.Contains(",鼠标左键,2,100.0%", lines);
 
         Assert.Contains("[组合键排行],组合键,次数", lines);
-        Assert.Contains($",{ExportService.ComboName(snap.Combos[0])},2", lines);
+        Assert.Contains($",{KeyCatalog.GetComboName(snap.Combos[0])},2", lines);
         Assert.Contains(",Ctrl + A,2", lines);
 
         Assert.Contains("[按小时分布],小时,按键,点击", lines);
-        Assert.Contains("10,4,2", lines);
-        Assert.Contains("00,0,0", lines);
+        Assert.Contains(",10,4,2", lines);
+        Assert.Contains(",00,0,0", lines);
 
         Assert.Contains("[按日分布],日期,按键,点击,滚轮上,滚轮下,横向滚轮格数,移动距离(px)", lines);
-        Assert.Contains("2026-01-01,4,2,5,3,1,1234.5", lines);
-        Assert.Contains("2026-01-02,0,0,0,0,0,0", lines);
+        Assert.Contains(",2026-01-01,4,2,5,3,1,1234.5", lines);
+        Assert.Contains(",2026-01-02,0,0,0,0,0,0", lines);
     }
 
     [Fact]
@@ -158,12 +154,11 @@ public sealed class ExportServiceTests : IDisposable
         string path = Path.Combine(_dir, "summary.json");
         await ExportService.ExportJsonAsync(path, BuildSnapshot());
 
+        // RFC 8259 要求 JSON 不带 BOM，否则部分解析器会报错
         byte[] bytes = await File.ReadAllBytesAsync(path);
-        Assert.Equal(0xEF, bytes[0]);
-        Assert.Equal(0xBB, bytes[1]);
-        Assert.Equal(0xBF, bytes[2]);
+        Assert.Equal((byte)'{', bytes[0]);
 
-        string raw = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        string raw = Encoding.UTF8.GetString(bytes);
         Assert.Contains("自定义", raw);
         Assert.DoesNotContain("\\u81ea", raw);
 
@@ -204,7 +199,7 @@ public sealed class ExportServiceTests : IDisposable
 
         JsonElement keys = root.GetProperty("keys");
         Assert.Equal(2, keys.GetArrayLength());
-        Assert.Equal(ExportService.KeyName(KeyCode.VcA), keys[0].GetProperty("key").GetString());
+        Assert.Equal(KeyCatalog.GetKeyName(KeyCode.VcA), keys[0].GetProperty("key").GetString());
         Assert.Equal("VcA", keys[0].GetProperty("code").GetString());
         Assert.Equal(3, keys[0].GetProperty("count").GetInt64());
         Assert.Equal(0.75, keys[0].GetProperty("share").GetDouble(), 6);
@@ -220,7 +215,7 @@ public sealed class ExportServiceTests : IDisposable
         JsonElement combos = root.GetProperty("combos");
         Assert.Equal(1, combos.GetArrayLength());
         Assert.Equal("Ctrl + A", combos[0].GetProperty("combo").GetString());
-        Assert.Equal(ExportService.KeyName(KeyCode.VcA), combos[0].GetProperty("key").GetString());
+        Assert.Equal(KeyCatalog.GetKeyName(KeyCode.VcA), combos[0].GetProperty("key").GetString());
         Assert.Equal(1, combos[0].GetProperty("mods").GetInt32());
         Assert.Equal(2, combos[0].GetProperty("count").GetInt64());
 
@@ -324,7 +319,7 @@ public sealed class ExportServiceTests : IDisposable
         Assert.Equal($"{stamp} 10:00:03,滚轮,横向滚轮,向右滚动 3 格,7,8,3", lines[1]);
         Assert.Equal($"{stamp} 10:00:02,滚轮,滚轮,向下滚动 2 格,5,6,-2", lines[2]);
         Assert.Equal($"{stamp} 10:00:01,鼠标,鼠标左键,按下,12,34,", lines[3]);
-        Assert.Equal($"{stamp} 10:00:00,键盘,{ExportService.KeyName(KeyCode.VcA)},按下 · Shift,,,", lines[4]);
+        Assert.Equal($"{stamp} 10:00:00,键盘,{KeyCatalog.GetKeyName(KeyCode.VcA)},按下 · Shift,,,", lines[4]);
     }
 
     [Fact]

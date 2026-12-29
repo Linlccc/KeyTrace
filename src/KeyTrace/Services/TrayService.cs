@@ -5,7 +5,6 @@ using KeyTrace.Native;
 namespace KeyTrace.Services;
 
 public sealed record TrayCallbacks(
-    Func<Task<TodayCounters>> TodayTotals,
     Action<Action> Post,
     Action Open,
     Action OpenSettings,
@@ -23,37 +22,31 @@ public sealed class TrayService : IDisposable
     readonly Bitmap _iconActive;
     readonly Bitmap _iconPaused;
     readonly Bitmap _iconWarning;
-    readonly Action _statusHandler;
-    Timer? _timer;
-    int _refreshing;
-    AppIconState _appliedState = (AppIconState)(-1);
+    AppIconState _appliedState = AppIconState.Active;
     string? _lastTooltip;
     bool _disposed;
 
-    TrayService(TrayIcon icon, PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent)
+    TrayService(TrayIcon icon, PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks)
     {
         _icon = icon;
         _live = live;
         _callbacks = callbacks;
-        _menu = new TrayMenuHost(callbacks, platform, preferTransparent);
+        _menu = new TrayMenuHost(callbacks, platform);
 
         _iconActive = AppIconFactory.CreateTrayIcon(AppIconState.Active);
         _iconPaused = AppIconFactory.CreateTrayIcon(AppIconState.Paused);
         _iconWarning = AppIconFactory.CreateTrayIcon(AppIconState.Warning);
-        _appliedState = AppIconState.Active;
 
-        _icon.ToolTip = "KeyTrace · 正在启动";
-        _lastTooltip = "KeyTrace · 正在启动";
         _icon.Icon = _iconActive;
         _icon.Clicked += OnIconClicked;
         _icon.IsVisible = true;
 
-        _statusHandler = () => _ = RefreshAsync();
-        _live.StatusChanged += _statusHandler;
-        _timer = new Timer(_ => _ = RefreshAsync(), null, 0, 3000);
+        _live.StatusChanged += Refresh;
+        AppServices.Tick += Refresh;
+        Refresh();
     }
 
-    public static TrayService? TryCreate(PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks, bool preferTransparent = true)
+    public static TrayService? TryCreate(PlatformBackend platform, LiveInputState live, TrayCallbacks callbacks)
     {
         TrayIconProvider? provider = platform.GetService<TrayIconProvider>();
         if (provider is null) return null;
@@ -61,7 +54,7 @@ public sealed class TrayService : IDisposable
         {
             // macOS 的 AwAUI 内置 NSStatusItem 在 macOS 26 上偶发不显示，改用同事件模型的本地状态栏实现
             TrayIcon icon = OperatingSystem.IsMacOS() ? new MacStatusTrayIcon() : provider.Create();
-            return new TrayService(icon, platform, live, callbacks, preferTransparent);
+            return new TrayService(icon, platform, live, callbacks);
         }
         catch (Exception ex)
         {
@@ -101,67 +94,30 @@ public sealed class TrayService : IDisposable
         };
     }
 
-    async Task RefreshAsync()
-    {
-        if (Interlocked.Exchange(ref _refreshing, 1) == 1) return;
-        try
-        {
-            TodayCounters today;
-            try
-            {
-                today = await _callbacks.TodayTotals().ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                AppLog.Warn("Tray totals query failed: " + ex.Message);
-                today = default;
-            }
-
-            RecordingStatus status = _live.Status;
-            _callbacks.Post(() => Apply(status, today));
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _refreshing, 0);
-        }
-    }
-
-    void Apply(RecordingStatus status, TodayCounters today)
+    /// <summary>按实时状态更新图标与悬停提示（UI 线程）；内容未变时不触碰系统托盘。</summary>
+    void Refresh()
     {
         if (_disposed) return;
-        AppIconState state = status switch
+        ApplyIcon(_live.Status switch
         {
             RecordingStatus.Paused => AppIconState.Paused,
             RecordingStatus.NoPermission or RecordingStatus.Error => AppIconState.Warning,
             _ => AppIconState.Active,
-        };
-        ApplyIcon(state);
+        });
 
-        string statusTitle = status switch
-        {
-            RecordingStatus.Starting => "正在启动",
-            RecordingStatus.Running => "记录中",
-            RecordingStatus.Paused => "已暂停",
-            RecordingStatus.NoPermission => "缺少权限",
-            RecordingStatus.Error => "记录异常",
-            _ => "",
-        };
-
-        string tooltip = $"KeyTrace · {statusTitle} · 今日 {today.Keys:N0} 键 / {today.Clicks:N0} 击";
-        if (!string.Equals(tooltip, _lastTooltip, StringComparison.Ordinal))
-        {
-            _lastTooltip = tooltip;
-            _icon.ToolTip = tooltip;
-        }
+        TodayCounters today = _live.Snapshot();
+        string tooltip = $"{AppConstants.AppName} · {_live.StatusTitle} · 今日 {Fmt.Num(today.Keys)} 键 / {Fmt.Num(today.Clicks)} 击";
+        if (tooltip == _lastTooltip) return;
+        _lastTooltip = tooltip;
+        _icon.ToolTip = tooltip;
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        _timer?.Dispose();
-        _timer = null;
-        _live.StatusChanged -= _statusHandler;
+        _live.StatusChanged -= Refresh;
+        AppServices.Tick -= Refresh;
         _icon.Clicked -= OnIconClicked;
         _menu.Dispose();
         _icon.IsVisible = false;

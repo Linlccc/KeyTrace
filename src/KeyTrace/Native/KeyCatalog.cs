@@ -95,16 +95,12 @@ public static class KeyCatalog
         return raw;
     }
 
-    public static string GetButtonName(MouseButton button) => button switch
-    {
-        MouseButton.Button1 => "左键",
-        MouseButton.Button2 => "右键",
-        MouseButton.Button3 => "中键",
-        MouseButton.Button4 => "侧键 1（后退）",
-        MouseButton.Button5 => "侧键 2（前进）",
-        MouseButton.NoButton => "无",
-        _ => button.ToString(),
-    };
+    /// <summary>组合键名称，例如“Ctrl + C”。</summary>
+    public static string GetComboName(ComboCount combo) => Hotkeys.ModifierText(combo.Mods) + " + " + GetKeyName(combo.Key);
+
+    /// <summary>带“鼠标”前缀的完整名称，用于与键盘事件并列的场景。</summary>
+    public static string GetButtonTitle(MouseButton button)
+        => button is >= MouseButton.Button1 and <= MouseButton.Button5 ? "鼠标" + GetButtonShortName(button) : "鼠标";
 
     public static string GetButtonShortName(MouseButton button) => button switch
     {
@@ -116,8 +112,6 @@ public static class KeyCatalog
         MouseButton.NoButton => "无",
         _ => button.ToString(),
     };
-
-    public static string GetWheelDirectionName(int delta) => delta >= 0 ? "向上" : "向下";
 
     static KeyCap Cap(string id, string legend, double width, KeyCode key, bool modifier = false)
         => new(id, legend, width, key, 1, modifier);
@@ -132,7 +126,7 @@ public static class KeyCatalog
         new("fg-f1", [Cap("f1", "F1", 1, KeyCode.VcF1), Cap("f2", "F2", 1, KeyCode.VcF2), Cap("f3", "F3", 1, KeyCode.VcF3), Cap("f4", "F4", 1, KeyCode.VcF4)]),
         new("fg-f5", [Cap("f5", "F5", 1, KeyCode.VcF5), Cap("f6", "F6", 1, KeyCode.VcF6), Cap("f7", "F7", 1, KeyCode.VcF7), Cap("f8", "F8", 1, KeyCode.VcF8)]),
         new("fg-f9", [Cap("f9", "F9", 1, KeyCode.VcF9), Cap("f10", "F10", 1, KeyCode.VcF10), Cap("f11", "F11", 1, KeyCode.VcF11), Cap("f12", "F12", 1, KeyCode.VcF12)]),
-        new("fg-nav", [Cap("prtsc", "PrtSc", 1, KeyCode.VcPrintScreen), Cap("scrlk", "ScrLk", 1, KeyCode.VcScrollLock), Cap("pause", "Pause", 1, KeyCode.VcPause)]),
+        new("fg-nav", [Cap("prtsc", "PrSc", 1, KeyCode.VcPrintScreen), Cap("scrlk", "ScLk", 1, KeyCode.VcScrollLock), Cap("pause", "Brk", 1, KeyCode.VcPause)]),
     ];
 
     /// <summary>主键区 5 行（底行修饰键按平台调整：macOS 为 Ctrl / Option / Cmd 顺序）。</summary>
@@ -199,8 +193,8 @@ public static class KeyCatalog
     public static IReadOnlyList<IReadOnlyList<KeyCap?>> NavRows { get; } =
     [
         [Cap("ins", "Ins", 1, KeyCode.VcInsert), Cap("home", "Home", 1, KeyCode.VcHome), Cap("pgup", "PgUp", 1, KeyCode.VcPageUp)],
-        [null, null, null],
         [Cap("del", "Del", 1, KeyCode.VcDelete), Cap("end", "End", 1, KeyCode.VcEnd), Cap("pgdn", "PgDn", 1, KeyCode.VcPageDown)],
+        [null, null, null],
         [null, Cap("up", "▲", 1, KeyCode.VcUp), null],
         [Cap("left", "◀", 1, KeyCode.VcLeft), Cap("down", "▼", 1, KeyCode.VcDown), Cap("right", "▶", 1, KeyCode.VcRight)],
     ];
@@ -220,20 +214,24 @@ public static class KeyCatalog
     [
         Cap("npmin", "−", 1, KeyCode.VcNumPadSubtract),
         Tall("npplus", "+", KeyCode.VcNumPadAdd),
-        Tall("npenter", "Enter", KeyCode.VcNumPadEnter),
+        Tall("npenter", "Ent", KeyCode.VcNumPadEnter),
     ];
 
-    /// <summary>布局中出现的全部按键。</summary>
-    public static IReadOnlyList<KeyCode> LayoutKeys { get; } = CollectLayoutKeys();
+    /// <summary>布局中出现的全部键帽。</summary>
+    public static IReadOnlyList<KeyCap> Caps { get; } =
+    [
+        .. FunctionRow.SelectMany(group => group.Caps),
+        .. MainRows.SelectMany(row => row),
+        .. NavRows.SelectMany(row => row).OfType<KeyCap>(),
+        .. NumpadMainRows.SelectMany(row => row),
+        .. NumpadTallColumn,
+    ];
 
-    static KeyCode[] CollectLayoutKeys()
-    {
-        List<KeyCode> keys = [];
-        foreach (KeyGroup g in FunctionRow) foreach (KeyCap c in g.Caps) keys.Add(c.Key);
-        foreach (IReadOnlyList<KeyCap> row in MainRows) foreach (KeyCap c in row) keys.Add(c.Key);
-        foreach (IReadOnlyList<KeyCap?> row in NavRows) foreach (KeyCap? c in row) if (c is not null) keys.Add(c.Key);
-        foreach (IReadOnlyList<KeyCap> row in NumpadMainRows) foreach (KeyCap c in row) keys.Add(c.Key);
-        foreach (KeyCap c in NumpadTallColumn) keys.Add(c.Key);
-        return keys.Distinct().ToArray();
-    }
+    static readonly Dictionary<KeyCode, string> s_legends = Caps.DistinctBy(cap => cap.Key).ToDictionary(cap => cap.Key, cap => cap.Legend);
+
+    /// <summary>布局中不重复的按键数量。</summary>
+    public static int LayoutKeyCount => s_legends.Count;
+
+    /// <summary>键帽上的字符；布局之外的按键返回完整名称。</summary>
+    public static string GetLegend(KeyCode key) => s_legends.TryGetValue(key, out string? legend) ? legend : GetKeyName(key);
 }

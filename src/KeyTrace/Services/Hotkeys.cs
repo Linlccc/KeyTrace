@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AwAUI.Platform;
 
@@ -43,7 +44,7 @@ public static class Hotkeys
                 result = HotkeyParseResult.Invalid;
                 return false;
             }
-            if (!Enum.TryParse(part, ignoreCase: true, out key))
+            if (!Enum.TryParse(part, ignoreCase: true, out key) || char.IsAsciiDigit(part[0]) || part[0] == '-')
             {
                 result = HotkeyParseResult.Invalid;
                 return false;
@@ -121,8 +122,8 @@ public static class Hotkeys
     {
         if (key is >= PhysicalKey.KeyA and <= PhysicalKey.KeyZ) return ((char)('A' + (key - PhysicalKey.KeyA))).ToString();
         if (key is >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9) return ((char)('0' + (key - PhysicalKey.Digit0))).ToString();
-        if (key is >= PhysicalKey.F1 and <= PhysicalKey.F12) return "F" + (key - PhysicalKey.F1 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (key is >= PhysicalKey.F13 and <= PhysicalKey.F24) return "F" + (key - PhysicalKey.F13 + 13).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (key is >= PhysicalKey.F1 and <= PhysicalKey.F12) return "F" + (key - PhysicalKey.F1 + 1).ToString(CultureInfo.InvariantCulture);
+        if (key is >= PhysicalKey.F13 and <= PhysicalKey.F24) return "F" + (key - PhysicalKey.F13 + 13).ToString(CultureInfo.InvariantCulture);
         return key switch
         {
             PhysicalKey.Space => "Space",
@@ -157,15 +158,15 @@ public static class Hotkeys
         };
     }
 
-    /// <summary>组合键位掩码（1=Ctrl，2=Alt，4=Shift，8=Meta）转为可读文本。</summary>
-    public static string ComboPrefix(int mods)
+    /// <summary>修饰位（<see cref="KeyMods"/>）转为可读文本，例如“Ctrl + Shift”。</summary>
+    public static string ModifierText(int mods)
     {
-        StringBuilder sb = new();
-        if ((mods & 1) != 0) sb.Append("Ctrl + ");
-        if ((mods & 2) != 0) sb.Append(AltModifierLabel).Append(" + ");
-        if ((mods & 4) != 0) sb.Append("Shift + ");
-        if ((mods & 8) != 0) sb.Append(MetaModifierLabel).Append(" + ");
-        return sb.ToString();
+        List<string> parts = [with(capacity: 4)];
+        if ((mods & KeyMods.Ctrl) != 0) parts.Add("Ctrl");
+        if ((mods & KeyMods.Alt) != 0) parts.Add(AltModifierLabel);
+        if ((mods & KeyMods.Shift) != 0) parts.Add("Shift");
+        if ((mods & KeyMods.Meta) != 0) parts.Add(MetaModifierLabel);
+        return string.Join(" + ", parts);
     }
 }
 

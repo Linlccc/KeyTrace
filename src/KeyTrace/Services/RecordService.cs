@@ -14,6 +14,11 @@ public sealed class RecordService : IDisposable
     const int StableRunMs = 30000;
     const double MaxMoveStepPx = 12000;
 
+    /// <summary>数据库持续不可写时，内存中最多保留的待写入事件数。</summary>
+    const int MaxPendingEvents = 200_000;
+
+    static readonly TimeSpan s_shutdownFlushTimeout = TimeSpan.FromSeconds(10);
+
     readonly StorageService _storage;
     readonly LiveInputState _live;
     readonly AppPreferences _prefs;
@@ -21,10 +26,13 @@ public sealed class RecordService : IDisposable
     readonly List<IDisposable> _subscriptions = [];
     readonly ConcurrentQueue<KeyEventRecord> _keyQueue = new();
     readonly ConcurrentQueue<MouseEventRecord> _mouseQueue = new();
-    readonly object _moveGate = new();
-    readonly object _inputGate = new();
-    readonly object _pauseGate = new();
-    readonly object _hookGate = new();
+    readonly Lock _moveGate = new();
+    readonly Lock _inputGate = new();
+    readonly Lock _pauseGate = new();
+    readonly Lock _hookGate = new();
+    readonly SemaphoreSlim _flushGate = new(1, 1);
+    readonly WheelStepCounter _verticalWheel = new();
+    readonly WheelStepCounter _horizontalWheel = new();
     readonly Dictionary<long, (double Distance, int Samples)> _movement = [];
     readonly HashSet<KeyCode> _pressedKeys = [];
     readonly HashSet<MouseButton> _pressedButtons = [];
@@ -35,7 +43,6 @@ public sealed class RecordService : IDisposable
     int _lastY;
     bool _hasLastPos;
     bool _wasExcluded;
-    int _flushing;
     volatile bool _started;
     volatile bool _disposed;
     volatile bool _paused;
@@ -57,8 +64,6 @@ public sealed class RecordService : IDisposable
         SyncPreferences();
         _prefs.Changed += SyncPreferences;
     }
-
-    public bool IsHookRunning => _hook.IsRunning;
 
     public void Start()
     {
@@ -91,15 +96,13 @@ public sealed class RecordService : IDisposable
         TryStartHook();
     }
 
-    static bool LinuxBackendUnavailableHint => OperatingSystem.IsLinux();
-
     static string HookStartErrorText(Exception ex)
-        => LinuxBackendUnavailableHint
+        => OperatingSystem.IsLinux()
             ? "全局输入监听启动失败：请确认当前用户可访问 /dev/input 与 /dev/uinput（加入 input 组并配置 udev 规则）或改用 X11 会话，正在自动重试。"
             : "全局输入监听启动失败，正在自动重启：" + ex.Message;
 
     static string HookStoppedErrorText()
-        => LinuxBackendUnavailableHint
+        => OperatingSystem.IsLinux()
             ? "全局输入监听异常终止：请检查 /dev/input 与 /dev/uinput 访问权限（input 组 / udev 规则）或改用 X11 会话，正在自动重试。"
             : "全局输入监听异常终止，正在自动重启…";
 
@@ -203,34 +206,19 @@ public sealed class RecordService : IDisposable
 
     void SyncPreferences()
     {
-        bool kb = _prefs.RecordKeyboard;
-        bool mouse = _prefs.RecordMouse;
-        if (_keyboardEnabled && !kb)
-        {
-            ReleasePressed(notify: true);
-            _wasExcluded = false;
-        }
-        if (_mouseEnabled && !mouse) ReleasePressed(notify: false);
-        _keyboardEnabled = kb;
-        _mouseEnabled = mouse;
+        bool keyboardOff = _keyboardEnabled && !_prefs.RecordKeyboard;
+        bool mouseOff = _mouseEnabled && !_prefs.RecordMouse;
+        _keyboardEnabled = _prefs.RecordKeyboard;
+        _mouseEnabled = _prefs.RecordMouse;
         _excluded = [.. _prefs.ExcludedApps];
-        if (_excluded.Length == 0)
-        {
-            _wasExcluded = false;
-            lock (_inputGate) _hasLastPos = false;
-        }
+        // 关闭某一类设备时释放它已按下的状态，另一类设备不受影响
+        if (keyboardOff || mouseOff) ReleaseInputs(keyboardOff, mouseOff);
     }
 
     // ---------- 暂停状态 ----------
 
-    public bool IsUserPaused
-    {
-        get { lock (_pauseGate) return _userPaused; }
-    }
-
-    public void SetPaused(bool paused) => SetUserPaused(paused);
-
-    public void SetUserPaused(bool paused)
+    /// <summary>用户手动暂停 / 继续。</summary>
+    public void SetPaused(bool paused)
     {
         lock (_pauseGate)
         {
@@ -275,34 +263,33 @@ public sealed class RecordService : IDisposable
     void UpdatePause()
     {
         bool paused;
-        string? reason;
-        lock (_pauseGate)
+        lock (_pauseGate) paused = _userPaused || _locked || _suspended;
+        if (_paused != paused)
         {
-            paused = _userPaused || _locked || _suspended;
-            reason = _locked ? "屏幕已锁定，解锁后自动继续记录" : _suspended ? "系统睡眠中，唤醒后自动继续记录" : null;
+            _paused = paused;
+            ReleaseInputs(keyboard: true, mouse: true);
         }
-        if (_paused == paused)
-        {
-            if (paused && _live.Status is RecordingStatus.Running or RecordingStatus.Paused) _live.SetRunning(true, reason);
-            return;
-        }
-        _paused = paused;
-        ReleasePressed(notify: true);
-        if (_live.Status is RecordingStatus.Running or RecordingStatus.Paused) _live.SetRunning(paused, reason);
+        if (_live.Status is RecordingStatus.Running or RecordingStatus.Paused) _live.SetRunning(paused, PauseReason());
     }
 
-    void ReleasePressed(bool notify)
+    /// <summary>清除“仍按住”的状态并通知界面，避免停止记录后按键一直显示为按下。</summary>
+    void ReleaseInputs(bool keyboard, bool mouse)
     {
         lock (_inputGate)
         {
-            if (notify)
+            if (keyboard)
             {
                 foreach (KeyCode key in _pressedKeys) _live.NotifyKeyState(key, false);
-                foreach (MouseButton button in _pressedButtons) _live.NotifyMouseButton(button, false);
+                _pressedKeys.Clear();
             }
-            _pressedKeys.Clear();
-            _pressedButtons.Clear();
-            _hasLastPos = false;
+            if (mouse)
+            {
+                foreach (MouseButton button in _pressedButtons) _live.NotifyMouseButton(button, false);
+                _pressedButtons.Clear();
+                _hasLastPos = false;
+                _verticalWheel.Reset();
+                _horizontalWheel.Reset();
+            }
         }
     }
 
@@ -310,32 +297,13 @@ public sealed class RecordService : IDisposable
     bool IsForegroundExcluded()
     {
         string[] excluded = _excluded;
-        bool hit = false;
-        if (excluded.Length > 0 && ForegroundApp.GetForegroundProcessName() is { } fg)
-        {
-            for (int i = 0; i < excluded.Length; i++)
-            {
-                if (string.Equals(excluded[i], fg, StringComparison.OrdinalIgnoreCase))
-                {
-                    hit = true;
-                    break;
-                }
-            }
-        }
+        bool hit = excluded.Length > 0
+            && ForegroundApp.GetForegroundProcessName() is { } name
+            && excluded.Contains(name, StringComparer.OrdinalIgnoreCase);
         if (hit != _wasExcluded)
         {
             _wasExcluded = hit;
-            lock (_inputGate)
-            {
-                if (hit)
-                {
-                    foreach (KeyCode key in _pressedKeys) _live.NotifyKeyState(key, false);
-                    foreach (MouseButton button in _pressedButtons) _live.NotifyMouseButton(button, false);
-                    _pressedKeys.Clear();
-                    _pressedButtons.Clear();
-                }
-                _hasLastPos = false;
-            }
+            ReleaseInputs(keyboard: true, mouse: true);
         }
         return hit;
     }
@@ -354,17 +322,13 @@ public sealed class RecordService : IDisposable
 
     // ---------- 持久化 ----------
 
-    /// <summary>把队列中的记录写入存储。</summary>
+    /// <summary>把队列中的记录写入存储；上一次写入尚未完成时跳过。</summary>
     public async Task FlushAsync()
     {
-        if (Interlocked.Exchange(ref _flushing, 1) == 1) return;
+        if (!await _flushGate.WaitAsync(0).ConfigureAwait(false)) return;
         try
         {
-            List<KeyEventRecord> keys = Drain(_keyQueue);
-            List<MouseEventRecord> mouse = Drain(_mouseQueue);
-            List<MovementBucket> movement = DrainMovement();
-            if (keys.Count == 0 && mouse.Count == 0 && movement.Count == 0) return;
-            await _storage.SaveBatchAsync(keys, mouse, movement).ConfigureAwait(false);
+            await FlushCoreAsync().ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -372,17 +336,50 @@ public sealed class RecordService : IDisposable
         }
         finally
         {
-            Interlocked.Exchange(ref _flushing, 0);
+            _flushGate.Release();
         }
     }
 
-    void FlushBlocking()
+    /// <summary>
+    /// 先落盘待写入的记录，再执行会改变历史数据的操作（清空 / 恢复，可为 null），最后让今日实时计数与数据库重新对齐。
+    /// 期间产生的新输入留在队列与实时计数中，不会丢失或重复。
+    /// </summary>
+    public async Task SynchronizeAsync(Func<Task>? operation = null)
+    {
+        await _flushGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            TodayCounters counted = _live.Snapshot();
+            await FlushCoreAsync().ConfigureAwait(false);
+            if (operation is not null) await operation().ConfigureAwait(false);
+            _live.AdjustToday(counted, await _storage.QueryTodayTotalsAsync().ConfigureAwait(false));
+        }
+        finally
+        {
+            _flushGate.Release();
+        }
+    }
+
+    async Task FlushCoreAsync()
     {
         List<KeyEventRecord> keys = Drain(_keyQueue);
         List<MouseEventRecord> mouse = Drain(_mouseQueue);
         List<MovementBucket> movement = DrainMovement();
-        if (keys.Count == 0 && mouse.Count == 0 && movement.Count == 0) return;
-        _storage.SaveBatchAsync(keys, mouse, movement).GetAwaiter().GetResult();
+        try
+        {
+            await _storage.SaveBatchAsync(keys, mouse, movement).ConfigureAwait(false);
+        }
+        catch
+        {
+            // 写入在单个事务中完成，失败即全部回滚；放回队列等待下次重试
+            if (_keyQueue.Count + _mouseQueue.Count + keys.Count + mouse.Count <= MaxPendingEvents)
+            {
+                keys.ForEach(_keyQueue.Enqueue);
+                mouse.ForEach(_mouseQueue.Enqueue);
+            }
+            foreach (MovementBucket bucket in movement) AddMovement(bucket.MinuteUtcMs, bucket.DistancePx, bucket.Samples);
+            throw;
+        }
     }
 
     static List<T> Drain<T>(ConcurrentQueue<T> queue)
@@ -397,11 +394,18 @@ public sealed class RecordService : IDisposable
         lock (_moveGate)
         {
             if (_movement.Count == 0) return [];
-            List<MovementBucket> list = new(_movement.Count);
-            foreach (KeyValuePair<long, (double Distance, int Samples)> kv in _movement)
-                list.Add(new MovementBucket(kv.Key, kv.Value.Distance, kv.Value.Samples));
+            List<MovementBucket> list = [.. _movement.Select(kv => new MovementBucket(kv.Key, kv.Value.Distance, kv.Value.Samples))];
             _movement.Clear();
             return list;
+        }
+    }
+
+    void AddMovement(long minute, double distance, int samples)
+    {
+        lock (_moveGate)
+        {
+            (double Distance, int Samples) acc = _movement.GetValueOrDefault(minute);
+            _movement[minute] = (acc.Distance + distance, acc.Samples + samples);
         }
     }
 
@@ -456,20 +460,22 @@ public sealed class RecordService : IDisposable
     void OnMouseWheel(MouseWheelHookEventArgs e)
     {
         if (!CanRecordMouse()) return;
-        int rotation = e.Data.Rotation;
-        if (rotation == 0) return;
-        long time = e.EventTime.ToUnixTimeMilliseconds();
-        if (e.Data.Direction == MouseWheelScrollDirection.Vertical)
+        bool vertical = e.Data.Direction == MouseWheelScrollDirection.Vertical;
+        int steps;
+        lock (_inputGate) steps = (vertical ? _verticalWheel : _horizontalWheel).Add(WheelStepCounter.ToSteps(e.Data));
+        if (steps == 0) return;
+        if (vertical)
         {
-            _live.RecordWheel(rotation);
-            _live.NotifyWheel(rotation);
-            _mouseQueue.Enqueue(new MouseEventRecord(time, RecordType.Wheel, MouseButton.NoButton, e.Data.X, e.Data.Y, rotation));
+            _live.RecordWheel(steps);
+            _live.NotifyWheel(steps);
         }
         else
         {
             // SharpHook 约定横向滚动正值向左、负值向右；存储侧统一为正值表示向右
-            _mouseQueue.Enqueue(new MouseEventRecord(time, RecordType.HorizontalWheel, MouseButton.NoButton, e.Data.X, e.Data.Y, -rotation));
+            steps = -steps;
         }
+        _mouseQueue.Enqueue(new MouseEventRecord(e.EventTime.ToUnixTimeMilliseconds(),
+            vertical ? RecordType.Wheel : RecordType.HorizontalWheel, MouseButton.NoButton, e.Data.X, e.Data.Y, steps));
     }
 
     /// <summary>把一次指针位移换算为可记录的像素距离；零位移或异常跳变返回 0。</summary>
@@ -483,12 +489,7 @@ public sealed class RecordService : IDisposable
     void RecordMoveDistance(double distance, long timeMs)
     {
         if (distance <= 0) return;
-        long minute = timeMs / 60000 * 60000;
-        lock (_moveGate)
-        {
-            _movement.TryGetValue(minute, out (double Distance, int Samples) acc);
-            _movement[minute] = (acc.Distance + distance, acc.Samples + 1);
-        }
+        AddMovement(TimeUtil.MinuteOf(timeMs), distance, 1);
         _live.RecordMove(distance);
     }
 
@@ -533,12 +534,8 @@ public sealed class RecordService : IDisposable
         _disposed = true;
         _prefs.Changed -= SyncPreferences;
 
-        Timer? saveTimer = _saveTimer;
-        _saveTimer = null;
-        saveTimer?.Dispose();
-        Timer? watchdog = _watchdog;
-        _watchdog = null;
-        watchdog?.Dispose();
+        _saveTimer?.Dispose();
+        _watchdog?.Dispose();
 
         try
         {
@@ -552,13 +549,19 @@ public sealed class RecordService : IDisposable
         foreach (IDisposable subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();
 
+        // 等待正在进行的写入结束，再写入最后一批，避免退出时丢失数据
+        bool entered = _flushGate.Wait(s_shutdownFlushTimeout);
         try
         {
-            FlushBlocking();
+            FlushCoreAsync().GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {
             AppLog.Error("Final flush failed", ex);
+        }
+        finally
+        {
+            if (entered) _flushGate.Release();
         }
 
         _hook.Dispose();

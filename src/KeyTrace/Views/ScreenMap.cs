@@ -4,7 +4,7 @@ using AwAUI.Platform;
 namespace KeyTrace.Views;
 
 /// <summary>显示器布局映射：把 AwAUI 枚举到的显示器按实际相对位置等比缩放到画布，并把全局指针坐标换算为所在屏幕与屏内位置。</summary>
-internal static class ScreenMap
+public static class ScreenMap
 {
     public const double MaxCanvasWidth = 520;
     public const double MaxCanvasHeight = 224;

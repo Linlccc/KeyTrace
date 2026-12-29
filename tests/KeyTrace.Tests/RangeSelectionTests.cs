@@ -1,4 +1,3 @@
-using System;
 using KeyTrace.Models;
 using Xunit;
 

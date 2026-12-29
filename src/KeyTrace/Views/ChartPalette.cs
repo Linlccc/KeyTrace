@@ -14,7 +14,6 @@ static class ChartPalette
     public static readonly Color GoldLight = Color.FromRgb(0xff, 0xe6, 0xa3);
     public static readonly Color LeafLight = Color.FromRgb(0xd4, 0xe3, 0x9a);
     public static readonly Color Ink = Color.FromRgb(0x1a, 0x1a, 0x2e);
-    public static readonly Color Paper = Color.FromRgb(0xf4, 0xf1, 0xe8);
 
     public static Color For(Components.KtSeriesColor color) => color switch
     {

@@ -30,6 +30,8 @@ public partial class MousePage
     protected override void OnMount()
     {
         base.OnMount();
+        _pressed.UnionWith(AppServices.Live.HeldButtons());
+        _pressedRev.Value++;
         AppServices.Live.MouseButtonChanged += OnMouseButtonChanged;
     }
 
@@ -46,16 +48,6 @@ public partial class MousePage
     }
 
     void SelectButton(MouseButton button) => _selected.Value = button;
-
-    static string ButtonName(MouseButton button) => button switch
-    {
-        MouseButton.Button1 => "左键",
-        MouseButton.Button2 => "右键",
-        MouseButton.Button3 => "中键",
-        MouseButton.Button4 => "侧键 1",
-        MouseButton.Button5 => "侧键 2",
-        _ => "按键",
-    };
 
     static string ButtonShort(MouseButton button) => button switch
     {
@@ -94,19 +86,6 @@ public partial class MousePage
         return rank;
     }
 
-    static int HeatLevel(StatsSnapshot snap, MouseButton button)
-    {
-        long max = MaxButtonCount(snap);
-        long count = snap.ButtonClicks(button);
-        if (max <= 0 || count <= 0) return 0;
-        double ratio = (double)count / max;
-        if (ratio < 0.05) return 1;
-        if (ratio < 0.12) return 2;
-        if (ratio < 0.25) return 3;
-        if (ratio < 0.5) return 4;
-        return 5;
-    }
-
     MouseButton ActiveButton
     {
         get
@@ -134,7 +113,7 @@ public partial class MousePage
     string HitClass(string shape, StatsSnapshot snap, MouseButton button)
     {
         _ = _pressedRev.Value;
-        string cls = "mouse-hit " + shape + " heat-" + HeatLevel(snap, button).ToString(CultureInfo.InvariantCulture);
+        string cls = "mouse-hit " + shape + " heat-" + ViewText.Num(ViewText.HeatLevel(snap.ButtonClicks(button), MaxButtonCount(snap)));
         if (_pressed.Contains(button)) cls += " is-pressed";
         else if (button == ActiveButton) cls += " is-selected";
         return cls;
@@ -157,7 +136,7 @@ public partial class MousePage
     static string ButtonTip(StatsSnapshot snap, MouseButton button)
     {
         long count = snap.ButtonClicks(button);
-        string name = ButtonName(button);
+        string name = KeyCatalog.GetButtonShortName(button);
         return count <= 0
             ? name + " · 尚未点击"
             : $"{name} · {Fmt.Num(count)} 次（{Fmt.Pct(count, snap.MouseClicks)}）";
@@ -212,7 +191,7 @@ public partial class MousePage
         new("右键", snap.ButtonClicks(MouseButton.Button2), "kt-fill-sea"),
         new("中键", snap.ButtonClicks(MouseButton.Button3), "kt-fill-gold"),
         new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "kt-fill-leaf"),
-        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "kt-fill-ink"),
+        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "kt-fill-coral-light"),
     ];
 
     static IReadOnlyList<MouseButtonBar> Segments(StatsSnapshot snap)
@@ -252,8 +231,7 @@ public partial class MousePage
     static string MoveFoot(StatsSnapshot snap)
     {
         if (snap.MoveDistancePx <= 0) return "暂无移动记录";
-        double fields = Fmt.PxToMeters(snap.MoveDistancePx) / 105.0;
-        return fields < 0.1 ? "≈ 不到 0.1 个足球场" : $"≈ {Fmt.FootballFields(snap.MoveDistancePx)} 个足球场长度";
+        return ViewText.FootballFields(snap.MoveDistancePx);
     }
 
     static string LeftShareValue(StatsSnapshot snap)
@@ -303,7 +281,7 @@ public partial class MousePage
         => snap.SpanDays <= 0 ? 0 : (long)Math.Round((double)snap.MouseClicks / snap.SpanDays);
 
     static string ClickHourFoot(StatsSnapshot snap)
-        => $"全天累计 {Fmt.Num(snap.MouseClicks)} 次点击 · 日均 {Fmt.Num(AvgClicksPerDay(snap))} 次";
+        => $"累计 {Fmt.Num(snap.MouseClicks)} 次点击" + (snap.SpanDays > 1 ? $" · 日均 {Fmt.Num(AvgClicksPerDay(snap))} 次" : "");
 
     static string HorizontalWheelText(StatsSnapshot snap)
         => snap.WheelHorizontalSteps > 0

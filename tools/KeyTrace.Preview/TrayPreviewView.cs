@@ -6,7 +6,7 @@ using KeyTrace.Views;
 namespace KeyTrace.Preview;
 
 /// <summary>托盘菜单的无头预览：在像素风桌面与任务栏上叠放与真实窗口同尺寸的自绘菜单。</summary>
-internal sealed class TrayPreviewView : Component
+internal sealed partial class TrayPreviewView : Component
 {
     public bool Opaque { get; set; }
 

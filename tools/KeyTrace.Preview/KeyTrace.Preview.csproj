@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\KeyTrace\KeyTrace.csproj" />
-    <PackageReference Include="AwAUI.Headless" Version="0.3.10" />
-    <PackageReference Include="AwAUI.Imaging" Version="0.3.10" />
+    <PackageReference Include="AwAUI.Headless" Version="$(AwAUIVersion)" />
+    <PackageReference Include="AwAUI.Imaging" Version="$(AwAUIVersion)" />
   </ItemGroup>
 </Project>
