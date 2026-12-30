@@ -246,7 +246,7 @@ public static class AppHost
         AppServices.SetUiActive(false);
     }
 
-    /// <summary>重新检测输入监听权限（macOS 辅助功能）；授权后立即尝试启动记录。</summary>
+    /// <summary>重新检测输入监听权限；授权后立即尝试启动记录。</summary>
     public static bool RecheckHookPermission(bool prompt)
     {
         bool granted = prompt ? PlatformPermission.RequestHookPermission() : PlatformPermission.HasHookPermission();

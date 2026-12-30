@@ -8,7 +8,7 @@ using KeyTrace.Views;
 namespace KeyTrace.Services;
 
 /// <summary>
-/// 自绘托盘菜单的弹出窗口宿主：在主显示器工作区靠近托盘的一角创建无边框置顶窗口显示 <see cref="TrayMenuView"/>，
+/// 自绘托盘菜单的弹出窗口宿主：在主显示器上靠近托盘的一角创建无边框置顶窗口显示 <see cref="TrayMenuView"/>，
 /// 点击菜单外部、按 Esc 或执行操作后关闭；透明背景不可用时自动回退为不透明窗口。
 /// </summary>
 public sealed class TrayMenuHost : IDisposable
@@ -61,14 +61,11 @@ public sealed class TrayMenuHost : IDisposable
     {
         CloseWindow();
 
-        // 使用 AwAUI 显示器服务定位主显示器工作区：Windows / Linux 托盘通常在右下角，macOS 菜单栏在右上角
-        Rect work = QueryPrimaryWorkArea();
+        (Rect bounds, Rect work) = QueryPrimaryScreen();
         float scale = UiScale.Effective(AppServices.Prefs.UiScale, work) / 100f;
         Size size = new(TrayMenuView.PanelWidth * scale, TrayMenuView.PanelHeight * scale);
-        float maxX = Math.Max(work.Left + EdgeGap, work.Right - size.Width - EdgeGap);
-        float maxY = Math.Max(work.Top + EdgeGap, work.Bottom - size.Height - EdgeGap);
-        float panelX = maxX;
-        float panelY = OperatingSystem.IsMacOS() ? Math.Min(work.Top + EdgeGap, maxY) : maxY;
+        bool top = OperatingSystem.IsMacOS()
+            || (OperatingSystem.IsLinux() && IsLinuxTrayOnTop(bounds, work, Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")));
 
         TrayMenuView view = new()
         {
@@ -87,7 +84,7 @@ public sealed class TrayMenuHost : IDisposable
             Size = size,
             Resizable = false,
             StartupLocation = WindowStartupLocation.Manual,
-            Position = new Point(panelX, panelY),
+            Position = Place(work, size, top),
             Topmost = true,
             ShowInTaskbar = false,
             ShowActivated = true,
@@ -150,18 +147,36 @@ public sealed class TrayMenuHost : IDisposable
         PostToUi(() => CloseIf(window));
     }
 
-    Rect QueryPrimaryWorkArea()
+    /// <summary>菜单贴着工作区右上角或右下角；工作区放不下时保证左上角可见。</summary>
+    internal static Point Place(Rect work, Size size, bool top)
+    {
+        float left = work.Left + EdgeGap, upper = work.Top + EdgeGap;
+        return new Point(
+            Math.Max(left, work.Right - size.Width - EdgeGap),
+            top ? upper : Math.Max(upper, work.Bottom - size.Height - EdgeGap));
+    }
+
+    /// <summary>
+    /// Linux 托盘是否在屏幕顶部。GNOME（Ubuntu 默认桌面）与 Unity 固定在顶栏；其余桌面看哪一侧被面板占用，
+    /// 上下都有面板时（如 MATE）托盘在上方。AwAUI 不提供托盘图标的坐标，只能据此推断。
+    /// </summary>
+    internal static bool IsLinuxTrayOnTop(Rect bounds, Rect work, string? desktop)
+        => desktop is not null && (desktop.Contains("GNOME", StringComparison.OrdinalIgnoreCase) || desktop.Contains("Unity", StringComparison.OrdinalIgnoreCase))
+            || work.Top > bounds.Top;
+
+    (Rect Bounds, Rect Work) QueryPrimaryScreen()
     {
         try
         {
             Screens? screens = _platform?.Screens;
-            if (screens is not null) return screens.Primary.WorkingArea;
+            if (screens is not null) return (screens.Primary.Bounds, screens.Primary.WorkingArea);
         }
         catch (Exception ex)
         {
             AppLog.Warn("Querying screens failed: " + ex.Message);
         }
-        return new Rect(0, 0, 1920, 1080);
+        Rect fallback = new(0, 0, 1920, 1080);
+        return (fallback, fallback);
     }
 
     void Act(Action action)

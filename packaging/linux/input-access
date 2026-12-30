@@ -1,0 +1,31 @@
+#!/bin/sh
+# 授权或撤销当前登录用户对键盘和鼠标的读取权限，需要 root：input-access grant|revoke
+# 应用内的“授权”按钮通过 pkexec 运行它，卸载时由 prerm 撤销
+set -eu
+name=70-keytrace-input.rules
+rule=/etc/udev/rules.d/$name
+
+reload() {
+    udevadm control --reload
+    udevadm trigger --subsystem-match=input --action=change
+    udevadm settle --timeout=5 || true
+}
+
+case "${1:-}" in
+    grant)
+        mkdir -p /etc/udev/rules.d
+        install -m644 "$(dirname "$(readlink -f "$0")")/$name" "$rule"
+        reload
+        ;;
+    revoke)
+        [ -e "$rule" ] || exit 0
+        rm -f "$rule"
+        # 去掉标签不会收回已经给出的权限：先清空，再由 reload 恢复手柄等设备原有的权限
+        if command -v setfacl > /dev/null; then setfacl -b /dev/input/event* || true; fi
+        reload
+        ;;
+    *)
+        echo "用法：$0 grant|revoke" >&2
+        exit 2
+        ;;
+esac

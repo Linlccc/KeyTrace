@@ -97,15 +97,7 @@ public sealed class RecordService : IDisposable
         TryStartHook();
     }
 
-    static string HookStartErrorText(Exception ex)
-        => OperatingSystem.IsLinux()
-            ? "全局输入监听启动失败：请确认当前用户可访问 /dev/input 与 /dev/uinput（加入 input 组并配置 udev 规则）或改用 X11 会话，正在自动重试。"
-            : "全局输入监听启动失败，正在自动重启：" + ex.Message;
-
-    static string HookStoppedErrorText()
-        => OperatingSystem.IsLinux()
-            ? "全局输入监听异常终止：请检查 /dev/input 与 /dev/uinput 访问权限（input 组 / udev 规则）或改用 X11 会话，正在自动重试。"
-            : "全局输入监听异常终止，正在自动重启…";
+    static string HookStartErrorText(Exception ex) => "全局输入监听启动失败，正在自动重启：" + ex.Message;
 
     static void LogLinuxBackendHint()
     {
@@ -176,7 +168,7 @@ public sealed class RecordService : IDisposable
                 Exception ex = task.Exception?.GetBaseException() ?? new InvalidOperationException("Unknown hook error");
                 AppLog.Error("Global input hook faulted", ex);
                 LogLinuxBackendHint();
-                _live.SetStatus(RecordingStatus.Error, HookStoppedErrorText());
+                _live.SetStatus(RecordingStatus.Error, "全局输入监听异常终止，正在自动重启…");
             }
             else
             {

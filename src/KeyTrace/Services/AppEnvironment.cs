@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 
 namespace KeyTrace.Services;
 
@@ -6,13 +7,16 @@ public static class AppConstants
 {
     public const string AppName = "KeyTrace";
     public const string AppId = "com.linlccc.keytrace";
-    public const string Version = "2.0.0";
     public const string Author = "Linlccc";
     public const string License = "MIT";
     public const string HomepageUrl = "https://github.com/Linlccc/KeyTrace";
     public const string ReleasesUrl = HomepageUrl + "/releases";
     public const string IssuesUrl = HomepageUrl + "/issues";
     public const int SaveIntervalMs = 5000;
+
+    /// <summary>版本号，来自 Directory.Build.props；去掉构建时附加的提交号。</summary>
+    public static string Version { get; } = typeof(AppConstants).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
 }
 
 public static class AppPaths

@@ -31,7 +31,7 @@ src/KeyTrace/            应用本体
   Styles/app.css         像素风样式与深浅主题
 tests/KeyTrace.Tests/    单元测试
 tools/KeyTrace.Preview/  无头渲染工具
-scripts/                 macOS 打包脚本
+packaging/               各系统的打包与检查脚本
 ```
 
 ## 无头预览
@@ -71,20 +71,26 @@ dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --
 dotnet run --project tools/KeyTrace.Preview -- --page iconpack --out src/KeyTrace/Assets/Icons
 ```
 
-## 发布
+## 打包与发布
 
-推送标签（如 `v2.0.0`）会触发 `.github/workflows/release.yml`：运行测试，构建 win-x64、linux-x64、linux-arm64、osx-x64、osx-arm64 五个 NativeAOT 包，并创建带校验文件的 GitHub Release。
+版本号在 `Directory.Build.props` 的 `<Version>`。打包需在目标系统与架构上执行，结果输出到 `artifacts/`：
 
-本地发布需在目标系统与架构上执行（Linux 需要 `clang` 与 `zlib1g-dev`，macOS 需要 Xcode Command Line Tools）：
+| 系统 | 命令 | 需要 |
+| --- | --- | --- |
+| Windows | `packaging/windows/build.ps1 x64` | Inno Setup 6、Visual Studio C++ 生成工具 |
+| macOS | `packaging/macos/build.sh arm64` | Xcode Command Line Tools |
+| Linux | `packaging/linux/build.sh x64` | `clang`、`zlib1g-dev`；在 Ubuntu 22.04 上打包才能兼容旧系统 |
+
+各目录下的 `check` 脚本会安装、启动并卸载，只在 CI 上使用。
+
+发布时改好版本号并推送对应标签（如 `v2.0.0`），`.github/workflows/package.yml` 会核对版本号、运行测试、打包并检查六个安装包，全部通过后创建带校验文件的 GitHub Release。改动打包文件的 PR 也会打包和检查，但不发布。下载说明在 `packaging/release-notes.md`。
+
+### Linux 输入权限
+
+Wayland 会话由 libinput 直接读取 `/dev/input/event*`。应用内的“授权”通过 `pkexec` 运行 `/usr/lib/keytrace/input-access grant`，写入 udev 规则，由 systemd 给当前登录的用户加上访问权限。不用安装包调试时可以直接执行：
 
 ```bash
-dotnet publish src/KeyTrace -c Release -r osx-arm64 -o artifacts/osx-arm64
-```
-
-macOS 再打包为 `KeyTrace.app`：
-
-```bash
-bash scripts/package-macos.sh 2.0.0 osx-arm64 artifacts/osx-arm64 artifacts/KeyTrace-osx-arm64.tar.gz
+sudo packaging/linux/input-access grant
 ```
 
 ## 第三方依赖
