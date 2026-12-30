@@ -46,6 +46,12 @@
             <SettingRow Title="关闭窗口时最小化到托盘" Desc="关闭主窗口后继续在后台记录，可从托盘图标重新打开或退出">
                 <KtSwitch Checked="@CloseToTray" CheckedChanged="OnCloseToTrayChanged" />
             </SettingRow>
+            @if (OperatingSystem.IsMacOS())
+            {
+                <SettingRow Title="菜单栏图标使用系统风格" Desc="改为 Apple 风格的单色图标，随菜单栏明暗自动变色；关闭后使用彩色像素图标">
+                    <KtSwitch Checked="@SystemTrayIcon" CheckedChanged="OnSystemTrayIconChanged" />
+                </SettingRow>
+            }
         </div>
     </div>
     }

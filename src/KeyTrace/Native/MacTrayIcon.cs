@@ -65,6 +65,9 @@ public sealed class MacStatusTrayIcon : TrayIcon
         }
     }
 
+    /// <summary>是否作为模板图像显示：由系统按菜单栏明暗着色。在设置 <see cref="Icon"/> 之前赋值。</summary>
+    public bool IsTemplate { get; set; }
+
     public override string? ToolTip
     {
         get => _tooltip;
@@ -205,7 +208,7 @@ public sealed class MacStatusTrayIcon : TrayIcon
             MsgVoidLong(_button, Sel("setImagePosition:"), 2);
             return;
         }
-        MsgVoidByte(image, Sel("setTemplate:"), 0);
+        MsgVoidByte(image, Sel("setTemplate:"), IsTemplate ? (byte)1 : (byte)0);
         MsgVoid(_button, Sel("setImage:"), image);
         SetTitle("");
         MsgVoidLong(_button, Sel("setImagePosition:"), 1);

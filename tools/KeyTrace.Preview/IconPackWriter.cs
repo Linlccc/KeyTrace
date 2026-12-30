@@ -33,7 +33,7 @@ internal static class IconPackWriter
     {
         byte[][] frames = new byte[s_icoSizes.Length][];
         for (int i = 0; i < s_icoSizes.Length; i++)
-            frames[i] = s_icoSizes[i] >= 256 ? RenderPng(s_icoSizes[i]) : RenderDib(s_icoSizes[i]);
+            frames[i] = s_icoSizes[i] >= 256 ? RenderPng(AppIconFactory.RenderAppIconRgba(s_icoSizes[i]), s_icoSizes[i]) : RenderDib(s_icoSizes[i]);
 
         using FileStream stream = File.Create(path);
         using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
@@ -66,7 +66,7 @@ internal static class IconPackWriter
         long totalLength = 8;
         foreach ((string type, int size) in s_icnsEntries)
         {
-            byte[] data = RenderPng(size);
+            byte[] data = RenderPng(MacAppIcon.Render(size), size);
             chunks.Add((type, data));
             totalLength += 8 + data.Length;
         }
@@ -83,9 +83,9 @@ internal static class IconPackWriter
         }
     }
 
-    static byte[] RenderPng(int size)
+    static byte[] RenderPng(byte[] rgba, int size)
     {
-        using Bitmap bitmap = Bitmap.FromRgbaUnpremultiplied(AppIconFactory.RenderAppIconRgba(size), new PixelSize(size, size));
+        using Bitmap bitmap = Bitmap.FromRgbaUnpremultiplied(rgba, new PixelSize(size, size));
         return PngCodec.Encode(bitmap);
     }
 

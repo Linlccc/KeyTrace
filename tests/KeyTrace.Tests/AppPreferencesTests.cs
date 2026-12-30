@@ -15,6 +15,7 @@ public sealed class AppPreferencesTests
         Assert.Equal(ThemeMode.System, prefs.Theme);
         Assert.True(prefs.CloseToTray);
         Assert.False(prefs.SilentStart);
+        Assert.False(prefs.SystemTrayIcon);
         Assert.Equal(RetentionOption.Days180, prefs.Retention);
         Assert.Equal(Hotkeys.DefaultGestureText, prefs.Hotkey);
         Assert.True(prefs.RecordKeyboard);
@@ -42,13 +43,16 @@ public sealed class AppPreferencesTests
         prefs.SetTheme(ThemeMode.Dark);
         prefs.SetCloseToTray(false);
         prefs.SetSilentStart(true);
+        prefs.SetSystemTrayIcon(true);
         prefs.SetRetention(RetentionOption.Days30);
         prefs.SetHotkey("Shift+KeyK");
         prefs.SetRecordKeyboard(false);
         prefs.SetRecordMouse(false);
         prefs.SetIdleGapMinutes(15);
 
-        Assert.Equal(8, changed);
+        Assert.Equal(9, changed);
+        Assert.True(prefs.SystemTrayIcon);
+        Assert.True(store.GetBool("systemTrayIcon", false));
         Assert.Equal(ThemeMode.Dark, prefs.Theme);
         Assert.False(prefs.CloseToTray);
         Assert.True(prefs.SilentStart);
