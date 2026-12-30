@@ -130,6 +130,16 @@ public sealed class UiInteractionTests : IDisposable
     }
 
     [Fact]
+    public void LiveFeed_MergesContinuousScrolling()
+    {
+        for (int i = 0; i < 20; i++) AppServices.Live.NotifyWheel(1);
+        AppServices.Live.NotifyWheel(-1);
+        AppServices.Live.NotifyWheel(-2);
+        Settle();
+        Assert.Equal(["滚轮向下 3 格", "滚轮向上 20 格"], All("kt-live-log-text").Select(row => row.TextContent));
+    }
+
+    [Fact]
     public void PauseButton_TogglesRecording()
     {
         Click(One("kt-hotbar-toggle"));

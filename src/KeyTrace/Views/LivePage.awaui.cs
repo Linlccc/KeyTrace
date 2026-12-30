@@ -31,6 +31,8 @@ public partial class LivePage
     readonly List<LiveFeedItem> _feed = [];
 
     int _feedSeq;
+    int _feedWheelSteps;
+    DateTime _lastWheelAt = DateTime.MinValue;
     int _combo;
     int _bestCombo;
     DateTime _lastComboAt = DateTime.MinValue;
@@ -105,7 +107,16 @@ public partial class LivePage
 
     void OnWheelScrolled(int steps)
     {
-        AddFeed("wheel", "滚轮" + (steps > 0 ? "向上" : "向下"));
+        // 连续同方向的滚动只占一行，累加格数
+        DateTime now = DateTime.Now;
+        bool merge = _feed is [{ Kind: "wheel" }, ..]
+            && Math.Sign(steps) == Math.Sign(_feedWheelSteps)
+            && (now - _lastWheelAt).TotalMilliseconds is >= 0 and <= WheelBurst.GapMs;
+        _feedWheelSteps = merge ? _feedWheelSteps + steps : steps;
+        _lastWheelAt = now;
+        string text = $"滚轮{(steps > 0 ? "向上" : "向下")} {Fmt.Num(Math.Abs(_feedWheelSteps))} 格";
+        if (merge) _feed[0] = _feed[0] with { Text = text };
+        else AddFeed("wheel", text);
         _rev.Value++;
     }
 

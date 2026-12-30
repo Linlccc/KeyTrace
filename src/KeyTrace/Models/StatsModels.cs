@@ -45,7 +45,7 @@ public sealed class StatsSnapshot
     public required IReadOnlyList<ButtonCount> Buttons { get; init; }
     public required long WheelUp { get; init; }
     public required long WheelDown { get; init; }
-    /// <summary>垂直滚轮事件次数。</summary>
+    /// <summary>垂直滚动次数（一次连续滚动计一次）。</summary>
     public required long WheelEvents { get; init; }
     public required long WheelHorizontalSteps { get; init; }
     public required long WheelHorizontalEvents { get; init; }
