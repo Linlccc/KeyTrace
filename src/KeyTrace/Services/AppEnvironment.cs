@@ -6,7 +6,7 @@ public static class AppConstants
 {
     public const string AppName = "KeyTrace";
     public const string AppId = "com.linlccc.keytrace";
-    public const string Version = "1.0.2";
+    public const string Version = "2.0.0";
     public const string Author = "Linlccc";
     public const string License = "MIT";
     public const string HomepageUrl = "https://github.com/Linlccc/KeyTrace";

@@ -73,7 +73,7 @@ dotnet run --project tools/KeyTrace.Preview -- --page iconpack --out src/KeyTrac
 
 ## 发布
 
-推送标签（如 `v1.0.2`）会触发 `.github/workflows/release.yml`：运行测试，构建 win-x64、linux-x64、linux-arm64、osx-x64、osx-arm64 五个 NativeAOT 包，并创建带校验文件的 GitHub Release。
+推送标签（如 `v2.0.0`）会触发 `.github/workflows/release.yml`：运行测试，构建 win-x64、linux-x64、linux-arm64、osx-x64、osx-arm64 五个 NativeAOT 包，并创建带校验文件的 GitHub Release。
 
 本地发布需在目标系统与架构上执行（Linux 需要 `clang` 与 `zlib1g-dev`，macOS 需要 Xcode Command Line Tools）：
 
@@ -84,7 +84,7 @@ dotnet publish src/KeyTrace -c Release -r osx-arm64 -o artifacts/osx-arm64
 macOS 再打包为 `KeyTrace.app`：
 
 ```bash
-bash scripts/package-macos.sh 1.0.2 osx-arm64 artifacts/osx-arm64 artifacts/KeyTrace-osx-arm64.tar.gz
+bash scripts/package-macos.sh 2.0.0 osx-arm64 artifacts/osx-arm64 artifacts/KeyTrace-osx-arm64.tar.gz
 ```
 
 ## 第三方依赖
