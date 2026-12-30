@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# 升级时保留授权，卸载时撤销
+if [ "$1" = remove ]; then
+    /usr/lib/keytrace/input-access revoke || true
+fi

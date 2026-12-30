@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>KeyTrace</vendor>
+  <vendor_url>https://github.com/Linlccc/KeyTrace</vendor_url>
+  <icon_name>keytrace</icon_name>
+  <action id="com.linlccc.keytrace.input-access">
+    <description>Change access to keyboard and mouse input</description>
+    <description xml:lang="zh_CN">更改键盘和鼠标的读取权限</description>
+    <message>KeyTrace needs to read keyboard and mouse input. Other programs you run will be able to read it too.</message>
+    <message xml:lang="zh_CN">KeyTrace 需要读取键盘和鼠标输入。授权后，你运行的其他程序也能读取。</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/keytrace/input-access</annotate>
+  </action>
+</policyconfig>

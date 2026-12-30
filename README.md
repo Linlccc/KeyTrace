@@ -43,21 +43,30 @@ KeyTrace 在后台统计按键、点击、滚轮与指针移动，并把每次�
 
 ## 安装
 
-从 [Releases](https://github.com/Linlccc/KeyTrace/releases) 下载对应平台的压缩包，解压后运行。
+从 [Releases](https://github.com/Linlccc/KeyTrace/releases) 下载对应系统的安装包，数据保存在单独的目录，升级不受影响。
 
-| 平台 | 说明 |
-| --- | --- |
-| Windows 10 / 11（x64） | 以普通权限运行时，无法记录管理员窗口中的输入 |
-| macOS 12+（x64 / arm64） | 需在「系统设置 → 隐私与安全性 → 辅助功能」中允许 KeyTrace |
-| Linux（x64 / arm64） | X11 可直接使用；Wayland 需要当前用户能访问 `/dev/input` 与 `/dev/uinput`，且点击可能没有准确坐标 |
+| 系统 | 安装包 | 说明 |
+| --- | --- | --- |
+| Windows 10 1809+ / 11（x64 / arm64） | `.exe` | 以普通权限运行时，无法记录管理员窗口中的输入 |
+| macOS 12+（Apple 芯片 / Intel） | `.dmg` | 拖入“应用程序”，再到「系统设置 → 隐私与安全性 → 辅助功能」中允许 KeyTrace |
+| Ubuntu 22.04+ / Debian 12+（x64 / arm64） | `.deb` | 用 `sudo apt install ./文件名.deb` 安装；Wayland 会话需要授权，见下文 |
+
+安装包没有开发者证书签名，首次打开可能被拦截：macOS 到「系统设置 → 隐私与安全性」点“仍要打开”，Windows 在 SmartScreen 提示中点“更多信息 → 仍要运行”。
 
 锁屏 / 睡眠自动暂停与排除指定应用目前仅支持 Windows。
 
-macOS 首次打开若被系统拦截，执行：
+<details>
+<summary>Linux 授权说明</summary>
+
+X11 会话可直接记录。Ubuntu 默认使用 Wayland，普通应用无权读取键盘和鼠标：在设置页点“授权”并输入密码，立即生效，无需重新登录。Wayland 下点击可能没有准确坐标。
+
+Linux 无法只对单个应用开放这项权限，授权后**当前登录用户运行的其他程序也能读取（以及模拟）键盘和鼠标输入**。卸载时会自动撤销，也可以手动撤销：
 
 ```bash
-xattr -dr com.apple.quarantine KeyTrace.app
+sudo /usr/lib/keytrace/input-access revoke
 ```
+
+</details>
 
 ## 快捷键
 

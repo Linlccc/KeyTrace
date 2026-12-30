@@ -68,7 +68,7 @@ public sealed class LiveInputState
     {
         RecordingStatus.Running => "正在后台记录键鼠活动",
         RecordingStatus.Paused => _message ?? "已暂停记录，数据不会更新",
-        RecordingStatus.NoPermission => _message ?? "需要在系统设置中授予辅助功能权限",
+        RecordingStatus.NoPermission => _message ?? "需要授予系统权限后才能记录",
         RecordingStatus.Error => _message ?? "全局钩子启动失败",
         _ => "正在初始化全局输入监听",
     };

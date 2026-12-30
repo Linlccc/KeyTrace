@@ -1,0 +1,178 @@
+name: 安装包
+
+# 推送版本标签（如 v0.2.0）时打包、检查并发布；影响打包的 PR 和手动运行时只打包和检查
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - packaging/**
+      - '**.csproj'
+      - src/KeyTrace/Native/Linux*
+      - Directory.Build.props
+      - global.json
+      - .github/workflows/package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    # 标签写错时马上停下，不白打包
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: read
+        name: 核对版本号
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::标签 $GITHUB_REF_NAME 和 Directory.Build.props 里的版本号 $version 不一致"; exit 1; }
+            git merge-base --is-ancestor HEAD origin/master || { echo "::error::标签指向的提交不在 master 上"; exit 1; }
+          fi
+
+  # PR 的测试由 test.yml 自己触发，这里只在发布前再跑一遍
+  test:
+    if: github.ref_type == 'tag'
+    needs: version
+    uses: ./.github/workflows/test.yml
+
+  package:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macos, arch: arm64, os: macos-latest }
+          - { system: macos, arch: x64, os: macos-26-intel }
+          - { system: windows, arch: x64, os: windows-latest }
+          - { system: windows, arch: arm64, os: windows-11-arm }
+          - { system: linux, arch: x64, os: ubuntu-22.04 }
+          - { system: linux, arch: arm64, os: ubuntu-22.04-arm }
+    name: ${{ matrix.system }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: 打包
+        if: matrix.system != 'windows'
+        run: packaging/${{ matrix.system }}/build.sh ${{ matrix.arch }}
+      - name: 打包
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: packaging/windows/build.ps1 ${{ matrix.arch }}
+
+      # 安装后实际启动，等到窗口出现，截一张图；Linux 上还会确认能记录输入
+      - name: 安装并启动
+        if: matrix.system == 'macos'
+        run: packaging/macos/check.sh artifacts/*.dmg
+      - name: 安装并启动
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb xdotool imagemagick desktop-file-utils fonts-noto-cjk
+          xvfb-run -a -s '-screen 0 1280x800x24' packaging/linux/check.sh artifacts/*.deb
+      - name: 安装并启动
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: packaging/windows/check.ps1 (Get-Item artifacts/*.exe).FullName
+
+      - name: 其他发行版能否装上
+        if: matrix.system == 'linux'
+        run: |
+          for image in debian:12 debian:13 ubuntu:22.04 ubuntu:24.04; do
+            docker run --rm -v "$PWD/artifacts:/packages:ro" $image \
+              sh -c 'apt-get update -qq && apt-get install -yqq --no-install-recommends /packages/*.deb > /dev/null && ldd /usr/lib/keytrace/KeyTrace /usr/lib/keytrace/*.so > /tmp/ldd 2>&1; cat /tmp/ldd; test -s /tmp/ldd && ! grep "not found" /tmp/ldd' > "$RUNNER_TEMP/${image/:/-}.log" 2>&1 &
+            pids[$!]=$image
+          done
+          for pid in "${!pids[@]}"; do
+            wait $pid && echo "${pids[$pid]} 可以" || { echo "::error::${pids[$pid]} 装不上"; cat "$RUNNER_TEMP/${pids[$pid]/:/-}.log"; failed=1; }
+          done
+          exit ${failed:-0}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: KeyTrace-${{ matrix.system }}-${{ matrix.arch }}
+          path: |
+            artifacts/*.dmg
+            artifacts/*.exe
+            artifacts/*.deb
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 截图-${{ matrix.system }}-${{ matrix.arch }}
+          path: artifacts/*.png
+
+  checksums:
+    # 六个安装包都通过才会走到这里
+    needs: [version, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: KeyTrace-*
+          path: files
+          merge-multiple: true
+      - name: 核对文件并生成校验值和发布说明
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir release
+          sed "s/VERSION/$VERSION/g" packaging/release-notes.md > release/notes.md
+          cd files
+          for name in macos-arm64.dmg macos-x64.dmg windows-arm64.exe windows-x64.exe linux-arm64.deb linux-x64.deb; do
+            sha256sum "KeyTrace-$VERSION-$name"
+          done | tee ../release/SHA256SUMS.txt
+          test "$(wc -l < ../release/SHA256SUMS.txt)" -eq 6
+      - uses: actions/upload-artifact@v6
+        with:
+          name: 发布说明和校验值
+          path: release/
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [version, test, checksums]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: KeyTrace-*
+          path: files
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: 发布说明和校验值
+          path: release
+      # gh 会先建草稿，文件全部传完才公开
+      - name: 发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cp release/SHA256SUMS.txt files/
+          (cd files && sha256sum -c SHA256SUMS.txt)
+          gh release create "v$VERSION" files/* --verify-tag --title "KeyTrace $VERSION" --notes-file release/notes.md --generate-notes

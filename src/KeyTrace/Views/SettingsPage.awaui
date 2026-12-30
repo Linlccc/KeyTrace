@@ -18,17 +18,21 @@
     @if (PermissionMissing)
     {
         <div class="kt-panel">
-            <PanelHead Icon="@AppIcons.Shield" Title="需要辅助功能权限" Desc="@PermissionDetail" />
+            <PanelHead Icon="@AppIcons.Shield" Title="@PermissionTitle" Desc="@PermissionDetail" />
             <div class="flex flex-wrap items-center gap-2">
                 <Button class="kt-btn kt-btn-primary kt-btn-sm" @onclick="OnOpenPermissionSettings">
                     <Icon Document="@AppIcons.Shield" Size="16px" />
-                    <text>打开系统设置</text>
+                    <text>@PermissionAction</text>
                 </Button>
                 <Button class="kt-btn kt-btn-sm" @onclick="OnRecheckPermission">
                     <Icon Document="@AppIcons.Refresh" Size="16px" />
                     <text>重新检测权限</text>
                 </Button>
             </div>
+            @if (LinuxInputAccess.IsRequired)
+            {
+                <text class="kt-text-muted">授权后立即生效。Linux 无法只对单个应用开放，当前登录用户运行的其他程序也将能读取键盘和鼠标；卸载 KeyTrace 时会一并撤销。</text>
+            }
         </div>
     }
 

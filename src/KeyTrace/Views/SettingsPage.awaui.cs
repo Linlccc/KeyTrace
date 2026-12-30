@@ -471,25 +471,54 @@ public partial class SettingsPage
         };
     }
 
-    // ---------- 辅助功能权限（macOS）----------
+    // ---------- 输入监听权限（macOS 辅助功能 / Linux 输入设备）----------
 
     bool PermissionMissing => Live.Status == RecordingStatus.NoPermission;
 
     string PermissionDetail => Live.StatusMessage is { Length: > 0 } detail ? detail : PlatformPermission.HookPermissionMessage;
 
+    string PermissionTitle => LinuxInputAccess.IsRequired ? "需要读取键盘和鼠标的权限" : "需要辅助功能权限";
+
+    string PermissionAction => LinuxInputAccess.IsRequired ? "授权" : "打开系统设置";
+
     void OnOpenPermissionSettings()
     {
+        if (LinuxInputAccess.IsRequired)
+        {
+            _ = GrantInputAccessAsync();
+            return;
+        }
         PlatformPermission.RequestHookPermission();
         PlatformPermission.OpenHookSettings();
         SetNotice("请在系统设置的“隐私与安全性 → 辅助功能”中允许 KeyTrace，授权后会自动开始记录");
     }
 
+    async Task GrantInputAccessAsync()
+    {
+        SetNotice("请在系统弹出的密码框中确认授权");
+        switch (await LinuxInputAccess.GrantAsync())
+        {
+            case InputGrantResult.Granted:
+                OnRecheckPermission();
+                break;
+            case InputGrantResult.Cancelled:
+                SetNotice("已取消授权", KtTone.Warning);
+                break;
+            case InputGrantResult.Unavailable:
+                SetNotice("找不到授权脚本，请使用 .deb 安装包安装 KeyTrace", KtTone.Danger);
+                break;
+            default:
+                SetNotice("授权失败，可在终端执行：sudo /usr/lib/keytrace/input-access grant", KtTone.Danger);
+                break;
+        }
+    }
+
     void OnRecheckPermission()
     {
         if (AppHost.RecheckHookPermission(prompt: false))
-            SetNotice("已获得辅助功能权限，开始记录", KtTone.Success);
+            SetNotice("已获得权限，开始记录", KtTone.Success);
         else
-            SetNotice("尚未获得辅助功能权限，请在系统设置中允许 KeyTrace", KtTone.Warning);
+            SetNotice("尚未获得权限：" + PlatformPermission.HookPermissionMessage, KtTone.Warning);
     }
 
     // ---------- 排除应用 ----------

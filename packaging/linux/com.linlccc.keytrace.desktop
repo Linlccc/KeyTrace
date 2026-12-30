@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=KeyTrace
+Comment=Keyboard and mouse usage statistics
+Comment[zh_CN]=像素 RPG 风的键盘 / 鼠标使用统计工具
+Exec=keytrace
+Icon=keytrace
+Terminal=false
+Categories=Utility;
+Keywords=keyboard;mouse;statistics;键盘;鼠标;统计;
+StartupWMClass=KeyTrace
