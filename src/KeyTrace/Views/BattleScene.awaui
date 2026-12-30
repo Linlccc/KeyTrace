@@ -1,0 +1,54 @@
+@{
+    _ = _rev.Value;
+}
+<div class="@SceneClass">
+    <div class="kt-battle-ground"></div>
+
+    <div class="kt-battle-hud">
+        <text class="kt-battle-tag">今日讨伐 @Battle.Index 只</text>
+        <text class="kt-battle-tag">伤害 @Fmt.Num(_damage)</text>
+    </div>
+
+    <div class="kt-battle-hero">
+        <div class="@HeroMotion">
+            <Icon Document="@PixelSprites.Hero(Level)" Size="96px" />
+        </div>
+    </div>
+
+    <div class="@ComboBoxClass">
+        <text @key="_combo" class="kt-combo-value">@_combo 连击</text>
+        <div class="kt-combo-track"><div @key="_combo" class="kt-combo-fuse"></div></div>
+        <text class="kt-combo-best">最佳 @_bestCombo · 停手 1.5 秒结束</text>
+    </div>
+
+    @if (_lastDefeated is { } defeated)
+    {
+        <div @key="_defeatSeq" class="kt-battle-banner"><text>击败 @defeated！</text></div>
+    }
+
+    <div class="kt-battle-foe">
+        <div class="kt-foe-info">
+            <div class="flex items-center justify-between gap-2">
+                <text class="kt-foe-name">@FoeName</text>
+                <text class="kt-foe-hp">@Fmt.Num(Battle.Hp) / @Fmt.Num(Battle.MaxHp)</text>
+            </div>
+            <div class="kt-hp-track"><div class="@HpClass" style="@ViewText.WidthStyle(Battle.Hp, Battle.MaxHp)"></div></div>
+        </div>
+        <div @key="Battle.Index" class="kt-foe-enter">
+            <div class="kt-foe-idle">
+                <div class="@FoeMotion">
+                    <Icon Document="@Foe.Sprite" Size="@(Battle.IsBoss ? "128px" : "96px")" />
+                </div>
+            </div>
+        </div>
+        @foreach (var hit in _hits)
+        {
+            <text @key="hit.Seq" class="@("kt-hit kt-hit-" + hit.Tone)" style="@hit.Style">@hit.Text</text>
+        }
+    </div>
+
+    @if (Hint is { } hint)
+    {
+        <div class="kt-battle-hint"><text>@hint</text></div>
+    }
+</div>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwAUI;
 using AwAUI.Platform;
 using AwAUI.Svg;
 using AwAUI.UI;
@@ -7,18 +8,38 @@ using KeyTrace.Services;
 
 namespace KeyTrace.Views;
 
-public sealed record NavItem(string Id, string Code, string Label, SvgDocument Icon);
+public sealed record NavItem(string Id, string Code, string Label, string Desc, SvgDocument Icon);
+
+public sealed record HelpItem(IReadOnlyList<string> Keys, string Text);
+
+public sealed record Toast(int Id, GameNotice Notice, DateTime ExpiresAt);
 
 public partial class MainView
 {
     public static readonly IReadOnlyList<NavItem> NavItems =
     [
-        new("live", "01", "实时", AppIcons.Activity),
-        new("dashboard", "02", "总览", AppIcons.Dashboard),
-        new("keyboard", "03", "键盘", AppIcons.Keyboard),
-        new("mouse", "04", "鼠标", AppIcons.Mouse),
-        new("history", "05", "记录", AppIcons.History),
-        new("settings", "06", "设置", AppIcons.Settings),
+        new("live", "1", "战斗", "今日实时输入", AppIcons.Swords),
+        new("hero", "2", "角色", "等级、每日任务与成就", AppIcons.Hero),
+        new("dashboard", "3", "战报", "统计总览与趋势", AppIcons.Dashboard),
+        new("keyboard", "4", "键盘", "按键热力图与排行", AppIcons.Keyboard),
+        new("mouse", "5", "鼠标", "点击、滚轮与移动", AppIcons.Mouse),
+        new("history", "6", "日志", "逐条输入记录", AppIcons.History),
+        new("settings", "7", "设置", "记录、外观与数据", AppIcons.Settings),
+    ];
+
+    /// <summary>通知停留的秒数，以及同时显示的上限。</summary>
+    const int ToastSeconds = 5;
+    const int ToastLimit = 4;
+
+    static readonly IReadOnlyList<HelpItem> s_helpItems =
+    [
+        new(["1", "—", "7"], "直接打开对应页面"),
+        new(["Q", "E"], "切换到上一页 / 下一页"),
+        new(["[", "]"], "切换统计时间范围"),
+        new(["P"], "暂停或继续记录"),
+        new([Hotkeys.PrimaryModifierLabel, "+", "−", "0"], "放大、缩小界面，或恢复 100%"),
+        new(["H"], "打开或关闭操作说明"),
+        new(["Tab", "Enter"], "移动焦点并确认"),
     ];
 
     static readonly RangeKind[] s_rangeKinds =
@@ -39,9 +60,16 @@ public partial class MainView
     readonly State<int> _liveRev = new(0);
     readonly State<int> _windowRev = new(0);
     readonly State<DateTime> _now = new(DateTime.Now);
+    readonly State<PlayerState?> _player = new(AppServices.Game.State);
+    readonly State<IReadOnlyList<Toast>> _toasts = new([]);
+    readonly State<bool> _helpOpen = new(false);
+    readonly State<bool> _windowActive = new(true);
 
     readonly Lock _reloadGate = new();
     Window? _titleBarWindow;
+    UIRoot? _keyRoot;
+    KeyCode? _focusKey;
+    int _toastSeq;
     bool _dirty;
     bool _reloading;
     int _loadVersion;
@@ -50,6 +78,32 @@ public partial class MainView
 
     /// <summary>可选的初始页面（无头预览用）；未设置时跟随导航请求。</summary>
     public string? InitialPage { get; set; }
+
+    IReadOnlyList<HelpItem> HelpItems => s_helpItems;
+
+    /// <summary>失去焦点时暂停循环动画，关闭动效时停用全部动画。</summary>
+    string ShellClass
+    {
+        get
+        {
+            _ = _windowRev.Value;
+            string cls = "kt-shell flex h-screen w-screen flex-col overflow-hidden";
+            if (!AppServices.Prefs.Animations) cls += " no-motion";
+            if (!_windowActive.Value) cls += " is-idle";
+            return cls;
+        }
+    }
+
+    int PageIndex => IndexOf(ActivePageId);
+
+    static int IndexOf(string page)
+    {
+        for (int i = 0; i < NavItems.Count; i++)
+            if (NavItems[i].Id == page) return i;
+        return 0;
+    }
+
+    static string NavTip(NavItem item) => $"{item.Desc}（{item.Code}）";
 
     string ActivePageId => _pageId.Value ?? NormalizePage(InitialPage);
 
@@ -73,15 +127,11 @@ public partial class MainView
 
     bool IsCustomRange => ActiveKind == RangeKind.Custom;
 
-    bool ShowRangeSelector => ActivePageId is not ("settings" or "live");
+    bool ShowRangeSelector => ActivePageId is not ("settings" or "live" or "hero");
 
     IReadOnlyList<RangeKind> RangeKinds => s_rangeKinds;
 
     string RangeOptionClass(RangeKind kind) => kind == ActiveKind ? "kt-range-item is-active" : "kt-range-item";
-
-    string ClockText => _now.Value.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-
-    string DateText => Fmt.ShortDate(_now.Value) + " " + Fmt.Weekday(_now.Value);
 
     DateOnly? CustomStartDate
     {
@@ -103,31 +153,23 @@ public partial class MainView
 
     string CurrentTitle => ActivePageId switch
     {
-        "live" => "今日实时",
+        "live" => "今日战斗",
+        "hero" => "角色",
         "keyboard" => "键盘热力图",
         "mouse" => "鼠标分析",
-        "history" => "输入记录",
+        "history" => "冒险日志",
         "settings" => "设置",
-        _ => "总览",
+        _ => "战报",
     };
 
-    string CurrentSubtitle
+    string CurrentSubtitle => ActivePageId switch
     {
-        get
-        {
-            RangeSelection range = ActiveRange;
-            string page = ActivePageId;
-            return page switch
-            {
-                "live" => "键盘、鼠标与指针位置实时舞台 · 今日累计",
-                "keyboard" => "按键频率热力图与单键明细 · " + range.Label,
-                "mouse" => "点击构成、滚轮方向与时段分布 · " + range.Label,
-                "history" => "浏览、筛选与定位所选时间范围内的输入事件 · " + range.Label,
-                "settings" => "启动方式、数据保留、外观与存储管理",
-                _ => range.Label + " · " + Fmt.RangeSpan(range),
-            };
-        }
-    }
+        "live" => "每次真实输入都会攻击怪物",
+        "hero" => "等级、每日任务与成就",
+        "settings" => "记录、外观与数据管理",
+        "history" => "逐条输入记录 · " + ActiveRange.Label,
+        _ => ActiveRange.Label + " · " + Fmt.RangeSpan(ActiveRange),
+    };
 
     LiveInputState Live
     {
@@ -198,8 +240,10 @@ public partial class MainView
             _titleBarWindow.StateChanged += OnWindowStateChanged;
             _titleBarWindow.TitleBarInsetsChanged += OnWindowTitleBarInsetsChanged;
             _titleBarWindow.Opened += OnWindowOpened;
+            _titleBarWindow.IsActiveChanged += OnWindowActiveChanged;
             MacWindowChrome.HideTrafficLights(_titleBarWindow);
         }
+        UiScale.ApplyToMainWindow(HostWindow);
         ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
         AppServices.Range.Changed += OnRangeChanged;
@@ -209,8 +253,13 @@ public partial class MainView
         AppServices.NavigationRequested += Navigate;
         AppServices.Live.StatusChanged += OnLiveStatusChanged;
         AppServices.Prefs.Changed += OnPrefsChanged;
+        AppServices.Game.Changed += OnGameChanged;
+        AppServices.Game.Noticed += OnGameNoticed;
+        _keyRoot = Root;
+        if (_keyRoot is not null) _keyRoot.Input.PreviewKeyDown += OnShortcut;
         if (string.IsNullOrEmpty(InitialPage) && AppServices.ConsumePendingNavigation() is { } pending)
             _pageId.Value = NormalizePage(pending);
+        AppServices.Game.Refresh();
         RequestReload();
     }
 
@@ -221,6 +270,7 @@ public partial class MainView
             _titleBarWindow.StateChanged -= OnWindowStateChanged;
             _titleBarWindow.TitleBarInsetsChanged -= OnWindowTitleBarInsetsChanged;
             _titleBarWindow.Opened -= OnWindowOpened;
+            _titleBarWindow.IsActiveChanged -= OnWindowActiveChanged;
             _titleBarWindow = null;
         }
         AppServices.Range.Changed -= OnRangeChanged;
@@ -230,7 +280,122 @@ public partial class MainView
         AppServices.NavigationRequested -= Navigate;
         AppServices.Live.StatusChanged -= OnLiveStatusChanged;
         AppServices.Prefs.Changed -= OnPrefsChanged;
+        AppServices.Game.Changed -= OnGameChanged;
+        AppServices.Game.Noticed -= OnGameNoticed;
+        if (_keyRoot is not null) _keyRoot.Input.PreviewKeyDown -= OnShortcut;
+        _keyRoot = null;
         base.OnUnmount();
+    }
+
+    void OnWindowActiveChanged(Window window, bool active) => _windowActive.Value = active;
+
+    void OnGameChanged() => _player.Value = AppServices.Game.State;
+
+    void OnGameNoticed(GameNotice notice)
+    {
+        Toast toast = new(++_toastSeq, notice, DateTime.Now.AddSeconds(ToastSeconds));
+        _toasts.Value = [.. _toasts.Value.Append(toast).TakeLast(ToastLimit)];
+    }
+
+    void DismissToast(int id) => _toasts.Value = [.. _toasts.Value.Where(toast => toast.Id != id)];
+
+    static string ToastClass(GameNotice notice) => "kt-toast kt-toast-" + notice.Kind.ToString().ToLowerInvariant();
+
+    static SvgDocument ToastIcon(GameNotice notice) => notice.Kind switch
+    {
+        GameNoticeKind.LevelUp => AppIcons.ArrowUp,
+        GameNoticeKind.Quest => AppIcons.Star,
+        _ => AppIcons.Trophy,
+    };
+
+    void ToggleHelp() => _helpOpen.Value = !_helpOpen.Peek();
+
+    /// <summary>窗口级快捷键；输入框、快捷键录制与组合键不受影响。</summary>
+    void OnShortcut(KeyEvent e)
+    {
+        if (TryZoom(e)) return;
+        if (e.IsRepeat || e.IsComposing || e.Modifiers != KeyModifiers.None || e.Target is InputElement || IsCapturingHotkey(e.Target)) return;
+        switch (e.PhysicalKey)
+        {
+            case >= PhysicalKey.Digit1 and <= PhysicalKey.Digit9 when e.PhysicalKey - PhysicalKey.Digit1 < NavItems.Count:
+                Navigate(NavItems[e.PhysicalKey - PhysicalKey.Digit1].Id);
+                break;
+            case PhysicalKey.KeyQ:
+                StepPage(-1);
+                break;
+            case PhysicalKey.KeyE:
+                StepPage(1);
+                break;
+            case PhysicalKey.BracketLeft when ShowRangeSelector:
+                StepRange(-1);
+                break;
+            case PhysicalKey.BracketRight when ShowRangeSelector:
+                StepRange(1);
+                break;
+            case PhysicalKey.KeyP:
+                OnTogglePause();
+                break;
+            case PhysicalKey.KeyH:
+                ToggleHelp();
+                break;
+            case PhysicalKey.Escape when _helpOpen.Peek():
+                _helpOpen.Value = false;
+                break;
+            default:
+                return;
+        }
+        e.PreventDefault();
+        e.StopPropagation();
+    }
+
+    /// <summary>Ctrl（macOS 为 Cmd）加 +、-、0 调整界面缩放。</summary>
+    bool TryZoom(KeyEvent e)
+    {
+        KeyModifiers primary = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if ((e.Modifiers & ~KeyModifiers.Shift) != primary || IsCapturingHotkey(e.Target)) return false;
+        int? direction = e.PhysicalKey switch
+        {
+            PhysicalKey.Equal or PhysicalKey.NumpadAdd => 1,
+            PhysicalKey.Minus or PhysicalKey.NumpadSubtract => -1,
+            PhysicalKey.Digit0 or PhysicalKey.Numpad0 => 0,
+            _ => null,
+        };
+        if (direction is not { } step) return false;
+        Rect? workArea = UiScale.WorkAreaOf(HostWindow);
+        AppServices.Prefs.SetUiScale(UiScale.Step(UiScale.Effective(AppServices.Prefs.UiScale, workArea), step, workArea));
+        e.PreventDefault();
+        e.StopPropagation();
+        return true;
+    }
+
+    static bool IsCapturingHotkey(Element? element)
+    {
+        for (; element is not null; element = element.Parent)
+            if (element.HasClass("is-capturing")) return true;
+        return false;
+    }
+
+    void StepPage(int step) => Navigate(NavItems[(PageIndex + step + NavItems.Count) % NavItems.Count].Id);
+
+    void StepRange(int step)
+    {
+        int index = Array.IndexOf(s_rangeKinds, AppServices.Range.SelectedKind);
+        SelectRange(s_rangeKinds[(index + step + s_rangeKinds.Length) % s_rangeKinds.Length]);
+    }
+
+    void OpenHeroPage() => Navigate("hero");
+
+    /// <summary>打开键盘页并选中指定按键。</summary>
+    void OpenKey(KeyCode key)
+    {
+        Navigate("keyboard");
+        _focusKey = key;
+    }
+
+    void OpenDay(DateOnly date)
+    {
+        DateTime day = date.ToDateTime(TimeOnly.MinValue);
+        AppServices.Range.SelectCustom(day, day);
     }
 
     void OnOpenSettingsPage() => Navigate("settings");
@@ -239,6 +404,7 @@ public partial class MainView
     {
         string normalized = NormalizePage(page);
         if (_pageId.Value == normalized) return;
+        _focusKey = null;
         _pageId.Value = normalized;
         RequestReload();
     }
@@ -271,13 +437,19 @@ public partial class MainView
     {
         if (!AppServices.IsUiActive) return;
         _now.Value = DateTime.Now;
+        AppServices.Game.Refresh();
         RequestReload();
     }
 
     void OnTick()
     {
         DateTime now = DateTime.Now;
-        if (AppServices.IsUiActive) _now.Value = now;
+        if (AppServices.IsUiActive)
+        {
+            _now.Value = now;
+            AppServices.Game.Refresh();
+            if (_toasts.Value.Any(toast => toast.ExpiresAt <= now)) _toasts.Value = [.. _toasts.Value.Where(toast => toast.ExpiresAt > now)];
+        }
         DateOnly today = DateOnly.FromDateTime(now);
         if (today != _lastToday)
         {
@@ -294,6 +466,8 @@ public partial class MainView
         AppServices.Post(() =>
         {
             ThemeManager.Apply(Root, AppServices.Prefs.Theme);
+            UiScale.ApplyToMainWindow(HostWindow);
+            _windowRev.Value++;
             int idleGap = AppServices.Prefs.IdleGapMinutes;
             if (idleGap != _appliedIdleGap)
             {
@@ -341,7 +515,7 @@ public partial class MainView
 
     async Task LoadAsync()
     {
-        RangeSelection range = ActivePageId == "live"
+        RangeSelection range = ActivePageId is "live" or "hero"
             ? RangeSelection.Create(RangeKind.Today, DateTime.Now)
             : AppServices.Range.Current;
         int version = Interlocked.Increment(ref _loadVersion);

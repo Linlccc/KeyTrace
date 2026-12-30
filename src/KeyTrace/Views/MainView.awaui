@@ -1,4 +1,6 @@
-<div class="kt-shell flex h-screen w-screen flex-col overflow-hidden">
+<div class="@ShellClass">
+    <WorldScene Position="@PageIndex" />
+
     <div class="kt-titlebar" data-window-region="caption">
         @if (IsMacChrome)
         {
@@ -19,10 +21,8 @@
         }
         else
         {
-            <div class="kt-titlebar-lights kt-chrome-lights">
-                <div class="kt-chrome-light kt-light-coral"></div>
-                <div class="kt-chrome-light kt-light-gold"></div>
-                <div class="kt-chrome-light kt-light-sea"></div>
+            <div class="kt-titlebar-lights">
+                <Icon Document="@AppIcons.LogoMark" Size="16px" />
             </div>
         }
         <div class="kt-titlebar-caption">
@@ -45,54 +45,48 @@
         }
     </div>
 
-    <div class="kt-hud">
-        <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
-            <Icon Document="@AppIcons.LogoMark" Size="32px" />
+    <PlayerHud State="@_player.Value" Now="@_now.Value" OnOpenHero="OpenHeroPage" />
+
+    <div class="kt-stage-bar">
+        <div class="kt-plaque">
+            <text class="kt-stage-title">@CurrentTitle</text>
+            <text class="kt-stage-sub truncate">@CurrentSubtitle</text>
         </div>
-        <div class="kt-hud-stage">
-            <div class="flex min-w-0 flex-col gap-1">
-                <text class="kt-hud-title truncate">@CurrentTitle</text>
-                <text class="kt-hud-sub truncate">@CurrentSubtitle</text>
-            </div>
-        </div>
-        <div class="kt-hud-spacer"></div>
+        <div class="flex-1"></div>
         @if (ShowRangeSelector)
         {
             <div class="kt-range" role="tablist">
+                <text class="kt-key-hint">[</text>
                 @foreach (var kind in RangeKinds)
                 {
                     <Button @key="kind" class="@RangeOptionClass(kind)" role="tab" aria-selected="@(kind == ActiveKind ? "true" : "false")" @onclick="() => SelectRange(kind)">
                         <text>@RangeSelection.KindLabel(kind)</text>
                     </Button>
                 }
+                <text class="kt-key-hint">]</text>
             </div>
         }
-        <div class="kt-hud-clock">
-            <text class="kt-hud-time">@ClockText</text>
-            <text class="kt-hud-date">@DateText</text>
-        </div>
     </div>
 
-    <div class="kt-content">
-        <div class="kt-page mx-auto w-full max-w-[1360px] px-7 py-6">
-            @if (ShowRangeSelector && IsCustomRange)
-            {
-                <div class="kt-range-bar flex flex-wrap items-center gap-3">
-                    <text class="kt-range-tag">RANGE</text>
-                    <text class="kt-text-strong">开始日期</text>
-                    <div class="w-[176px] shrink-0">
-                        <KtDatePicker Value="@CustomStartDate" ValueChanged="OnCustomStartChanged" />
-                    </div>
-                    <text class="kt-text-muted">至</text>
-                    <text class="kt-text-strong">结束日期</text>
-                    <div class="w-[176px] shrink-0">
-                        <KtDatePicker Value="@CustomEndDate" ValueChanged="OnCustomEndChanged" />
-                    </div>
-                    <div class="min-w-[12px] flex-1"></div>
-                    <text class="kt-text-muted">选择起止日期后自动刷新统计</text>
-                </div>
-            }
+    @if (ShowRangeSelector && IsCustomRange)
+    {
+        <div class="kt-range-bar flex shrink-0 flex-wrap items-center gap-3">
+            <text class="kt-text-strong">开始日期</text>
+            <div class="w-[176px] shrink-0">
+                <KtDatePicker Value="@CustomStartDate" ValueChanged="OnCustomStartChanged" />
+            </div>
+            <text class="kt-text-muted">至</text>
+            <text class="kt-text-strong">结束日期</text>
+            <div class="w-[176px] shrink-0">
+                <KtDatePicker Value="@CustomEndDate" ValueChanged="OnCustomEndChanged" />
+            </div>
+            <div class="min-w-[12px] flex-1"></div>
+            <text class="kt-text-muted">选择起止日期后自动刷新统计</text>
+        </div>
+    }
 
+    <div @key="ActivePageId" class="kt-content">
+        <div class="kt-page mx-auto w-full max-w-[1360px]">
             @if (ActivePageId != "settings" && Live.Status is RecordingStatus.NoPermission)
             {
                 <KtAlert Tone="@KtTone.Danger" Title="缺少系统权限，暂时无法记录" Description="@Live.StatusDetail" ActionLabel="前往授权" OnAction="OnOpenSettingsPage" />
@@ -109,11 +103,15 @@
 
             @if (ActivePageId == "live")
             {
-                <LivePage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+                <LivePage Snapshot="@_snapshot.Value" Player="@_player.Value" OnOpenHero="OpenHeroPage" />
+            }
+            else if (ActivePageId == "hero")
+            {
+                <HeroPage Player="@_player.Value" />
             }
             else if (ActivePageId == "keyboard")
             {
-                <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+                <KeyboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" InitialKey="@_focusKey" />
             }
             else if (ActivePageId == "mouse")
             {
@@ -129,7 +127,7 @@
             }
             else
             {
-                <DashboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" />
+                <DashboardPage Snapshot="@_snapshot.Value" Loading="@_loading.Value" OnOpenKey="OpenKey" OnOpenPage="Navigate" OnOpenDay="OpenDay" />
             }
         </div>
     </div>
@@ -143,23 +141,65 @@
             <text class="kt-hotbar-status-detail truncate">@Live.StatusDetail</text>
         </div>
         <div class="kt-hotbar-nav">
+            <Button class="kt-hotbar-arrow" title="上一页（Q）" aria-label="上一页" @onclick="() => StepPage(-1)"><text>Q</text></Button>
             @foreach (var item in NavItems)
             {
-                <Button @key="item.Id" class="@NavItemClass(item.Id)" @onclick="() => Navigate(item.Id)">
+                <Button @key="item.Id" class="@NavItemClass(item.Id)" title="@NavTip(item)" @onclick="() => Navigate(item.Id)">
                     <text class="kt-hotbar-code">@item.Code</text>
-                    <Icon Document="@item.Icon" Size="16px" />
+                    <div class="kt-hotbar-icon"><Icon Document="@item.Icon" Size="32px" /></div>
                     <text class="kt-hotbar-label">@item.Label</text>
                 </Button>
             }
+            <Button class="kt-hotbar-arrow" title="下一页（E）" aria-label="下一页" @onclick="() => StepPage(1)"><text>E</text></Button>
         </div>
         <div class="kt-hotbar-actions">
+            <Button class="kt-btn kt-help-btn" title="操作说明（H）" aria-label="操作说明" @onclick="ToggleHelp">
+                <Icon Document="@AppIcons.Help" Size="16px" />
+            </Button>
             @if (Live.CanTogglePause)
             {
-                <Button class="kt-hotbar-toggle" @onclick="OnTogglePause">
+                <Button class="kt-btn kt-btn-gold kt-hotbar-toggle" title="暂停或继续记录（P）" @onclick="OnTogglePause">
                     <Icon Document="@PauseButtonIcon" Size="16px" />
                     <text>@PauseButtonLabel</text>
                 </Button>
             }
         </div>
     </div>
+
+    <div class="kt-toasts">
+        @foreach (var toast in _toasts.Value)
+        {
+            <Button @key="toast.Id" class="@ToastClass(toast.Notice)" title="点击关闭" @onclick="() => DismissToast(toast.Id)">
+                <div class="kt-toast-icon"><Icon Document="@ToastIcon(toast.Notice)" Size="32px" /></div>
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <text class="kt-toast-title">@toast.Notice.Title</text>
+                    <text class="kt-toast-detail">@toast.Notice.Detail</text>
+                </div>
+            </Button>
+        }
+    </div>
+
+    @if (_helpOpen.Value)
+    {
+        <div class="kt-modal-backdrop" @onclick="ToggleHelp"></div>
+        <div class="kt-modal" role="dialog" aria-label="操作说明">
+            <PanelHead Icon="@AppIcons.Help" Title="操作说明" Desc="窗口处于前台时可用" />
+            <div class="flex flex-col gap-3">
+                @foreach (var tip in HelpItems)
+                {
+                    <div @key="tip.Text" class="flex items-center gap-3">
+                        <div class="flex w-[136px] shrink-0 items-center gap-1">
+                            @foreach (var key in tip.Keys)
+                            {
+                                <div @key="key" class="kt-kbd"><text>@key</text></div>
+                            }
+                        </div>
+                        <text class="kt-text-strong">@tip.Text</text>
+                    </div>
+                }
+            </div>
+            <text class="kt-text-muted">经验来自真实输入：按键 1、点击 2、滚轮每格 1、移动每米 1，完成每日任务有额外奖励。</text>
+            <Button class="kt-btn kt-btn-primary" @onclick="ToggleHelp"><text>继续冒险</text></Button>
+        </div>
+    }
 </div>

@@ -34,17 +34,22 @@ internal static class Program
         string theme = (Option(args, "--theme") ?? "light").ToLowerInvariant();
         RangeKind range = ParseRange(Option(args, "--range"));
         int width = IntOption(args, "--width", isTray ? 720 : 1280);
-        int height = IntOption(args, "--height", isTray ? 560 : 830);
+        int height = IntOption(args, "--height", isTray ? 600 : 830);
         int frames = IntOption(args, "--frames", 48);
         string output = Option(args, "--out") ?? $"{page}-{theme}.png";
         bool empty = Has(args, "--empty");
         bool paused = Has(args, "--paused");
         bool noPermission = Has(args, "--no-permission");
         bool opaque = Has(args, "--opaque");
+        string? overlay = Option(args, "--overlay")?.ToLowerInvariant();
+        string? tab = Option(args, "--tab");
+        int scroll = IntOption(args, "--scroll", 0);
         bool switchTheme = Has(args, "--switch-theme");
 
         var store = new MemoryPreferencesStore();
         store.SetString("theme", theme == "dark" ? "Dark" : "Light");
+        int scale = IntOption(args, "--scale", UiScale.Default);
+        store.SetInt("uiScale", scale);
         DesktopServices.Preferences = store;
         AppServices.Prefs.Attach(store);
 
@@ -104,10 +109,14 @@ internal static class Program
         };
 
         using var session = lifetime.Attach(application, args);
+        // 无头窗口没有 Window 宿主，缩放直接设到渲染宿主上
+        lifetime.Host!.ContentScale = scale / 100.0;
         for (int i = 0; i < frames; i++)
         {
             clock.Advance(platform.FrameInterval);
             platform.RunFrame();
+            if (i == 8 && tab is not null) OpenSettingsTab(window, lifetime.Host.Root.RootElement, tab);
+            if (i == 16 && scroll > 0) FindByClass(lifetime.Host.Root.RootElement, "kt-page")?.GetScrollContainer()?.JumpTo(new Point(0, scroll));
             if (isLive && i == 2 && !empty && !paused && !noPermission)
             {
                 // 注入演示输入：W/A/S/D + 鼠标左键同时按住，点亮键盘、鼠标、连击、按住与日志
@@ -116,6 +125,14 @@ internal static class Program
                 AppServices.Live.NotifyKeyState(KeyCode.VcS, true);
                 AppServices.Live.NotifyKeyState(KeyCode.VcD, true);
                 AppServices.Live.NotifyMouseButton(MouseButton.Button1, true);
+            }
+            // 弹层演示：操作说明由快捷键打开，进展通知由一次计数跃升触发
+            if (overlay == "help" && i == 6)
+                window.SendKey(new RawKeyEvent(RawKeyEventType.Down, PhysicalKey.KeyH, KeyModifiers.None, false, 0, TimeSpan.FromMilliseconds(100)));
+            if (overlay == "toast" && i == 24)
+            {
+                AppServices.Live.SeedToday(12_000, 1680, 512, 2_180_000);
+                AppServices.Game.Refresh();
             }
             // 模拟运行中切换主题：渲染后半程切换到相反主题，验证整个窗口随主题即时刷新
             if (switchTheme && i == frames / 2)
@@ -128,6 +145,30 @@ internal static class Program
         PngCodec.Save(framebuffer, fullOutput);
         Console.WriteLine($"Wrote {fullOutput} ({framebuffer.Width}x{framebuffer.Height} px, page={page}, theme={theme}, range={range}, errors={errorCount})");
         return errorCount == 0 ? 0 : 1;
+    }
+
+    /// <summary>打开设置页中的指定栏目。</summary>
+    static void OpenSettingsTab(HeadlessWindow window, Element root, string text)
+    {
+        Element? target = Find(root, e => e.HasClass("kt-option") && e.TextContent.Trim().EndsWith(text, StringComparison.Ordinal));
+        if (target is null)
+        {
+            Console.Error.WriteLine($"Settings tab not found: {text}");
+            return;
+        }
+        target.Focus();
+        window.SendKey(new RawKeyEvent(RawKeyEventType.Down, PhysicalKey.Enter, KeyModifiers.None, false, 0, TimeSpan.FromMilliseconds(120)));
+        window.SendKey(new RawKeyEvent(RawKeyEventType.Up, PhysicalKey.Enter, KeyModifiers.None, false, 0, TimeSpan.FromMilliseconds(140)));
+    }
+
+    static Element? FindByClass(Element root, string className) => Find(root, e => e.HasClass(className));
+
+    static Element? Find(Element root, Func<Element, bool> match)
+    {
+        if (match(root)) return root;
+        foreach (Element child in root.Children)
+            if (Find(child, match) is { } found) return found;
+        return null;
     }
 
     static int ExportLogo(string[] args)

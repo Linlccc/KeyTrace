@@ -42,6 +42,8 @@ public sealed class DemoStatsSource : IStatsSource
 
     public event Action? DataChanged;
 
+    public event Action? HistoryChanged;
+
     public void RaiseDataChanged() => DataChanged?.Invoke();
 
     public Task<StatsSnapshot> QueryAsync(RangeSelection range, int idleGapMinutes = 5, CancellationToken ct = default)
@@ -52,8 +54,18 @@ public sealed class DemoStatsSource : IStatsSource
 
     public Task ClearAllAsync(CancellationToken ct = default)
     {
+        HistoryChanged?.Invoke();
         DataChanged?.Invoke();
         return Task.CompletedTask;
+    }
+
+    public Task<CareerHistory> QueryCareerAsync(DateOnly today, CancellationToken ct = default)
+    {
+        DateTime end = today.ToDateTime(TimeOnly.MinValue);
+        StatsSnapshot snap = Build(new RangeSelection(end.AddDays(-41), end, RangeKind.Custom, ""), 5);
+        return Task.FromResult(new CareerHistory(
+            [.. snap.Daily.Select(d => new DayTotals(d.Date, new TodayCounters(d.Keys, d.Clicks, d.WheelSteps, d.MoveDistancePx)))],
+            [.. snap.Keys.Select(k => k.Key)]));
     }
 
     public Task<EventPage> QueryEventsAsync(EventQuery query, CancellationToken ct = default)
@@ -290,7 +302,7 @@ public sealed class DemoStatsSource : IStatsSource
             LastEventLocal = lastEvent,
             Previous = new PeriodTotals(prevKeys, prevClicks, prevWheel, prevMove, prevActive),
             PreviousLabel = range.PreviousLabel,
-            StreakDays = 11,
+            StreakDays = 42,
             IdleGapMinutes = idleGapMinutes,
         };
     }

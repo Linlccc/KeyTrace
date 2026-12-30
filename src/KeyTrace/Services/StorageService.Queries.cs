@@ -23,6 +23,25 @@ public sealed partial class StorageService
         return new TodayCounters(totals.Keys, totals.Clicks, totals.WheelUp + totals.WheelDown, totals.Distance);
     }, ct);
 
+    public Task<CareerHistory> QueryCareerAsync(DateOnly today, CancellationToken ct = default) => Task.Run(() =>
+    {
+        long end = TimeUtil.ToUnixMs(today.ToDateTime(TimeOnly.MinValue));
+        using SqliteConnection conn = Open();
+        using SqliteTransaction tx = conn.BeginTransaction(deferred: true);
+        return new CareerHistory(
+            conn.Query($"""
+                SELECT d, SUM(keys), SUM(clicks), SUM(wheel), SUM(distance) FROM (
+                    SELECT date(minute / 1000, 'unixepoch', 'localtime') AS d, keys, clicks, wheel_up + wheel_down AS wheel, distance
+                    FROM minute_stats WHERE minute < $1 AND {ActiveMinuteFilter}
+                    UNION ALL
+                    SELECT day, keys, clicks, wheel, distance FROM day_archive
+                ) GROUP BY d ORDER BY d
+                """,
+                rd => new DayTotals(ParseDay(rd.GetString(0)), new TodayCounters(rd.GetInt64(1), rd.GetInt64(2), rd.GetInt64(3), rd.GetDouble(4))),
+                end),
+            conn.Query("SELECT DISTINCT key_code FROM key_minute UNION SELECT key_code FROM key_archive", rd => (KeyCode)rd.GetInt32(0)));
+    }, ct);
+
     readonly record struct RangeTotals(
         long Keys, long Clicks, long WheelUp, long WheelDown, long WheelEvents,
         long WheelHSteps, long WheelHEvents, double Distance);
@@ -66,7 +85,7 @@ public sealed partial class StorageService
     static int QueryStreakDays(SqliteConnection conn, DateOnly today)
     {
         HashSet<DateOnly> activeDays = [.. conn.Query(
-            $"SELECT DISTINCT date(minute / 1000, 'unixepoch', 'localtime') FROM minute_stats WHERE {ActiveMinuteFilter}",
+            $"SELECT DISTINCT date(minute / 1000, 'unixepoch', 'localtime') FROM minute_stats WHERE {ActiveMinuteFilter} UNION SELECT day FROM day_archive",
             rd => ParseDay(rd.GetString(0)))];
         // 今天还没有输入时，从昨天开始计算，不会让连续天数在清晨归零
         DateOnly cursor = activeDays.Contains(today) ? today : today.AddDays(-1);

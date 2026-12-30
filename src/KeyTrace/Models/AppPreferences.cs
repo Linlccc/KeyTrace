@@ -42,6 +42,12 @@ public sealed class AppPreferences
     /// <summary>连续多少分钟无操作视为空闲（用于活跃时长统计）。</summary>
     public int IdleGapMinutes { get; private set; } = 5;
 
+    /// <summary>是否播放界面动效（战斗、弹跳、场景移动等）。</summary>
+    public bool Animations { get; private set; } = true;
+
+    /// <summary>界面缩放百分比（见 <see cref="Services.UiScale.Steps"/>）。</summary>
+    public int UiScale { get; private set; } = Services.UiScale.Default;
+
     /// <summary>处于前台时不记录键鼠事件的进程名（不区分大小写）。</summary>
     public IReadOnlyList<string> ExcludedApps => _excludedApps;
 
@@ -61,6 +67,8 @@ public sealed class AppPreferences
         RecordKeyboard = store.GetBool("recordKeyboard", true);
         RecordMouse = store.GetBool("recordMouse", true);
         IdleGapMinutes = Math.Clamp(store.GetInt("idleGapMinutes", 5), 1, 120);
+        Animations = store.GetBool("animations", true);
+        UiScale = Services.UiScale.Normalize(store.GetInt("uiScale", Services.UiScale.Default));
         _excludedApps.Clear();
         string excluded = store.GetString("excludedApps", "") ?? "";
         foreach (string part in excluded.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -89,6 +97,15 @@ public sealed class AppPreferences
     public void SetRecordKeyboard(bool value) => Update(p => p.RecordKeyboard = value, s => s.SetBool("recordKeyboard", value));
 
     public void SetRecordMouse(bool value) => Update(p => p.RecordMouse = value, s => s.SetBool("recordMouse", value));
+
+    public void SetAnimations(bool value) => Update(p => p.Animations = value, s => s.SetBool("animations", value));
+
+    public void SetUiScale(int percent)
+    {
+        int normalized = Services.UiScale.Normalize(percent);
+        if (normalized == UiScale) return;
+        Update(p => p.UiScale = normalized, s => s.SetInt("uiScale", normalized));
+    }
 
     public void SetIdleGapMinutes(int minutes)
     {

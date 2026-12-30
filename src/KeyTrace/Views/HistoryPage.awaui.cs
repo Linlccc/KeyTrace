@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwAUI;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -21,6 +22,7 @@ public partial class HistoryPage
     readonly State<DateTime?> _anchor = new((DateTime?)null);
     readonly State<int> _rev = new(0);
 
+    readonly Ref<Element> _panelRef = new();
     readonly Lock _gate = new();
     EventQuery? _pendingQuery;
     bool _reloading;
@@ -255,6 +257,8 @@ public partial class HistoryPage
         if (target == _page.Value) return;
         _page.Value = target;
         RequestReload();
+        // 翻页栏固定在底部，换页后回到列表开头
+        _panelRef.Current?.GetScrollContainer()?.JumpTo(new Point(0, 0));
     }
 
     EventPage CurrentPage
@@ -343,6 +347,13 @@ public partial class HistoryPage
         RecordedKey => AppIcons.Keyboard,
         RecordedButton => AppIcons.PointerClick,
         RecordedWheel => AppIcons.Mouse,
+    };
+
+    static string KindClass(RecordedEvent item) => item switch
+    {
+        RecordedKey => "kt-kind",
+        RecordedButton => "kt-kind kt-kind-mouse",
+        RecordedWheel => "kt-kind kt-kind-wheel",
     };
 
     static string PositionText(RecordedEvent item) => item.Position is var (x, y) ? $"{x}, {y}" : "—";

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
+using AwAUI;
 using AwAUI.Platform;
 using AwAUI.Svg;
 using AwAUI.UI;
@@ -9,6 +11,8 @@ using KeyTrace.Views.Components;
 namespace KeyTrace.Views;
 
 public sealed record ThemeCard(string Value, string Label, string Desc);
+
+public sealed record SettingsTab(string Id, string Label, SvgDocument Icon);
 
 public partial class SettingsPage
 {
@@ -30,6 +34,17 @@ public partial class SettingsPage
 
     static readonly int[] s_idlePresets = [1, 3, 5, 10, 15, 30];
 
+    static readonly IReadOnlyList<SettingsTab> s_tabs =
+    [
+        new("general", "启动与托盘", AppIcons.Power),
+        new("record", "记录", AppIcons.Sliders),
+        new("privacy", "隐私", AppIcons.Shield),
+        new("look", "外观", AppIcons.Palette),
+        new("data", "数据", AppIcons.Database),
+        new("about", "关于", AppIcons.Info),
+    ];
+
+    readonly State<string> _tab = new("general");
     readonly State<int> _prefsRev = new(0);
     readonly State<int> _liveRev = new(0);
     readonly State<bool> _autoStart = new(false);
@@ -44,6 +59,7 @@ public partial class SettingsPage
     readonly State<int> _restoreStep = new(0);
     readonly State<bool> _ioBusy = new(false);
     readonly Ref<Element> _hotkeyRef = new();
+    readonly Ref<Element> _pageRef = new();
 
     bool _hotkeyCapturing;
     string? _hotkeyCaptureHint;
@@ -95,6 +111,8 @@ public partial class SettingsPage
 
     bool SilentStart => Prefs.SilentStart;
 
+    bool Animations => Prefs.Animations;
+
     bool CloseToTray => Prefs.CloseToTray;
 
     bool RecordKeyboard => Prefs.RecordKeyboard;
@@ -136,6 +154,35 @@ public partial class SettingsPage
     }
 
     void OnSilentStartChanged(bool value) => AppServices.Prefs.SetSilentStart(value);
+
+    void SelectTab(string id)
+    {
+        if (_tab.Peek() == id) return;
+        _tab.Value = id;
+        // 目录固定在左侧，换栏目时从头开始看
+        _pageRef.Current?.GetScrollContainer()?.JumpTo(new Point(0, 0));
+    }
+
+    // ---------- 界面缩放 ----------
+
+    IReadOnlyList<int> ScaleSteps => UiScale.Available(UiScale.WorkAreaOf(HostWindow));
+
+    IReadOnlyList<KtChipOption> ScaleOptions => [.. ScaleSteps.Select(step => new KtChipOption(step.ToString(CultureInfo.InvariantCulture), $"{step}%"))];
+
+    string ScaleValue => UiScale.Effective(Prefs.UiScale, UiScale.WorkAreaOf(HostWindow)).ToString(CultureInfo.InvariantCulture);
+
+    string ScaleDesc
+    {
+        get
+        {
+            string text = $"调整文字与控件的整体大小，也可以按 {Hotkeys.PrimaryModifierLabel} 加 +、−、0";
+            return ScaleSteps.Count < UiScale.Steps.Count ? $"{text}；当前屏幕最大可用 {ScaleSteps[^1]}%" : text;
+        }
+    }
+
+    void OnScaleChanged(string value) => AppServices.Prefs.SetUiScale(int.Parse(value, CultureInfo.InvariantCulture));
+
+    void OnAnimationsChanged(bool value) => AppServices.Prefs.SetAnimations(value);
 
     void OnCloseToTrayChanged(bool value) => AppServices.Prefs.SetCloseToTray(value);
 
@@ -621,6 +668,11 @@ public partial class SettingsPage
         AppHost.OpenDataDir();
     }
 
+    static void OpenUrl(string url)
+    {
+        if (!AppServices.IsDemo) AppHost.OpenUrl(url);
+    }
+
     bool IoAvailable => !AppServices.IsDemo && AppServices.Storage is not null && AppServices.StorageProvider is not null;
 
     bool IoBusy => _ioBusy.Value;
@@ -837,6 +889,15 @@ public partial class SettingsPage
     {
         if (_clearBusy.Value) return "正在清空…";
         return _clearStep.Value != 0 ? "再次点击确认清空" : "清空全部记录";
+    }
+
+    static string SystemText
+    {
+        get
+        {
+            string name = OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsWindows() ? "Windows" : "Linux";
+            return $"{name} {Environment.OSVersion.Version.ToString(2)}（{RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}）";
+        }
     }
 
     static string AppVersionText => "v" + AppConstants.Version;

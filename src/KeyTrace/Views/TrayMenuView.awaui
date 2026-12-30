@@ -1,108 +1,89 @@
 <div class="@RootClass()">
-    <div class="@PanelClass()">
-        <div class="@("kt-tray-hero shrink-0 kt-tray-hero-" + ViewText.StatusVariant(Status))">
-            <div class="flex flex-col gap-3 px-3 pb-3 pt-3">
-                <div class="flex items-center gap-2">
-                    <div class="kt-tray-brand">
-                        <Icon Document="@AppIcons.LogoMark" Size="16px" />
-                    </div>
-                    <div class="flex min-w-0 flex-1 flex-col items-start gap-1">
-                        <text class="kt-tray-title truncate">KeyTrace</text>
-                        <div class="@("kt-hero-tag kt-hero-tag-" + ViewText.StatusVariant(Status))">
-                            <div class="@ViewText.StatusDot(Status)"></div>
-                            <text>@StatusText</text>
-                        </div>
-                    </div>
-                    <div class="flex shrink-0 flex-col items-end gap-1">
-                        <text class="kt-tray-clock">@ClockText</text>
-                        <text class="kt-tray-date">@DateText</text>
-                    </div>
+    <div class="kt-tray">
+        <div class="@SceneClass">
+            <div class="kt-battle-ground"></div>
+            <div class="kt-tray-tags">
+                <div class="kt-tray-tag">
+                    <div class="@ViewText.StatusDot(Status)"></div>
+                    <text>@StatusText</text>
                 </div>
-
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="kt-tray-stat" title="@KeysTitle">
-                        <div class="kt-tray-stat-label flex items-center gap-1">
-                            <Icon Document="@AppIcons.Keyboard" Size="16px" />
-                            <text>今日按键</text>
-                        </div>
-                        <div class="flex items-baseline gap-1">
-                            <text class="kt-tray-stat-value">@KeysText</text>
-                            <text class="kt-tray-stat-unit">次</text>
-                        </div>
-                    </div>
-                    <div class="kt-tray-stat" title="@ClicksTitle">
-                        <div class="kt-tray-stat-label flex items-center gap-1">
-                            <Icon Document="@AppIcons.PointerClick" Size="16px" />
-                            <text>今日点击</text>
-                        </div>
-                        <div class="flex items-baseline gap-1">
-                            <text class="kt-tray-stat-value">@ClicksText</text>
-                            <text class="kt-tray-stat-unit">次</text>
-                        </div>
-                    </div>
-                    <div class="kt-tray-stat" title="@WheelTitle">
-                        <div class="kt-tray-stat-label flex items-center gap-1">
-                            <Icon Document="@AppIcons.Mouse" Size="16px" />
-                            <text>今日滚轮</text>
-                        </div>
-                        <div class="flex items-baseline gap-1">
-                            <text class="kt-tray-stat-value">@WheelText</text>
-                            <text class="kt-tray-stat-unit">格</text>
-                        </div>
-                    </div>
-                </div>
+                <text class="kt-tray-tag">@ClockText</text>
+            </div>
+            <div class="kt-tray-hero"><Icon Document="@PixelSprites.Hero(Player?.Level ?? 1)" Size="64px" /></div>
+            <div class="kt-tray-foe">
+                <text class="kt-tray-tag">@Foe.Name Lv.@(Battle.Index + 1)</text>
+                <div class="kt-hp-track w-full"><div class="@HpClass" style="@ViewText.WidthStyle(Battle.Hp, Battle.MaxHp)"></div></div>
+                <div class="kt-foe-idle"><Icon Document="@Foe.Sprite" Size="64px" /></div>
             </div>
         </div>
 
-        <div class="flex flex-1 flex-col gap-1 p-2">
-            <Button class="kt-tray-item" title="打开主面板" @onclick="OnOpen">
-                <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Dashboard" Size="16px" />
-                </div>
-                <text class="kt-tray-item-label flex-1">打开主面板</text>
-                <div class="kt-tray-item-mark">
-                    <Icon Document="@AppIcons.ChevronRight" Size="16px" />
-                </div>
-            </Button>
-            <Button class="kt-tray-item" title="打开设置" @onclick="OnSettings">
-                <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Settings" Size="16px" />
-                </div>
-                <text class="kt-tray-item-label flex-1">设置</text>
-            </Button>
-            <Button class="kt-tray-item" Disabled="@(!CanTogglePause)" title="@PauseTip" @onclick="OnTogglePause">
-                <div class="kt-tray-action-tile">
-                    <Icon Document="@PauseIcon" Size="16px" />
-                </div>
-                <text class="kt-tray-item-label flex-1">@PauseLabel</text>
-                @if (HotkeyParts() is { Count: > 0 } parts)
+        <Button class="kt-tray-player" title="打开角色页" @onclick="@(() => Open("hero"))">
+            <div class="flex items-center gap-2">
+                <text class="kt-level-badge">Lv.@(Player?.Level ?? 1)</text>
+                <text class="kt-hud-name min-w-0 flex-1 truncate">@(Player?.Title ?? "读取存档中")</text>
+                <text class="kt-hud-xp">@XpText</text>
+            </div>
+            <div class="kt-xp-track"><div class="kt-xp-fill" style="@ViewText.WidthStyle(Player?.LevelXp ?? 0, Player?.LevelNeed ?? 1)"></div></div>
+        </Button>
+
+        <div class="kt-tray-body">
+            <div class="grid grid-cols-3 gap-2">
+                @foreach (var item in Stats)
                 {
-                    <div class="flex shrink-0 items-center gap-1">
-                        @foreach (var part in parts)
-                        {
-                            <div @key="part" class="@KbdClass(part)"><text>@part</text></div>
-                        }
+                    <Button @key="item.Label" class="kt-tray-stat" title="@item.Tip" @onclick="() => Open(item.Page)">
+                        <div class="@("kt-hud-stat-icon " + item.Tone)"><Icon Document="@item.Icon" Size="16px" /></div>
+                        <div class="flex min-w-0 flex-col">
+                            <text class="kt-tray-stat-value truncate">@item.Value</text>
+                            <text class="kt-text-muted">@item.Label</text>
+                        </div>
+                    </Button>
+                }
+            </div>
+
+            <div class="flex flex-col gap-1">
+                @foreach (var quest in Player?.Quests ?? [])
+                {
+                    <div @key="quest.Quest.Metric" class="kt-tray-quest" title="@quest.Quest.Goal">
+                        <Icon Document="@(quest.Done ? AppIcons.CircleCheck : AppIcons.Star)" Size="16px" />
+                        <text class="w-[64px] shrink-0 truncate">@quest.Quest.Name</text>
+                        <div class="kt-bar-track min-w-0 flex-1"><div class="@(quest.Done ? "kt-bar-fill-leaf" : "kt-bar-fill-gold")" style="@ViewText.WidthStyle(Math.Min(quest.Value, quest.Quest.Target), quest.Quest.Target)"></div></div>
+                        <text class="w-[40px] shrink-0 text-right kt-text-muted">@(quest.Done ? "完成" : Fmt.Pct(quest.Value, quest.Quest.Target))</text>
                     </div>
                 }
-            </Button>
-            <Button class="kt-tray-item" title="打开数据目录" @onclick="OnDataDir">
-                <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.FolderOpen" Size="16px" />
-                </div>
-                <text class="kt-tray-item-label flex-1">打开数据目录</text>
-            </Button>
-            <div class="kt-tray-divider"></div>
-            <Button class="kt-tray-item kt-tray-item-danger" title="退出 KeyTrace" @onclick="OnExit">
-                <div class="kt-tray-action-tile">
-                    <Icon Document="@AppIcons.Power" Size="16px" />
-                </div>
-                <text class="kt-tray-item-label flex-1">退出 KeyTrace</text>
-            </Button>
+            </div>
+
+            <div class="kt-tray-actions">
+                <Button class="kt-btn kt-btn-gold kt-tray-open" title="打开主窗口" @onclick="() => Open(null)">
+                    <Icon Document="@AppIcons.Swords" Size="16px" />
+                    <text>打开主窗口</text>
+                </Button>
+                <Button class="kt-btn kt-tray-pause" Disabled="@(!CanTogglePause)" title="@PauseTip" @onclick="OnTogglePause">
+                    <Icon Document="@PauseIcon" Size="16px" />
+                    <text>@PauseLabel</text>
+                </Button>
+            </div>
         </div>
 
-        <div class="kt-tray-foot">
-            <text>KeyTrace v@(AppConstants.Version)</text>
-            <text>数据仅保存在本机</text>
+        <div class="kt-tray-dock">
+            <div class="flex items-center justify-between">
+                @foreach (var item in Slots)
+                {
+                    <Button @key="item.Id" class="kt-hotbar-slot kt-tray-slot" title="@item.Desc" @onclick="() => Open(item.Id)">
+                        <div class="kt-hotbar-icon"><Icon Document="@item.Icon" Size="32px" /></div>
+                        <text class="kt-hotbar-label">@item.Label</text>
+                    </Button>
+                }
+            </div>
+            <div class="flex items-center justify-between">
+                <Button class="kt-tray-link" title="打开数据目录" @onclick="OnDataDir">
+                    <Icon Document="@AppIcons.FolderOpen" Size="16px" />
+                    <text>数据目录</text>
+                </Button>
+                <Button class="kt-tray-link kt-tray-exit" title="退出 KeyTrace，停止记录" @onclick="OnExit">
+                    <Icon Document="@AppIcons.Power" Size="16px" />
+                    <text>退出</text>
+                </Button>
+            </div>
         </div>
     </div>
 </div>

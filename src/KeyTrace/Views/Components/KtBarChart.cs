@@ -3,7 +3,7 @@ using AwAUI.UI;
 
 namespace KeyTrace.Views.Components;
 
-/// <summary>像素堆叠柱状图：整数 4px 步进的纯色柱段 + 2px 间隙，无渐变无补间。</summary>
+/// <summary>像素堆叠柱状图：整数 4px 步进的纯色柱段 + 2px 间隙，悬停显示该列读数，设置 OnSelect 后可点击。</summary>
 public sealed class KtBarChart : Component
 {
     const int StepPx = 4;
@@ -17,6 +17,11 @@ public sealed class KtBarChart : Component
     public bool ShowLegend { get; set; } = true;
 
     public Func<double, string>? FormatValue { get; set; }
+
+    /// <summary>点击某一列（参数为列序号）。</summary>
+    public Action<int>? OnSelect { get; set; }
+
+    readonly State<int> _hover = new(-1);
 
     protected override Node Build()
     {
@@ -36,6 +41,7 @@ public sealed class KtBarChart : Component
             }
         }
 
+        int hover = _hover.Value < count ? _hover.Value : -1;
         var root = new Div { Class = "kt-chart" };
         if (ShowLegend)
         {
@@ -48,7 +54,7 @@ public sealed class KtBarChart : Component
                 legend.Children.Add(item);
             }
             legend.Children.Add(new Div { Class = "kt-legend-spacer" });
-            legend.Children.Add(new Text(maxTotal > 0 ? "峰值 " + Format(maxTotal) : "暂无数据") { Class = "kt-legend-max" });
+            legend.Children.Add(new Text(hover >= 0 ? Tooltip(hover) : maxTotal > 0 ? "峰值 " + Format(maxTotal) : "暂无数据") { Class = hover >= 0 ? "kt-legend-max is-reading" : "kt-legend-max" });
             root.Children.Add(legend);
         }
 
@@ -65,7 +71,12 @@ public sealed class KtBarChart : Component
 
         for (int i = 0; i < count; i++)
         {
-            var col = new Div { Class = "kt-col" };
+            int index = i;
+            ElementNode col = OnSelect is null
+                ? new Div { Class = "kt-col" }
+                : new Button { Class = "kt-col is-link", OnClick = _ => OnSelect?.Invoke(index) };
+            col.OnPointerEnter = _ => _hover.Value = index;
+            col.OnPointerLeave = _ => { if (_hover.Peek() == index) _hover.Value = -1; };
             col.Attributes["title"] = Tooltip(i);
             if (totals[i] > 0)
             {
@@ -160,7 +171,8 @@ public sealed class KtBarChart : Component
             && KtProps.SameBarSeries(Series, o.Series)
             && Height == o.Height
             && ShowLegend == o.ShowLegend
-            && Equals(FormatValue, o.FormatValue);
+            && Equals(FormatValue, o.FormatValue)
+            && Equals(OnSelect, o.OnSelect);
 
     protected override void AdoptProps(Component other)
     {
@@ -170,5 +182,6 @@ public sealed class KtBarChart : Component
         Height = o.Height;
         ShowLegend = o.ShowLegend;
         FormatValue = o.FormatValue;
+        OnSelect = o.OnSelect;
     }
 }

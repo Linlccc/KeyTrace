@@ -800,4 +800,36 @@ public sealed class StorageServiceTests : IDisposable
         RecordedButton release = new(default, MouseButton.Button5, false, 33, 44);
         Assert.Equal(("鼠标侧键 2", "释放", (33, 44)), (release.Title, release.Action, release.Position!.Value));
     }
+
+    [Fact]
+    public async Task Career_SurvivesRetentionCleanupAndResetsOnClear()
+    {
+        StorageService storage = new(_dbPath);
+        long Past(int days, int hour) => TimeUtil.ToUnixMs(_day.AddDays(-days).AddHours(hour));
+        await storage.SaveBatchAsync(
+        [
+            Key(Past(3, 9), RecordType.Pressed, KeyCode.VcA),
+            Key(Past(3, 15), RecordType.Pressed, KeyCode.VcB),
+            Key(Past(2, 9), RecordType.Pressed, KeyCode.VcA),
+            Key(Past(1, 9), RecordType.Pressed, KeyCode.VcC),
+            Key(At(0, 0, 1), RecordType.Pressed, KeyCode.VcD),
+        ], [Mouse(Past(3, 9), RecordType.Pressed, MouseButton.Button1, 1, 1)], []);
+        DateOnly today = DateOnly.FromDateTime(_day);
+        CareerHistory before = await storage.QueryCareerAsync(today);
+        Assert.Equal([2L, 1L, 1L], before.Days.Select(d => d.Totals.Keys));
+        Assert.Equal(1, before.Days[0].Totals.Clicks);
+
+        // 分两次清理：第一次只清掉最早一天的上午
+        await storage.DeleteOlderThanAsync(Past(3, 12));
+        await storage.DeleteOlderThanAsync(Past(1, 0));
+        CareerHistory after = await storage.QueryCareerAsync(today);
+        Assert.Equal(before.Days, after.Days);
+        Assert.Equal(before.UsedKeys.Order(), after.UsedKeys.Order());
+        Assert.Equal(4, (await storage.QueryAsync(TodayRange(), 5)).StreakDays);
+
+        await storage.ClearAllAsync();
+        CareerHistory cleared = await storage.QueryCareerAsync(today);
+        Assert.Empty(cleared.Days);
+        Assert.Empty(cleared.UsedKeys);
+    }
 }

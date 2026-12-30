@@ -1,0 +1,24 @@
+<div class="flex flex-col gap-1">
+    @foreach (var rank in ViewText.TopKeys(Snapshot, Limit))
+    {
+        <Button @key="rank.Item.Key" class="@(rank.Item.Key == SelectedKey ? "kt-rank-row is-selected" : "kt-rank-row")" title="查看这个按键" @onclick="() => OnSelect?.Invoke(rank.Item.Key)">
+            <div class="@ViewText.RankBadge(rank.Rank)"><text>@rank.Rank</text></div>
+            <text class="w-[96px] shrink-0 truncate kt-text-strong">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
+            <div class="kt-bar-track min-w-0 flex-1">
+                <div class="kt-bar-fill" style="@ViewText.WidthStyle(rank.Item.Count, Snapshot.MaxKeyCount)"></div>
+            </div>
+            <text class="w-14 shrink-0 text-right kt-text-strong">@Fmt.Compact(rank.Item.Count)</text>
+            <text class="w-11 shrink-0 text-right kt-text-muted">@Fmt.Pct(rank.Item.Count, Snapshot.KeyPresses)</text>
+        </Button>
+    }
+</div>
+
+@code {
+    public StatsSnapshot Snapshot { get; set; } = null!;
+
+    public int Limit { get; set; } = 10;
+
+    public KeyCode? SelectedKey { get; set; }
+
+    public Action<KeyCode>? OnSelect { get; set; }
+}

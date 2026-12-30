@@ -30,9 +30,16 @@ public partial class DashboardPage
 
     public bool Loading { get; set; }
 
-    IReadOnlyList<RankedKey> TopKeys => Snapshot is { } snap ? ViewText.TopKeys(snap, TopKeyCount) : [];
+    public Action<KeyCode>? OnOpenKey { get; set; }
 
-    static bool IsToday(StatsSnapshot snap) => snap.SpanDays == 1 && DateOnly.FromDateTime(snap.StartLocal) == DateOnly.FromDateTime(DateTime.Now);
+    public Action<string>? OnOpenPage { get; set; }
+
+    public Action<DateOnly>? OnOpenDay { get; set; }
+
+    void SelectDay(int index)
+    {
+        if (Snapshot is { } snap && index < snap.Daily.Count) OnOpenDay?.Invoke(snap.Daily[index].Date);
+    }
 
     static string[] BuildHourLabels()
     {

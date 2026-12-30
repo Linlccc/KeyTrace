@@ -79,6 +79,9 @@ public static class Hotkeys
     /// <summary>Meta 修饰键在各平台的显示名称（macOS 为 Cmd，其余为 Win）。</summary>
     public static string MetaModifierLabel => OperatingSystem.IsMacOS() ? "Cmd" : "Win";
 
+    /// <summary>窗口内组合键的主修饰键（macOS 为 Cmd，其余为 Ctrl）。</summary>
+    public static string PrimaryModifierLabel => OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
+
     /// <summary>Alt 修饰键在各平台的显示名称（macOS 为 Option，其余为 Alt）。</summary>
     public static string AltModifierLabel => OperatingSystem.IsMacOS() ? "Option" : "Alt";
 

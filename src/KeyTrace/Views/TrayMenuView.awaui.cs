@@ -1,4 +1,5 @@
 using System.Globalization;
+using AwAUI.Platform;
 using AwAUI.Svg;
 using AwAUI.UI;
 using KeyTrace.Native;
@@ -6,24 +7,36 @@ using KeyTrace.Services;
 
 namespace KeyTrace.Views;
 
+public sealed record TrayStat(string Label, string Value, string Tip, string Page, SvgDocument Icon, string Tone);
+
+/// <summary>托盘菜单：当前战况、今日数据与任务，以及打开页面、暂停和退出。</summary>
 public partial class TrayMenuView
 {
-    public const int PanelWidth = 356;
-    public const int PanelHeight = 406;
+    public const int PanelWidth = 360;
+    public const int PanelHeight = 508;
+
+    static readonly IReadOnlyList<NavItem> s_slots = [.. MainView.NavItems.Where(item => item.Id is "dashboard" or "keyboard" or "mouse" or "history" or "settings")];
 
     readonly State<bool> _opaque = new(false);
     readonly State<TodayCounters> _counters = new(AppServices.Live.Snapshot());
     readonly State<DateTime> _now = new(DateTime.Now);
     readonly State<int> _rev = new(0);
+    readonly State<PlayerState?> _player = new(AppServices.Game.State);
+    UIRoot? _keyRoot;
 
-    /// <summary>窗口是否启用了透明背景（圆角面板）；为 false 时直接铺满窗口（直角）。</summary>
+    /// <summary>窗口是否启用了透明背景；为 false 时根元素铺不透明底色。</summary>
     public bool Transparent { get; set; } = true;
 
-    public Action? OpenRequested { get; set; }
+    /// <summary>界面缩放倍数，由宿主按屏幕大小算好。</summary>
+    public float ContentScale { get; set; } = 1;
 
-    public Action? SettingsRequested { get; set; }
+    /// <summary>打开主窗口；参数为页面标识，null 表示停留在当前页面。</summary>
+    public Action<string?>? OpenRequested { get; set; }
 
     public Action? TogglePauseRequested { get; set; }
+
+    /// <summary>按 Esc 关闭菜单。</summary>
+    public Action? DismissRequested { get; set; }
 
     public Action? DataDirRequested { get; set; }
 
@@ -38,11 +51,16 @@ public partial class TrayMenuView
         if (!Transparent) _opaque.Value = true;
         _counters.Value = AppServices.Live.Snapshot();
         _now.Value = DateTime.Now;
+        if (HostWindow?.Host is { } host) host.ContentScale = ContentScale;
+        _keyRoot = Root;
+        if (_keyRoot is not null) _keyRoot.Input.PreviewKeyDown += OnKeyDown;
         ThemeManager.AttachFromWindow(HostWindow);
         ThemeManager.Apply(Root, AppServices.Prefs.Theme);
         AppServices.Tick += OnTick;
         AppServices.Live.StatusChanged += OnStatusChanged;
         AppServices.Prefs.Changed += OnPrefsChanged;
+        AppServices.Game.Changed += OnGameChanged;
+        AppServices.Game.Refresh();
     }
 
     protected override void OnUnmount()
@@ -50,15 +68,23 @@ public partial class TrayMenuView
         AppServices.Tick -= OnTick;
         AppServices.Live.StatusChanged -= OnStatusChanged;
         AppServices.Prefs.Changed -= OnPrefsChanged;
+        AppServices.Game.Changed -= OnGameChanged;
+        if (_keyRoot is not null) _keyRoot.Input.PreviewKeyDown -= OnKeyDown;
+        _keyRoot = null;
         base.OnUnmount();
     }
 
     void OnTick()
     {
         _now.Value = DateTime.Now;
+        AppServices.Game.Refresh();
         TodayCounters snapshot = AppServices.Live.Snapshot();
         if (!snapshot.Equals(_counters.Value)) _counters.Value = snapshot;
     }
+
+    PlayerState? Player => _player.Value;
+
+    void OnGameChanged() => _player.Value = AppServices.Game.State;
 
     void OnStatusChanged() => _rev.Value++;
 
@@ -68,9 +94,14 @@ public partial class TrayMenuView
         _rev.Value++;
     });
 
-    void OnOpen() => OpenRequested?.Invoke();
+    void OnKeyDown(KeyEvent e)
+    {
+        if (e.PhysicalKey != PhysicalKey.Escape || DismissRequested is null) return;
+        e.PreventDefault();
+        DismissRequested();
+    }
 
-    void OnSettings() => SettingsRequested?.Invoke();
+    void Open(string? page) => OpenRequested?.Invoke(page);
 
     void OnTogglePause()
     {
@@ -98,13 +129,33 @@ public partial class TrayMenuView
 
     TodayCounters Counters => _counters.Value;
 
-    string RootClass() => Opaque
-        ? "kt-shell kt-tray-root kt-tray-root-opaque flex h-full w-full overflow-hidden"
-        : "kt-shell kt-tray-root flex h-full w-full overflow-hidden";
+    string RootClass()
+    {
+        _ = _rev.Value;
+        string cls = "kt-shell kt-tray-root flex h-full w-full overflow-hidden";
+        if (Opaque) cls += " kt-tray-root-opaque";
+        if (!AppServices.Prefs.Animations) cls += " no-motion";
+        return cls;
+    }
 
-    string PanelClass() => Opaque
-        ? "kt-tray-panel kt-tray-panel-opaque flex h-full w-full flex-col overflow-hidden"
-        : "kt-tray-panel flex h-full w-full flex-col overflow-hidden";
+    BattleState Battle => GameRules.BattleOf(GameRules.XpOf(Counters));
+
+    MonsterKind Foe => PixelSprites.Monster(Battle);
+
+    string SceneClass => Battle.IsBoss ? "kt-battle kt-tray-scene is-boss" : "kt-battle kt-tray-scene";
+
+    string HpClass => Battle.Hp * 4 <= Battle.MaxHp ? "kt-hp-fill is-low" : "kt-hp-fill";
+
+    static IReadOnlyList<NavItem> Slots => s_slots;
+
+    string XpText => Player is { } p ? $"{Fmt.Num(p.LevelXp)} / {Fmt.Num(p.LevelNeed)}" : "—";
+
+    IReadOnlyList<TrayStat> Stats =>
+    [
+        new("今日按键", Fmt.Compact(Counters.Keys), $"今日按键 {Fmt.Num(Counters.Keys)} 次，打开键盘页", "keyboard", AppIcons.Keyboard, "kt-fill-sea-light"),
+        new("今日点击", Fmt.Compact(Counters.Clicks), $"今日点击 {Fmt.Num(Counters.Clicks)} 次，打开鼠标页", "mouse", AppIcons.PointerClick, "kt-fill-gold-light"),
+        new("今日滚轮", Fmt.Compact(Counters.WheelSteps), $"今日滚轮 {Fmt.Num(Counters.WheelSteps)} 格，打开鼠标页", "mouse", AppIcons.Mouse, "kt-fill-coral-light"),
+    ];
 
     string StatusText
     {
@@ -118,27 +169,6 @@ public partial class TrayMenuView
 
     string ClockText => _now.Value.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    string DateText
-    {
-        get
-        {
-            DateTime now = _now.Value;
-            return Fmt.ShortDate(now) + " " + Fmt.Weekday(now);
-        }
-    }
-
-    string KeysText => Fmt.Compact(Counters.Keys);
-
-    string KeysTitle => "今日按键 " + Fmt.Num(Counters.Keys) + " 次";
-
-    string ClicksText => Fmt.Compact(Counters.Clicks);
-
-    string ClicksTitle => "今日点击 " + Fmt.Num(Counters.Clicks) + " 次";
-
-    string WheelText => Fmt.Compact(Counters.WheelSteps);
-
-    string WheelTitle => "今日滚轮 " + Fmt.Num(Counters.WheelSteps) + " 格";
-
     string PauseLabel => IsPausedNow ? "继续记录" : "暂停记录";
 
     SvgDocument PauseIcon => IsPausedNow ? AppIcons.Play : AppIcons.Pause;
@@ -148,22 +178,9 @@ public partial class TrayMenuView
         get
         {
             if (!CanTogglePause) return "记录状态异常时无法切换暂停";
-            return IsPausedNow ? "恢复记录" : "暂停记录";
+            _ = _rev.Value;
+            string? hotkey = AppServices.HotkeyRegistered ? Hotkeys.FormatText(AppServices.Prefs.Hotkey) : null;
+            return string.IsNullOrEmpty(hotkey) ? PauseLabel : $"{PauseLabel}（{hotkey}）";
         }
-    }
-
-    IReadOnlyList<string> HotkeyParts()
-    {
-        _ = _rev.Value;
-        if (!AppServices.HotkeyRegistered) return [];
-        string? text = Hotkeys.FormatText(AppServices.Prefs.Hotkey);
-        if (string.IsNullOrEmpty(text)) return [];
-        return text.Split(" + ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    }
-
-    static string KbdClass(string part)
-    {
-        bool modifier = part is "Ctrl" or "Alt" or "Option" or "Shift" or "Win" or "Cmd";
-        return modifier ? "kt-kbd kt-kbd-sm kt-kbd-mod" : "kt-kbd kt-kbd-sm";
     }
 }

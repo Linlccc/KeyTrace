@@ -4,33 +4,49 @@
 
 <h1 align="center">KeyTrace · 键鼠使用统计</h1>
 
-<p align="center">基于 <strong>AwAUI + .NET 11 + C# 15</strong> 的像素风键盘 / 鼠标使用统计桌面工具，支持 Windows、macOS 与 Linux</p>
+<p align="center">基于 <strong>AwAUI + .NET 11 + C# 15</strong> 的像素 RPG 风键盘 / 鼠标使用统计桌面工具，支持 Windows、macOS 与 Linux</p>
 
-KeyTrace 在后台记录按键、点击、滚轮与指针移动，生成今日实时、趋势、热力图与排行。数据只保存在本机 SQLite 数据库中，不联网、不上传；只记录按下了哪个键，不记录输入的文本、窗口标题或屏幕内容。
+KeyTrace 在后台记录按键、点击、滚轮与指针移动，生成趋势、热力图与排行；每次输入都会攻击怪物、积累经验，并推进等级、每日任务与成就。数据只保存在本机 SQLite 数据库中，不联网、不上传；只记录按下了哪个键，不记录输入的文本、窗口标题或屏幕内容。
 
 ## 界面截图
 
 | 界面 | 浅色 | 深色 |
 | --- | --- | --- |
-| 今日实时 | ![今日实时 · 浅色](docs/screenshots/live-light.png) | ![今日实时 · 深色](docs/screenshots/live-dark.png) |
-| 总览 | ![总览 · 浅色](docs/screenshots/dashboard-light.png) | ![总览 · 深色](docs/screenshots/dashboard-dark.png) |
-| 键盘热力图 | ![键盘热力图 · 浅色](docs/screenshots/keyboard-light.png) | ![键盘热力图 · 深色](docs/screenshots/keyboard-dark.png) |
-| 鼠标分析 | ![鼠标分析 · 浅色](docs/screenshots/mouse-light.png) | ![鼠标分析 · 深色](docs/screenshots/mouse-dark.png) |
-| 输入记录 | ![输入记录 · 浅色](docs/screenshots/history-light.png) | ![输入记录 · 深色](docs/screenshots/history-dark.png) |
+| 战斗 | ![战斗 · 浅色](docs/screenshots/live-light.png) | ![战斗 · 深色](docs/screenshots/live-dark.png) |
+| 角色 | ![角色 · 浅色](docs/screenshots/hero-light.png) | ![角色 · 深色](docs/screenshots/hero-dark.png) |
+| 战报 | ![战报 · 浅色](docs/screenshots/dashboard-light.png) | ![战报 · 深色](docs/screenshots/dashboard-dark.png) |
+| 键盘 | ![键盘 · 浅色](docs/screenshots/keyboard-light.png) | ![键盘 · 深色](docs/screenshots/keyboard-dark.png) |
+| 鼠标 | ![鼠标 · 浅色](docs/screenshots/mouse-light.png) | ![鼠标 · 深色](docs/screenshots/mouse-dark.png) |
+| 日志 | ![日志 · 浅色](docs/screenshots/history-light.png) | ![日志 · 深色](docs/screenshots/history-dark.png) |
 | 设置 | ![设置 · 浅色](docs/screenshots/settings-light.png) | ![设置 · 深色](docs/screenshots/settings-dark.png) |
 | 托盘菜单 | ![托盘菜单 · 浅色](docs/screenshots/tray-light.png) | ![托盘菜单 · 深色](docs/screenshots/tray-dark.png) |
 
 ## 功能
 
-- **今日实时**：实时点亮的 104 键键盘与鼠标、输入连击、最近输入，以及多显示器指针位置。
-- **总览**：按键 / 点击 / 滚轮 / 移动距离及环比、分时与每日趋势、活跃时长、连续活跃天数、常用按键。
-- **键盘热力图**：按使用频率着色，点击键帽查看单键详情，附按键与组合键排行。
-- **鼠标分析**：各按键点击分布、滚轮方向、移动距离与点击时段。
-- **输入记录**：分页浏览原始事件，可按类型筛选、搜索按键、定位到指定时间。
+- **战斗**：真实输入即攻击，带连击、伤害数字与首领；同屏实时点亮 104 键键盘与鼠标，并显示最近输入和多显示器指针位置。
+- **角色**：等级、称号、五项属性、每天更换的三个任务与 24 个成就，全部由输入统计推算。
+- **战报**：按键 / 点击 / 滚轮 / 移动距离及环比、分时与每日趋势、活跃时长、连续活跃天数、常用按键；卡片、排行与每日柱子都可点击，跳到对应详情。
+- **键盘**：按使用频率着色，点击键帽查看单键详情，附按键与组合键排行。
+- **鼠标**：各按键点击分布、滚轮方向、移动距离与点击时段。
+- **日志**：分页浏览原始事件，可按类型筛选、搜索按键、定位到指定时间。
 - **时间范围**：今天、昨天、近 7 天、近 30 天、本月或自定义日期。
 - **导出与备份**：汇总 CSV、完整 JSON、原始事件 CSV，以及数据库备份 / 恢复。
-- **后台运行**：托盘菜单、开机自启动、静默启动、全局快捷键暂停 / 继续、数据保留时长、排除指定应用（仅 Windows）。
-- **主题**：浅色、深色、跟随系统。
+- **后台运行**：托盘菜单（战况、今日数据、任务与页面入口）、开机自启动、静默启动、全局快捷键暂停 / 继续、数据保留时长、排除指定应用（仅 Windows）。
+- **主题与动效**：浅色（白天）、深色（夜晚）、跟随系统；动效可在设置中关闭，并遵循系统的“减弱动态效果”。
+- **界面缩放**：75% – 200%，超出当前屏幕的档位不提供，托盘菜单同步缩放。
+
+窗口内快捷键（按 `H` 可随时查看）：
+
+| 按键 | 作用 |
+| --- | --- |
+| `1` – `7` | 直接打开对应页面 |
+| `Q` / `E` | 上一页 / 下一页 |
+| `[` / `]` | 切换统计时间范围 |
+| `P` | 暂停 / 继续记录 |
+| `Ctrl`（macOS 为 `Cmd`）+ `+` / `-` / `0` | 放大、缩小界面，恢复 100% |
+| `H` / `Esc` | 打开、关闭操作说明 |
+
+经验口径：按键 1、点击 2、滚轮每格 1、指针每移动 1 米 1，完成每日任务另有奖励。超过保留时长的明细被清理后，仍保留每日合计与用过的按键，用于等级与成就；在设置中清空数据会一并重置。
 
 统计口径：活跃时长按分钟累计，连续无输入超过阈值（默认 5 分钟）视为空闲；移动距离按指针轨迹累计，以 96 DPI 换算为米；滚轮按“格”计数，触控板与高精度滚轮按累计滚动量折算，一次连续滚动合并为一条记录。
 
@@ -96,15 +112,19 @@ dotnet run --project tools/KeyTrace.Preview -- --page dashboard --theme light --
 
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `--page` | `live` | `live` / `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟像素桌面与任务栏上）/ `logo`（导出品牌图标）/ `iconpack`（导出安装包用的 `keytrace.ico` 与 `keytrace.icns`） |
+| `--page` | `live` | `live` / `hero` / `dashboard` / `keyboard` / `mouse` / `history` / `settings` / `tray`（自绘托盘菜单，叠放在模拟像素桌面与任务栏上）/ `logo`（导出品牌图标）/ `iconpack`（导出安装包用的 `keytrace.ico` 与 `keytrace.icns`） |
 | `--theme` | `light` | `light` / `dark` |
 | `--range` | `today` | `today` / `yesterday` / `7d` / `30d` / `month` / `custom` |
-| `--width` / `--height` | `1280` / `830` | 窗口尺寸（`tray` 默认 `720` / `560`） |
+| `--width` / `--height` | `1280` / `830` | 窗口尺寸（`tray` 默认 `720` / `600`） |
+| `--scale` | `100` | 界面缩放百分比 |
+| `--tab` | - | 打开设置页的指定栏目，如 `外观`、`关于` |
+| `--scroll` | `0` | 页面向下滚动的像素 |
 | `--frames` | `48` | 渲染帧数 |
 | `--out` | `{page}-{theme}.png` | 输出路径（`iconpack` 模式为输出目录） |
 | `--empty` | - | 使用空数据源展示空状态 |
 | `--paused` | - | 以暂停状态渲染 |
 | `--no-permission` | - | 以缺少辅助功能权限状态渲染（展示权限提示与设置页权限卡片） |
+| `--overlay` | - | `help` 打开操作说明，`toast` 触发升级、任务与成就通知 |
 | `--opaque` | - | 托盘菜单以不透明回退模式渲染（无透明边距） |
 | `--switch-theme` | - | 渲染中途切换到相反主题，验证运行时主题切换 |
 | `--size` | `512` | `logo` 模式输出尺寸（16–1024） |

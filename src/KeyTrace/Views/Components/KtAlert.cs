@@ -39,7 +39,7 @@ public sealed class KtAlert : Component
         {
             box.Children.Add(new Button
             {
-                Class = "kt-btn kt-btn-secondary kt-btn-sm shrink-0",
+                Class = "kt-btn kt-btn-sm shrink-0",
                 Children = [new Text(ActionLabel)],
                 OnClick = _ => OnAction?.Invoke(),
             });

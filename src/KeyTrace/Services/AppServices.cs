@@ -8,6 +8,7 @@ public static class AppServices
     static readonly LiveInputState s_live = new();
     static readonly RangeController s_range = new();
     static readonly AppPreferences s_prefs = new();
+    static readonly GameProgress s_game = new();
     static IStatsSource s_stats = new NullStatsSource();
     static StorageService? s_storage;
     static StorageProvider? s_storageProvider;
@@ -23,6 +24,9 @@ public static class AppServices
     public static RangeController Range => s_range;
 
     public static AppPreferences Prefs => s_prefs;
+
+    /// <summary>等级、每日任务与成就。</summary>
+    public static GameProgress Game => s_game;
 
     public static IStatsSource Stats => s_stats;
 
@@ -64,7 +68,7 @@ public static class AppServices
     /// <summary>主窗口可见性变化（隐藏到托盘 / 重新显示）。</summary>
     public static event Action? UiActiveChanged;
 
-    /// <summary>请求切换到指定页面（"dashboard" / "live" / "keyboard" / "mouse" / "history" / "settings"）。</summary>
+    /// <summary>请求切换到指定页面（"live" / "hero" / "dashboard" / "keyboard" / "mouse" / "history" / "settings"）。</summary>
     public static event Action<string>? NavigationRequested;
 
     public static void Configure(IStatsSource stats, Action<Action>? post, bool isDemo, StorageService? storage = null, StorageProvider? storageProvider = null)
@@ -76,6 +80,7 @@ public static class AppServices
         s_storageProvider = storageProvider;
         s_live.SetDispatcher(post);
         stats.DataChanged += RaiseDataChanged;
+        s_game.Attach(stats, s_live, Post);
     }
 
     public static void SetScreens(Screens? screens) => s_screens = screens;
@@ -160,6 +165,15 @@ public sealed class NullStatsSource : IStatsSource
         add { }
         remove { }
     }
+
+    public event Action? HistoryChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public Task<CareerHistory> QueryCareerAsync(DateOnly today, CancellationToken ct = default)
+        => Task.FromResult(CareerHistory.Empty);
 
     public Task<StatsSnapshot> QueryAsync(RangeSelection range, int idleGapMinutes = 5, CancellationToken ct = default)
         => Task.FromResult(StatsSnapshot.Empty(range.StartLocal, range.EndLocalExclusive, idleGapMinutes));
