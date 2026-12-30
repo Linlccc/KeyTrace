@@ -83,7 +83,7 @@ dotnet run --project tools/KeyTrace.Preview -- --page iconpack --out src/KeyTrac
 
 各目录下的 `check` 脚本会安装、启动并卸载，只在 CI 上使用。
 
-发布时改好版本号并推送对应标签（如 `v2.0.0`），`.github/workflows/package.yml` 会核对版本号、运行测试、打包并检查六个安装包，全部通过后创建带校验文件的 GitHub Release。改动打包文件的 PR 也会打包和检查，但不发布。下载说明在 `packaging/release-notes.md`。
+发布时改好版本号并推送对应标签（如 `v2.0.1`），`.github/workflows/package.yml` 会核对版本号、运行测试、打包并检查六个安装包，全部通过后创建带校验文件的 GitHub Release。改动打包文件的 PR 也会打包和检查，但不发布。下载说明在 `packaging/release-notes.md`。
 
 ### Linux 输入权限
 
