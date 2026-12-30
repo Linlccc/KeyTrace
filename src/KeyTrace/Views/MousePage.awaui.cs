@@ -285,7 +285,7 @@ public partial class MousePage
 
     static string HorizontalWheelText(StatsSnapshot snap)
         => snap.WheelHorizontalSteps > 0
-            ? $"横向滚轮：{Fmt.Num(snap.WheelHorizontalSteps)} 格 · {Fmt.Num(snap.WheelHorizontalEvents)} 次事件"
+            ? $"横向滚轮：{Fmt.Num(snap.WheelHorizontalSteps)} 格 · {Fmt.Num(snap.WheelHorizontalEvents)} 次滚动"
             : "横向滚轮：未检测到左右轻推操作";
 
     static IReadOnlyList<KtBarSeries> ClickHourSeries(StatsSnapshot snap)

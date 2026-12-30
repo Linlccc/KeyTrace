@@ -33,6 +33,7 @@ public sealed class RecordService : IDisposable
     readonly SemaphoreSlim _flushGate = new(1, 1);
     readonly WheelStepCounter _verticalWheel = new();
     readonly WheelStepCounter _horizontalWheel = new();
+    readonly WheelBurst _wheelBurst = new();
     readonly Dictionary<long, (double Distance, int Samples)> _movement = [];
     readonly HashSet<KeyCode> _pressedKeys = [];
     readonly HashSet<MouseButton> _pressedButtons = [];
@@ -289,6 +290,7 @@ public sealed class RecordService : IDisposable
                 _hasLastPos = false;
                 _verticalWheel.Reset();
                 _horizontalWheel.Reset();
+                Enqueue(_wheelBurst.Take());
             }
         }
     }
@@ -328,7 +330,7 @@ public sealed class RecordService : IDisposable
         if (!await _flushGate.WaitAsync(0).ConfigureAwait(false)) return;
         try
         {
-            await FlushCoreAsync().ConfigureAwait(false);
+            await FlushCoreAsync(includeActiveWheel: false).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -350,7 +352,7 @@ public sealed class RecordService : IDisposable
         try
         {
             TodayCounters counted = _live.Snapshot();
-            await FlushCoreAsync().ConfigureAwait(false);
+            await FlushCoreAsync(includeActiveWheel: true).ConfigureAwait(false);
             if (operation is not null) await operation().ConfigureAwait(false);
             _live.AdjustToday(counted, await _storage.QueryTodayTotalsAsync().ConfigureAwait(false));
         }
@@ -360,8 +362,11 @@ public sealed class RecordService : IDisposable
         }
     }
 
-    async Task FlushCoreAsync()
+    /// <param name="includeActiveWheel">是否连同仍在进行的滚动一起写入；定时写入时留到滚动结束，避免把一次滚动拆成两条。</param>
+    async Task FlushCoreAsync(bool includeActiveWheel)
     {
+        lock (_inputGate)
+            Enqueue(includeActiveWheel ? _wheelBurst.Take() : _wheelBurst.TakeIfIdle(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
         List<KeyEventRecord> keys = Drain(_keyQueue);
         List<MouseEventRecord> mouse = Drain(_mouseQueue);
         List<MovementBucket> movement = DrainMovement();
@@ -417,7 +422,12 @@ public sealed class RecordService : IDisposable
         KeyCode key = e.Data.KeyCode;
         if (key == KeyCode.VcUndefined) return;
         bool isRepeat;
-        lock (_inputGate) isRepeat = !_pressedKeys.Add(key);
+        lock (_inputGate)
+        {
+            isRepeat = !_pressedKeys.Add(key);
+            // 新的按下动作会结束当前滚动，保持事件流的先后顺序
+            if (!isRepeat) Enqueue(_wheelBurst.Take());
+        }
         _live.NotifyKeyState(key, true);
         if (isRepeat) return;
         _live.RecordKeyPress();
@@ -440,7 +450,11 @@ public sealed class RecordService : IDisposable
         MouseButton button = e.Data.Button;
         if (button == MouseButton.NoButton) return;
         bool isNew;
-        lock (_inputGate) isNew = _pressedButtons.Add(button);
+        lock (_inputGate)
+        {
+            isNew = _pressedButtons.Add(button);
+            if (isNew) Enqueue(_wheelBurst.Take());
+        }
         if (!isNew) return;
         _live.NotifyMouseButton(button, true);
         _live.RecordMouseClick();
@@ -463,6 +477,11 @@ public sealed class RecordService : IDisposable
         bool vertical = e.Data.Direction == MouseWheelScrollDirection.Vertical;
         int steps;
         lock (_inputGate) steps = (vertical ? _verticalWheel : _horizontalWheel).Add(WheelStepCounter.ToSteps(e.Data));
+        RecordWheelSteps(vertical, steps, e.Data.X, e.Data.Y, e.EventTime.ToUnixTimeMilliseconds());
+    }
+
+    internal void RecordWheelSteps(bool vertical, int steps, int x, int y, long timeMs)
+    {
         if (steps == 0) return;
         if (vertical)
         {
@@ -474,8 +493,13 @@ public sealed class RecordService : IDisposable
             // SharpHook 约定横向滚动正值向左、负值向右；存储侧统一为正值表示向右
             steps = -steps;
         }
-        _mouseQueue.Enqueue(new MouseEventRecord(e.EventTime.ToUnixTimeMilliseconds(),
-            vertical ? RecordType.Wheel : RecordType.HorizontalWheel, MouseButton.NoButton, e.Data.X, e.Data.Y, steps));
+        MouseEventRecord record = new(timeMs, vertical ? RecordType.Wheel : RecordType.HorizontalWheel, MouseButton.NoButton, x, y, steps);
+        lock (_inputGate) Enqueue(_wheelBurst.Add(record));
+    }
+
+    void Enqueue(MouseEventRecord? record)
+    {
+        if (record is { } value) _mouseQueue.Enqueue(value);
     }
 
     /// <summary>把一次指针位移换算为可记录的像素距离；零位移或异常跳变返回 0。</summary>
@@ -553,7 +577,7 @@ public sealed class RecordService : IDisposable
         bool entered = _flushGate.Wait(s_shutdownFlushTimeout);
         try
         {
-            FlushCoreAsync().GetAwaiter().GetResult();
+            FlushCoreAsync(includeActiveWheel: true).GetAwaiter().GetResult();
         }
         catch (Exception ex)
         {

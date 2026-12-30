@@ -236,7 +236,7 @@ public static class ExportService
         Row("按键次数", snap.KeyPresses, "次");
         Row("鼠标点击", snap.MouseClicks, "次");
         Row("滚轮格数", snap.WheelSteps, "格");
-        Row("滚轮事件", snap.WheelEvents, "次");
+        Row("滚轮滚动", snap.WheelEvents, "次");
         Row("横向滚轮格数", snap.WheelHorizontalSteps, "格");
         Row("鼠标移动距离", snap.MoveDistancePx, "px");
         Row("活跃时长", snap.ActiveMinutes, $"分钟（连续 {snap.IdleGapMinutes} 分钟无输入视为空闲）");

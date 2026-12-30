@@ -87,7 +87,7 @@ public sealed class ExportServiceTests : IDisposable
         Assert.Contains("按键次数,4,次", lines);
         Assert.Contains("鼠标点击,2,次", lines);
         Assert.Contains("滚轮格数,8,格", lines);
-        Assert.Contains("滚轮事件,2,次", lines);
+        Assert.Contains("滚轮滚动,2,次", lines);
         Assert.Contains("横向滚轮格数,1,格", lines);
         Assert.Contains("鼠标移动距离,1234.5,px", lines);
         Assert.Contains("活跃时长,30,分钟（连续 5 分钟无输入视为空闲）", lines);
