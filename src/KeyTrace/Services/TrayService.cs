@@ -18,10 +18,8 @@ public sealed class TrayService : IDisposable
     readonly TrayMenuHost _menu;
     readonly LiveInputState _live;
     readonly TrayCallbacks _callbacks;
-    readonly Bitmap _iconActive;
-    readonly Bitmap _iconPaused;
-    readonly Bitmap _iconWarning;
-    AppIconState _appliedState = AppIconState.Active;
+    readonly Dictionary<(AppIconState State, bool Template), Bitmap> _icons = [];
+    (AppIconState State, bool Template)? _applied;
     string? _lastTooltip;
     bool _disposed;
 
@@ -32,16 +30,13 @@ public sealed class TrayService : IDisposable
         _callbacks = callbacks;
         _menu = new TrayMenuHost(callbacks, platform);
 
-        _iconActive = AppIconFactory.CreateTrayIcon(AppIconState.Active);
-        _iconPaused = AppIconFactory.CreateTrayIcon(AppIconState.Paused);
-        _iconWarning = AppIconFactory.CreateTrayIcon(AppIconState.Warning);
-
-        _icon.Icon = _iconActive;
+        ApplyIcon(AppIconState.Active);
         _icon.Clicked += OnIconClicked;
         _icon.IsVisible = true;
 
         _live.StatusChanged += Refresh;
         AppServices.Tick += Refresh;
+        AppServices.Prefs.Changed += OnPrefsChanged;
         Refresh();
     }
 
@@ -83,15 +78,21 @@ public sealed class TrayService : IDisposable
 
     void ApplyIcon(AppIconState state)
     {
-        if (_appliedState == state) return;
-        _appliedState = state;
-        _icon.Icon = state switch
+        // 单色模板图标只有 macOS 菜单栏支持
+        MacStatusTrayIcon? mac = _icon as MacStatusTrayIcon;
+        var wanted = (state, Template: mac is not null && AppServices.Prefs.SystemTrayIcon);
+        if (_applied == wanted) return;
+        _applied = wanted;
+        if (!_icons.TryGetValue(wanted, out Bitmap? bitmap))
         {
-            AppIconState.Paused => _iconPaused,
-            AppIconState.Warning => _iconWarning,
-            _ => _iconActive,
-        };
+            bitmap = wanted.Template ? AppIconFactory.CreateTemplateTrayIcon(state) : AppIconFactory.CreateTrayIcon(state);
+            _icons[wanted] = bitmap;
+        }
+        if (mac is not null) mac.IsTemplate = wanted.Template;
+        _icon.Icon = bitmap;
     }
+
+    void OnPrefsChanged() => _callbacks.Post(Refresh);
 
     /// <summary>按实时状态更新图标与悬停提示（UI 线程）；内容未变时不触碰系统托盘。</summary>
     void Refresh()
@@ -117,12 +118,12 @@ public sealed class TrayService : IDisposable
         _disposed = true;
         _live.StatusChanged -= Refresh;
         AppServices.Tick -= Refresh;
+        AppServices.Prefs.Changed -= OnPrefsChanged;
         _icon.Clicked -= OnIconClicked;
         _menu.Dispose();
         _icon.IsVisible = false;
         _icon.Dispose();
-        _iconActive.Dispose();
-        _iconPaused.Dispose();
-        _iconWarning.Dispose();
+        foreach (Bitmap bitmap in _icons.Values) bitmap.Dispose();
+        _icons.Clear();
     }
 }

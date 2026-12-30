@@ -30,6 +30,9 @@ public sealed class AppPreferences
 
     public bool SilentStart { get; private set; }
 
+    /// <summary>macOS 菜单栏图标使用单色的系统风格，否则使用彩色像素图标。</summary>
+    public bool SystemTrayIcon { get; private set; }
+
     public RetentionOption Retention { get; private set; } = RetentionOption.Days180;
 
     /// <summary>全局快捷键（GlobalHotKeyGesture 格式，例如 Control+Alt+KeyP）；空字符串表示已禁用。</summary>
@@ -60,6 +63,7 @@ public sealed class AppPreferences
         if (store.ContainsKey("theme") && Enum.TryParse(store.GetString("theme", "System"), ignoreCase: true, out ThemeMode theme) && Enum.IsDefined(theme))
             Theme = theme;
         CloseToTray = store.GetBool("closeToTray", true);
+        SystemTrayIcon = store.GetBool("systemTrayIcon", false);
         SilentStart = store.GetBool("silentStart", false);
         if (store.ContainsKey("retentionDays") && Enum.IsDefined((RetentionOption)store.GetInt("retentionDays", 180)))
             Retention = (RetentionOption)store.GetInt("retentionDays", 180);
@@ -87,6 +91,8 @@ public sealed class AppPreferences
     public void SetTheme(ThemeMode mode) => Update(p => p.Theme = mode, s => s.SetString("theme", mode.ToString()));
 
     public void SetCloseToTray(bool value) => Update(p => p.CloseToTray = value, s => s.SetBool("closeToTray", value));
+
+    public void SetSystemTrayIcon(bool value) => Update(p => p.SystemTrayIcon = value, s => s.SetBool("systemTrayIcon", value));
 
     public void SetSilentStart(bool value) => Update(p => p.SilentStart = value, s => s.SetBool("silentStart", value));
 

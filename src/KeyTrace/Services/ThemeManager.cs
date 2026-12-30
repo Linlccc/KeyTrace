@@ -1,5 +1,6 @@
 using AwAUI.Platform;
 using AwAUI.UI;
+using KeyTrace.Native;
 using Microsoft.Win32;
 
 namespace KeyTrace.Services;
@@ -9,10 +10,10 @@ public static class ThemeManager
 {
     static IAppearancePreference? s_appearance;
 
-    /// <summary>系统深浅色偏好发生变化（来自 AwAUI <see cref="IAppearancePreference"/>）。</summary>
+    /// <summary>系统深浅色偏好发生变化（来自 <see cref="IAppearancePreference"/>）。</summary>
     public static event Action? SystemThemeChanged;
 
-    /// <summary>接入 AwAUI 系统外观偏好；传入 null 解除。</summary>
+    /// <summary>接入系统外观偏好；传入 null 解除。</summary>
     public static void AttachAppearance(IAppearancePreference? appearance)
     {
         if (ReferenceEquals(s_appearance, appearance)) return;
@@ -28,9 +29,15 @@ public static class ThemeManager
 
     static void OnPrefersDarkChanged(bool _) => SystemThemeChanged?.Invoke();
 
-    /// <summary>尝试接入挂载在窗口上的系统外观偏好（Windows / macOS）；窗口未提供特性时保留已有偏好。</summary>
+    /// <summary>接入系统外观偏好：macOS 直接观察 NSApplication，Windows 取自窗口；窗口未提供特性时保留已有偏好。</summary>
     public static void AttachFromWindow(Window? window)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            // 无头渲染没有 NSApplication 窗口，不跟随系统
+            if (window is not null) AttachAppearance(MacAppearance.Observe());
+            return;
+        }
         if (window?.Host?.Window.GetFeature<IAppearancePreference>() is { } appearance)
             AttachAppearance(appearance);
     }

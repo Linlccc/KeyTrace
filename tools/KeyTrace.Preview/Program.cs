@@ -183,7 +183,11 @@ internal static class Program
         bool badge = Has(args, "--badge");
         string output = Path.GetFullPath(Option(args, "--out") ?? "logo.png");
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-        using var bitmap = Bitmap.FromRgbaUnpremultiplied(AppIconFactory.RenderIconRgba(state, size, badge), new PixelSize(size, size));
+        bool mac = Has(args, "--mac"), template = Has(args, "--template");
+        if (template) size = 32;
+        using var bitmap = template
+            ? AppIconFactory.CreateTemplateTrayIcon(state)
+            : Bitmap.FromRgbaUnpremultiplied(mac ? MacAppIcon.Render(size) : AppIconFactory.RenderIconRgba(state, size, badge), new PixelSize(size, size));
         PngCodec.Save(bitmap, output);
         Console.WriteLine($"Wrote {output} ({size}x{size} px, page=logo, state={state}, badge={badge})");
         return 0;

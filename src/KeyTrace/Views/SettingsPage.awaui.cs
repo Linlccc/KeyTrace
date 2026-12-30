@@ -115,6 +115,8 @@ public partial class SettingsPage
 
     bool CloseToTray => Prefs.CloseToTray;
 
+    bool SystemTrayIcon => Prefs.SystemTrayIcon;
+
     bool RecordKeyboard => Prefs.RecordKeyboard;
 
     bool RecordMouse => Prefs.RecordMouse;
@@ -185,6 +187,8 @@ public partial class SettingsPage
     void OnAnimationsChanged(bool value) => AppServices.Prefs.SetAnimations(value);
 
     void OnCloseToTrayChanged(bool value) => AppServices.Prefs.SetCloseToTray(value);
+
+    void OnSystemTrayIconChanged(bool value) => AppServices.Prefs.SetSystemTrayIcon(value);
 
     void OnRecordKeyboardChanged(bool value)
     {
