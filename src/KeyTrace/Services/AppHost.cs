@@ -57,7 +57,7 @@ public static class AppHost
             AppLog.Warn("Querying screens failed: " + ex.Message);
             AppServices.SetScreens(null);
         }
-        // X11 / Wayland 通过平台服务暴露系统深浅色偏好；Windows / macOS 偏好挂在窗口上，由窗口挂载时接入
+        // X11 / Wayland 通过平台服务暴露系统深浅色偏好；Windows / macOS 由窗口挂载时接入
         if (platform.GetService<IAppearancePreference>() is { } appearance) ThemeManager.AttachAppearance(appearance);
     }
 
@@ -401,7 +401,7 @@ public static class AppHost
 
     static void AttachAppearance()
     {
-        // 接入 AwAUI 跨平台系统外观偏好（Windows / macOS 挂在窗口上，X11 / Wayland 已在 AttachPlatform 接入）
+        // 接入系统外观偏好（Windows / macOS 在窗口挂载时接入，X11 / Wayland 已在 AttachPlatform 接入）
         ThemeManager.AttachFromWindow(s_window);
     }
 
