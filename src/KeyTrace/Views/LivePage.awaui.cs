@@ -14,15 +14,11 @@ public partial class LivePage
 {
     const double UnitPx = 34;
     const double SectionGapPx = 12;
-    const double ComboGapSeconds = 1.5;
-    const int FeedLimit = 5;
+    const int FeedLimit = 6;
     const int HeldChipLimit = 8;
-    const double RadarMaxWidth = 560;
+    const double RadarMaxWidth = 380;
     const double RadarMaxHeight = 150;
 
-    static readonly IReadOnlyList<int> s_pips = [0, 1, 2, 3, 4, 5, 6, 7];
-
-    readonly State<TodayCounters> _counters = new(AppServices.Live.Snapshot());
     readonly State<int> _rev = new(0);
     readonly PointerTracker _tracker = new(RadarMaxWidth, RadarMaxHeight);
 
@@ -33,13 +29,12 @@ public partial class LivePage
     int _feedSeq;
     int _feedWheelSteps;
     DateTime _lastWheelAt = DateTime.MinValue;
-    int _combo;
-    int _bestCombo;
-    DateTime _lastComboAt = DateTime.MinValue;
 
     public StatsSnapshot? Snapshot { get; set; }
 
-    public bool Loading { get; set; }
+    public PlayerState? Player { get; set; }
+
+    public Action? OnOpenHero { get; set; }
 
     protected override void OnMount()
     {
@@ -48,11 +43,9 @@ public partial class LivePage
         AppServices.Live.MouseButtonChanged += OnMouseButtonChanged;
         AppServices.Live.WheelScrolled += OnWheelScrolled;
         AppServices.Live.StatusChanged += OnStatusChanged;
-        AppServices.Tick += OnTick;
 
         _heldKeyOrder.AddRange(AppServices.Live.HeldKeys());
         _heldButtonOrder.AddRange(AppServices.Live.HeldButtons());
-        _counters.Value = AppServices.Live.Snapshot();
 
         _tracker.Start();
         _rev.Value++;
@@ -65,23 +58,10 @@ public partial class LivePage
         AppServices.Live.MouseButtonChanged -= OnMouseButtonChanged;
         AppServices.Live.WheelScrolled -= OnWheelScrolled;
         AppServices.Live.StatusChanged -= OnStatusChanged;
-        AppServices.Tick -= OnTick;
         base.OnUnmount();
     }
 
     void OnStatusChanged() => _rev.Value++;
-
-    void OnTick()
-    {
-        if (!AppServices.IsUiActive) return;
-        _counters.Value = AppServices.Live.Snapshot();
-        if (_combo > 0 && (DateTime.Now - _lastComboAt).TotalSeconds > ComboGapSeconds)
-        {
-            _combo = 0;
-            _lastComboAt = DateTime.MinValue;
-            _rev.Value++;
-        }
-    }
 
     void OnKeyStateChanged(KeyCode key, bool pressed)
         => OnHeldChanged(_heldKeyOrder, key, pressed, "key", KeyCatalog.GetKeyName);
@@ -97,7 +77,7 @@ public partial class LivePage
             if (held.Contains(item)) return;
             held.Insert(0, item);
             AddFeed(kind, name(item) + " 按下");
-            RegisterCombo();
+            _rev.Value++;
         }
         else if (held.Remove(item))
         {
@@ -126,36 +106,6 @@ public partial class LivePage
         if (_feed.Count > FeedLimit) _feed.RemoveRange(FeedLimit, _feed.Count - FeedLimit);
     }
 
-    void RegisterCombo()
-    {
-        DateTime now = DateTime.Now;
-        _combo = _lastComboAt != DateTime.MinValue && (now - _lastComboAt).TotalSeconds <= ComboGapSeconds ? _combo + 1 : 1;
-        if (_combo > _bestCombo) _bestCombo = _combo;
-        _lastComboAt = now;
-        _rev.Value++;
-    }
-
-    // ============ 读数 ============
-
-    TodayCounters Counters => _counters.Value;
-
-    (string Value, string Unit) Distance => Fmt.Distance(Counters.DistancePx);
-
-    // ============ 实时状态 ============
-
-    RecordingStatus LiveStatus => AppServices.Live.Status;
-
-    string LiveBadgeText => LiveStatus switch
-    {
-        RecordingStatus.Running => "LIVE",
-        RecordingStatus.Paused => "PAUSE",
-        RecordingStatus.NoPermission => "NO AUTH",
-        RecordingStatus.Error => "ERROR",
-        _ => "BOOT",
-    };
-
-    string LiveStatusTitle => AppServices.Live.StatusTitle;
-
     // ============ 键盘 ============
 
     ElementNode RenderCap(KeyCap cap)
@@ -177,21 +127,6 @@ public partial class LivePage
         return _heldButtonOrder.Contains(button) ? baseClass + " is-down" : baseClass;
     }
 
-    // ============ 连击 ============
-
-    string ComboValueText => "×" + _combo.ToString(CultureInfo.InvariantCulture);
-
-    string ComboClass => _combo > 0 ? "kt-live-combo-value is-hot" : "kt-live-combo-value";
-
-    string BestComboText => "最佳 ×" + _bestCombo.ToString(CultureInfo.InvariantCulture);
-
-    string ComboHint => _combo > 0 ? "连击中 · 停手 1.5 秒清零" : "1.5 秒内连续输入累计";
-
-    string ComboPipClass(int index)
-    {
-        return index < Math.Min(_combo, s_pips.Count) ? "kt-live-pip is-on" : "kt-live-pip";
-    }
-
     // ============ 当前按住 ============
 
     int HeldCount => _heldKeyOrder.Count + _heldButtonOrder.Count;
@@ -201,7 +136,7 @@ public partial class LivePage
         get
         {
             int total = _heldKeyOrder.Count + _heldButtonOrder.Count;
-            return total > 0 ? "HELD " + total.ToString(CultureInfo.InvariantCulture) : "HELD";
+            return total > 0 ? "共 " + total.ToString(CultureInfo.InvariantCulture) + " 个" : "无";
         }
     }
 
@@ -230,17 +165,6 @@ public partial class LivePage
     static string HeldChipClass(LiveHeldChip chip)
         => chip.IsMore ? "kt-live-chip kt-live-chip-more" : chip.IsMouse ? "kt-live-chip kt-live-chip-mouse" : "kt-live-chip kt-live-chip-key";
 
-    string HeldFootText
-    {
-        get
-        {
-            int keys = _heldKeyOrder.Count;
-            int buttons = _heldButtonOrder.Count;
-            if (keys + buttons == 0) return "等待按下键盘或鼠标";
-            return keys.ToString(CultureInfo.InvariantCulture) + " 个按键 · " + buttons.ToString(CultureInfo.InvariantCulture) + " 个鼠标键";
-        }
-    }
-
     // ============ 最近输入 ============
 
     IReadOnlyList<LiveFeedItem> FeedItems => _feed;
@@ -256,34 +180,15 @@ public partial class LivePage
 
     ScreenMap.Layout? Map => _tracker.Map;
 
-    string PointerXText => Map is { OnScreen: true } map ? Fmt.Num((long)Math.Round(map.GlobalX)) : "—";
-
-    string PointerYText => Map is { OnScreen: true } map ? Fmt.Num((long)Math.Round(map.GlobalY)) : "—";
-
-    string PointerScreenText
-    {
-        get
-        {
-            if (Map is { OnScreen: true, Active: { } cell }) return cell.Label + (cell.IsPrimary ? " · 主屏" : "");
-            return "—";
-        }
-    }
-
     string PointerRegionText => Map is { OnScreen: true } map ? map.Region : "—";
 
     string PointerRatioText => Map is { OnScreen: true } map ? Percent(map.RatioX) + " · " + Percent(map.RatioY) : "—";
 
+    string PointerScreenText => Map is { OnScreen: true, Active: { } cell } ? cell.Label + (cell.IsPrimary ? " · 主屏" : "") : "—";
+
     string PointerSpecText => Map is { OnScreen: true, Active: { } cell } ? cell.Resolution : "—";
 
-    string PointerNote
-    {
-        get
-        {
-            if (Map is not { } map) return "无法获取本机显示器信息";
-            if (map.OnScreen) return "共 " + map.Cells.Count.ToString(CultureInfo.InvariantCulture) + " 块显示器 · 逻辑像素";
-            return map.HasPointer ? "指针不在显示器范围内" : PointerTracker.IdleHint;
-        }
-    }
+    string PointerNote => Map is { OnScreen: false, HasPointer: false } ? PointerTracker.IdleHint : "";
 
     string RadarInfoText
     {
@@ -305,19 +210,11 @@ public partial class LivePage
         }
     }
 
-    string RadarMetaText
-    {
-        get
-        {
-            if (Map is not { } map) return "";
-            if (map.OnScreen && map.Active is { } active) return active.Label + " · " + map.Region;
-            return map.Cells.Count.ToString(CultureInfo.InvariantCulture) + " 块显示器";
-        }
-    }
-
     static string Percent(double ratio) => ((int)Math.Round(ratio * 100)).ToString(CultureInfo.InvariantCulture) + "%";
 
     // ============ 今日主力 ============
+
+    KeyCount? TopKey => Snapshot?.TopKey;
 
     string TopButtonText
     {
@@ -334,8 +231,4 @@ public partial class LivePage
     string ApmText => Snapshot is { } snap ? Fmt.PerMinute(snap.KeyPresses + snap.MouseClicks, snap.ActiveMinutes) + " 次/分" : "—";
 
     string PeakHourText => Snapshot is { PeakHour: { } peak } ? Fmt.HourRange(peak.Hour) : "—";
-
-    string StreakText => Snapshot is { } snap ? snap.StreakDays.ToString(CultureInfo.InvariantCulture) + " 天" : "—";
-
-    string LoadoutFoot => Snapshot is { } snap ? "今日共 " + Fmt.Compact(snap.KeyPresses + snap.MouseClicks) + " 次输入" : "暂无统计数据";
 }

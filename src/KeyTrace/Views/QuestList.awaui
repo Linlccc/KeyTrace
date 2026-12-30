@@ -1,0 +1,25 @@
+<div class="kt-quests">
+    @foreach (var quest in Quests)
+    {
+        <div @key="quest.Quest.Metric" class="@(quest.Done ? "kt-quest is-done" : "kt-quest")">
+            <div class="kt-quest-mark">
+                <Icon Document="@(quest.Done ? AppIcons.Check : AppIcons.Star)" Size="16px" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                    <text class="kt-text-strong truncate">@quest.Quest.Name</text>
+                    <text class="kt-quest-reward">+@quest.Quest.Reward 经验</text>
+                </div>
+                <text class="kt-text-muted truncate">@quest.Quest.Goal</text>
+                <div class="flex items-center gap-2">
+                    <div class="kt-bar-track min-w-0 flex-1"><div class="kt-bar-fill-gold" style="@ViewText.WidthStyle(Math.Min(quest.Value, quest.Quest.Target), quest.Quest.Target)"></div></div>
+                    <text class="kt-text-muted shrink-0">@(quest.Done ? "已完成" : Fmt.Pct(quest.Value, quest.Quest.Target))</text>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    public IReadOnlyList<QuestState> Quests { get; set; } = [];
+}

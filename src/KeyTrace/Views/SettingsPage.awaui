@@ -1,4 +1,15 @@
-<div class="flex flex-col gap-4">
+<div @ref="_pageRef" class="kt-options">
+    <div class="kt-panel kt-options-menu" role="tablist">
+        @foreach (var tab in s_tabs)
+        {
+            <Button @key="tab.Id" class="@(tab.Id == _tab.Value ? "kt-option is-active" : "kt-option")" role="tab" aria-selected="@(tab.Id == _tab.Value ? "true" : "false")" @onclick="() => SelectTab(tab.Id)">
+                <text class="kt-option-cursor">▶</text>
+                <Icon Document="@tab.Icon" Size="16px" />
+                <text>@tab.Label</text>
+            </Button>
+        }
+    </div>
+    <div @key="_tab.Value" class="kt-options-body">
     @if (_notice.Value is { Text: { Length: > 0 } notice, Tone: var noticeTone })
     {
         <KtAlert Tone="@noticeTone" Title="@notice" Dismissible="true" OnDismiss="DismissNotice" />
@@ -13,7 +24,7 @@
                     <Icon Document="@AppIcons.Shield" Size="16px" />
                     <text>打开系统设置</text>
                 </Button>
-                <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OnRecheckPermission">
+                <Button class="kt-btn kt-btn-sm" @onclick="OnRecheckPermission">
                     <Icon Document="@AppIcons.Refresh" Size="16px" />
                     <text>重新检测权限</text>
                 </Button>
@@ -21,6 +32,8 @@
         </div>
     }
 
+    @if (_tab.Value == "general")
+    {
     <div class="kt-panel">
         <PanelHead Icon="@AppIcons.Power" Title="启动与托盘" Desc="控制应用的启动方式与后台驻留行为" />
         <div class="kt-divided">
@@ -35,7 +48,10 @@
             </SettingRow>
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "record")
+    {
     <div class="kt-panel">
         <PanelHead Icon="@AppIcons.Sliders" Title="记录" Desc="暂停控制、全局快捷键、采集范围与数据保留策略">
             <div class="@KtStyles.Tag(RecordingBadgeTone)"><text>@Live.StatusTitle</text></div>
@@ -76,11 +92,11 @@
                         <text class="shrink-0 kt-text-soft">@HotkeyActionText()</text>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="ResetHotkeyToDefault">
+                        <Button class="kt-btn kt-btn-sm" @onclick="ResetHotkeyToDefault">
                             <Icon Document="@AppIcons.Refresh" Size="16px" />
                             <text>恢复默认</text>
                         </Button>
-                        <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@(HotkeyDisabled || HotkeyCapturing)" @onclick="DisableHotkey">
+                        <Button class="kt-btn kt-btn-sm" Disabled="@(HotkeyDisabled || HotkeyCapturing)" @onclick="DisableHotkey">
                             <Icon Document="@AppIcons.KeyboardOff" Size="16px" />
                             <text>禁用快捷键</text>
                         </Button>
@@ -98,12 +114,15 @@
             <SettingRow Title="记录鼠标事件" Desc="关闭后不再统计点击、滚轮与移动距离，已有历史数据保持不变">
                 <KtSwitch Checked="@RecordMouse" CheckedChanged="OnRecordMouseChanged" />
             </SettingRow>
-            <SettingRow Title="数据保留时长" Desc="超过保留期限的历史记录会在启动后自动清理">
+            <SettingRow Title="数据保留时长" Desc="超过期限的明细会自动清理，只保留每日合计与用过的按键，用于等级和成就">
                 <KtChipGroup Options="@RetentionOptions" Value="@RetentionValue" ValueChanged="OnRetentionValueChanged" />
             </SettingRow>
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "privacy")
+    {
     <div class="kt-panel">
         <PanelHead Icon="@AppIcons.Shield" Title="隐私与排除应用" Desc="切到指定应用时自动暂停记录，避免采集密码管理器等敏感窗口" />
         <div class="kt-divided">
@@ -133,7 +152,7 @@
                             <div class="min-w-[220px] max-w-[360px] flex-1">
                                 <KtInput Value="@ExcludedInput" ValueChanged="OnExcludedInputChanged" Placeholder="输入进程名，例如 chrome.exe" OnSubmit="OnExcludedSubmit" />
                             </div>
-                            <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="AddExcluded">
+                            <Button class="kt-btn kt-btn-sm" @onclick="AddExcluded">
                                 <Icon Document="@AppIcons.Plus" Size="16px" />
                                 <text>添加</text>
                             </Button>
@@ -158,9 +177,12 @@
             }
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "look")
+    {
     <div class="kt-panel">
-        <PanelHead Icon="@AppIcons.Palette" Title="外观" Desc="界面主题与配色风格" />
+        <PanelHead Icon="@AppIcons.Palette" Title="外观" Desc="主题、界面缩放与动效" />
         <div class="flex flex-col gap-3">
             <div class="flex min-w-0 flex-col gap-1">
                 <text class="kt-setting-title">主题</text>
@@ -197,30 +219,39 @@
                     </Button>
                 }
             </div>
+            <SettingRow Title="界面缩放" Desc="@ScaleDesc" Stacked="true">
+                <KtChipGroup Options="@ScaleOptions" Value="@ScaleValue" ValueChanged="OnScaleChanged" />
+            </SettingRow>
+            <SettingRow Title="界面动效" Desc="战斗、弹跳与场景移动等动画；系统开启“减弱动态效果”时会自动停用">
+                <KtSwitch Checked="@Animations" CheckedChanged="OnAnimationsChanged" />
+            </SettingRow>
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "data")
+    {
     <div class="kt-panel">
         <PanelHead Icon="@AppIcons.Database" Title="导出与备份" Desc="导出统计报表与原始事件，或备份 / 恢复本地数据库" />
         <div class="kt-divided">
             <SettingRow Title="导出统计报表" Desc="@($"按当前时间范围（{RangeLabel}）导出汇总数据：CSV 适合表格查看，JSON 包含全部分布、排行与排行明细")">
-                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(false)">
+                <Button class="kt-btn kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(false)">
                     <Icon Document="@AppIcons.Download" Size="16px" />
                     <text>汇总 CSV</text>
                 </Button>
-                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(true)">
+                <Button class="kt-btn kt-btn-sm" Disabled="@IoDisabled" @onclick="() => ExportSummary(true)">
                     <Icon Document="@AppIcons.Download" Size="16px" />
                     <text>完整 JSON</text>
                 </Button>
             </SettingRow>
             <SettingRow Title="导出原始事件" Desc="@($"按当前时间范围（{RangeLabel}）导出全部键盘、鼠标与滚轮事件明细为 CSV 文件")">
-                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="ExportEvents">
+                <Button class="kt-btn kt-btn-sm" Disabled="@IoDisabled" @onclick="ExportEvents">
                     <Icon Document="@AppIcons.Download" Size="16px" />
                     <text>事件 CSV</text>
                 </Button>
             </SettingRow>
             <SettingRow Title="备份与恢复数据库" Desc="备份会生成与当前数据库一致的完整快照；恢复会用所选备份覆盖当前全部数据，恢复前请先做好备份">
-                <Button class="kt-btn kt-btn-secondary kt-btn-sm" Disabled="@IoDisabled" @onclick="Backup">
+                <Button class="kt-btn kt-btn-sm" Disabled="@IoDisabled" @onclick="Backup">
                     <Icon Document="@AppIcons.Upload" Size="16px" />
                     <text>备份数据库…</text>
                 </Button>
@@ -235,18 +266,21 @@
             }
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "data")
+    {
     <div class="kt-panel">
         <PanelHead Icon="@AppIcons.HardDrive" Title="数据与存储" Desc="本地存储位置、数据规模与清理" />
         <div class="kt-divided">
             <SettingRow Title="数据存储位置" Desc="所有统计数据保存在本机 SQLite 数据库中，不联网、不上传" Stacked="true">
                 <div class="kt-subcard flex flex-wrap items-center gap-2">
                     <text class="min-w-[200px] flex-1 truncate kt-text-soft" title="@AppServices.DataDir">@AppServices.DataDir</text>
-                    <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OpenDataDir">
+                    <Button class="kt-btn kt-btn-sm" @onclick="OpenDataDir">
                         <Icon Document="@AppIcons.FolderOpen" Size="16px" />
                         <text>打开目录</text>
                     </Button>
-                    <Button class="kt-btn kt-btn-secondary kt-btn-sm" @onclick="OnRefreshStorage">
+                    <Button class="kt-btn kt-btn-sm" @onclick="OnRefreshStorage">
                         <Icon Document="@AppIcons.Refresh" Size="16px" />
                         <text>刷新</text>
                     </Button>
@@ -272,7 +306,7 @@
                     </div>
                 </div>
             </SettingRow>
-            <SettingRow Title="清空全部记录" Desc="删除数据库中的全部按键、鼠标与移动记录，此操作无法撤销">
+            <SettingRow Title="清空全部记录" Desc="删除全部按键、鼠标与移动记录，等级与成就也会重置，此操作无法撤销">
                 <Button class="@ClearButtonClass" Disabled="@_clearBusy.Value" @onclick="OnClearClick">
                     <Icon Document="@AppIcons.Trash" Size="16px" />
                     <text>@ClearButtonText()</text>
@@ -280,25 +314,49 @@
             </SettingRow>
         </div>
     </div>
+    }
 
+    @if (_tab.Value == "about")
+    {
     <div class="kt-panel">
-        <div class="kt-panel-head">
-            <div class="kt-brand-tile flex size-9 shrink-0 items-center justify-center">
-                <Icon Document="@AppIcons.LogoMark" Size="32px" />
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <text class="kt-panel-title">关于 KeyTrace</text>
-                <text class="kt-panel-desc">轻量、纯本地的键盘与鼠标使用统计工具</text>
-            </div>
+        <PanelHead Icon="@AppIcons.Info" Title="关于" Desc="程序信息与反馈渠道">
             @if (AppServices.IsDemo)
             {
-                <div class="@KtStyles.Tag(KtTone.Warning) ml-auto shrink-0"><text>演示数据</text></div>
+                <div class="@KtStyles.Tag(KtTone.Warning)"><text>演示数据</text></div>
             }
+        </PanelHead>
+        <div class="flex items-center gap-4">
+            <div class="kt-brand-tile flex size-16 shrink-0 items-center justify-center">
+                <Icon Document="@AppIcons.LogoMark" Size="48px" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+                <div class="flex items-center gap-2">
+                    <text class="kt-about-name">@AppConstants.AppName</text>
+                    <text class="kt-level-badge">@AppVersionText</text>
+                </div>
+                <text class="kt-text-soft">统计键盘与鼠标的使用情况，并把每次输入变成一场像素冒险。</text>
+            </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
-            <StatCell Label="版本" Value="@AppVersionText" />
-            <StatCell Label="技术栈" Value=".NET 11 · C# 15 · AwAUI" />
-            <StatCell Label="数据存储" Value="SQLite 本地数据库" />
+            <StatCell Label="运行系统" Value="@SystemText" />
+            <StatCell Label="作者" Value="@AppConstants.Author" />
+            <StatCell Label="许可协议" Value="@(AppConstants.License + " 开源")" />
         </div>
+        <div class="kt-divided">
+            <SettingRow Title="项目主页" Desc="@AppConstants.HomepageUrl">
+                <Button class="kt-btn kt-btn-sm" @onclick="() => OpenUrl(AppConstants.HomepageUrl)"><text>打开主页</text></Button>
+            </SettingRow>
+            <SettingRow Title="新版本" Desc="查看更新内容并下载最新版本">
+                <Button class="kt-btn kt-btn-sm" @onclick="() => OpenUrl(AppConstants.ReleasesUrl)"><text>查看版本</text></Button>
+            </SettingRow>
+            <SettingRow Title="问题反馈" Desc="遇到问题或有建议，可在 GitHub 提交">
+                <Button class="kt-btn kt-btn-sm" @onclick="() => OpenUrl(AppConstants.IssuesUrl)"><text>提交反馈</text></Button>
+            </SettingRow>
+            <SettingRow Title="你的数据" Desc="全部保存在本机，不联网、不上传，也不记录输入的文字内容">
+                <Button class="kt-btn kt-btn-sm" @onclick="OpenDataDir"><text>打开目录</text></Button>
+            </SettingRow>
+        </div>
+    </div>
+    }
     </div>
 </div>

@@ -6,8 +6,7 @@ namespace KeyTrace.Services;
 
 public sealed record TrayCallbacks(
     Action<Action> Post,
-    Action Open,
-    Action OpenSettings,
+    Action<string?> OpenPage,
     Action TogglePause,
     Action OpenDataDir,
     Action Exit);

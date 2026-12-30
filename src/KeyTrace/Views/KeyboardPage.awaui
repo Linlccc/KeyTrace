@@ -14,10 +14,10 @@ else
 {
     <div class="flex flex-col gap-4">
         <div class="grid grid-cols-4 gap-4">
-            <StatCard Index="01" Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
-            <StatCard Index="02" Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
-            <StatCard Index="03" Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
-            <StatCard Index="04" Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
+            <StatCard Label="按键总次数" Value="@KeysValue(snap)" Icon="@AppIcons.Keyboard" />
+            <StatCard Label="已使用按键" Value="@UsedValue(snap)" Icon="@AppIcons.CircleCheck" />
+            <StatCard Label="最常用按键" Value="@TopKeyValue(snap)" Icon="@AppIcons.Trophy" />
+            <StatCard Label="平均频率" Value="@FreqValue(snap)" Icon="@AppIcons.Zap" />
         </div>
 
         <div class="kt-panel">
@@ -32,29 +32,16 @@ else
 
         <div class="grid grid-cols-2 items-stretch gap-4">
             <div class="kt-panel">
-                <PanelHead Icon="@AppIcons.Trophy" Title="按键排行" Desc="@($"按下次数最多的 Top {TopKeys.Count}")">
+                <PanelHead Icon="@AppIcons.Trophy" Title="按键排行" Desc="点击任意一行，在键盘上定位">
                     <text class="shrink-0 kt-text-muted">共使用 @snap.UsedKeyCount 个按键</text>
                 </PanelHead>
-                @if (TopKeys.Count == 0)
+                @if (snap.Keys.Count == 0)
                 {
                     <text class="kt-text-muted">暂无按键记录</text>
                 }
                 else
                 {
-                    <div class="flex flex-col gap-2">
-                        @foreach (var rank in TopKeys)
-                        {
-                            <div @key="rank.Item.Key" class="flex items-center gap-2">
-                                <div class="@ViewText.RankBadge(rank.Rank)"><text>@rank.Rank</text></div>
-                                <text class="w-[96px] shrink-0 truncate kt-text-strong">@KeyCatalog.GetKeyName(rank.Item.Key)</text>
-                                <div class="kt-bar-track min-w-0 flex-1">
-                                    <div class="kt-bar-fill" style="@ViewText.WidthStyle(rank.Item.Count, snap.MaxKeyCount)"></div>
-                                </div>
-                                <text class="w-14 shrink-0 text-right kt-text-strong">@Fmt.Compact(rank.Item.Count)</text>
-                                <text class="w-11 shrink-0 text-right kt-text-muted">@Fmt.Pct(rank.Item.Count, snap.KeyPresses)</text>
-                            </div>
-                        }
-                    </div>
+                    <KeyRankList Snapshot="@snap" Limit="TopKeyCount" SelectedKey="@ActiveKey" OnSelect="SelectKey" />
                 }
             </div>
 

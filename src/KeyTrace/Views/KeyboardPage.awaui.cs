@@ -28,9 +28,13 @@ public partial class KeyboardPage
 
     public bool Loading { get; set; }
 
+    /// <summary>打开页面时预先选中的按键。</summary>
+    public KeyCode? InitialKey { get; set; }
+
     protected override void OnMount()
     {
         base.OnMount();
+        _selected.Value = InitialKey;
         _pressed.UnionWith(AppServices.Live.HeldKeys());
         _pressedRev.Value++;
         AppServices.Live.KeyStateChanged += OnKeyStateChanged;
@@ -69,8 +73,6 @@ public partial class KeyboardPage
         _counts = counts;
         _ranks = ranks;
     }
-
-    IReadOnlyList<RankedKey> TopKeys => Snapshot is { } snap ? ViewText.TopKeys(snap, TopKeyCount) : [];
 
     IReadOnlyList<RankedCombo> Combos
     {

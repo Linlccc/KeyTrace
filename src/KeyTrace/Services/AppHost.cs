@@ -128,8 +128,7 @@ public static class AppHost
         if (s_tray is not null || s_shuttingDown || s_platform is null) return;
         s_tray = TrayService.TryCreate(s_platform, AppServices.Live, new TrayCallbacks(
             Post: PostToUi,
-            Open: () => ShowMainWindow(null),
-            OpenSettings: () => ShowMainWindow("settings"),
+            OpenPage: ShowMainWindow,
             TogglePause: AppServices.TogglePause,
             OpenDataDir: OpenDataDir,
             Exit: Exit));
@@ -278,7 +277,28 @@ public static class AppHost
             _ = LaunchFolderAsync(launcher, dir);
             return;
         }
-        OpenFolderWithShell(dir);
+        OpenWithShell(dir);
+    }
+
+    /// <summary>用系统默认浏览器打开网页。</summary>
+    public static void OpenUrl(string url)
+    {
+        Launcher? launcher = s_platform?.Launcher;
+        if (launcher is { IsSupported: true }) _ = LaunchUrlAsync(launcher, url);
+        else OpenWithShell(url);
+    }
+
+    static async Task LaunchUrlAsync(Launcher launcher, string url)
+    {
+        try
+        {
+            if (await launcher.LaunchUriAsync(new Uri(url)).ConfigureAwait(false)) return;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Opening link via AwAUI Launcher failed: " + ex.Message);
+        }
+        OpenWithShell(url);
     }
 
     static async Task LaunchFolderAsync(Launcher launcher, string dir)
@@ -292,18 +312,18 @@ public static class AppHost
         {
             AppLog.Warn("Opening data directory via AwAUI Launcher failed: " + ex.Message);
         }
-        OpenFolderWithShell(dir);
+        OpenWithShell(dir);
     }
 
-    static void OpenFolderWithShell(string dir)
+    static void OpenWithShell(string target)
     {
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+            Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            AppLog.Warn("Opening data directory failed: " + ex.Message);
+            AppLog.Warn("Opening with the system shell failed: " + ex.Message);
         }
     }
 
@@ -339,12 +359,15 @@ public static class AppHost
 
     static Window CreateMainWindow()
     {
+        // 界面缩放由 MainView 挂载时应用，这里只按缩放后的大小创建窗口
+        Rect? workArea = UiScale.WorkAreaOf(null);
+        float scale = UiScale.Effective(AppServices.Prefs.UiScale, workArea) / 100f;
         Window window = new(new WindowOptions
         {
             Title = "KeyTrace · 键鼠使用统计",
-            Size = new Size(1280, 830),
-            MinWidth = 1180,
-            MinHeight = 720,
+            Size = UiScale.InitialSize(AppServices.Prefs.UiScale, workArea),
+            MinWidth = UiScale.MinWidth * scale,
+            MinHeight = UiScale.MinHeight * scale,
             Decorations = WindowDecorations.ExtendClientArea,
             CornerPreference = WindowCornerPreference.None,
             BorderColor = Color.Transparent,

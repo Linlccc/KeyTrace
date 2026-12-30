@@ -1,0 +1,147 @@
+@if (Player is not { } player)
+{
+    <div class="kt-panel items-center justify-center py-16">
+        <text class="kt-text-muted">正在读取存档…</text>
+    </div>
+}
+else
+{
+    <div class="kt-hero-grid">
+        <div class="kt-panel kt-hero-card">
+            <div class="kt-hero-stage">
+                <div class="kt-battle-ground"></div>
+                <div class="kt-hero-sprite"><Icon Document="@PixelSprites.Hero(player.Level)" Size="128px" /></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <text class="kt-hero-title">@player.Title</text>
+                <text class="kt-level-badge">Lv.@player.Level</text>
+            </div>
+            <div class="kt-xp-track kt-xp-track-lg"><div class="kt-xp-fill" style="@ViewText.WidthStyle(player.LevelXp, player.LevelNeed)"></div></div>
+            <div class="flex items-center justify-between gap-2">
+                <text class="kt-text-muted">距离 Lv.@(player.Level + 1) 还差 @Fmt.Num(player.LevelNeed - player.LevelXp) 经验</text>
+                <text class="kt-text-strong">今日 +@Fmt.Num(player.TodayXp)</text>
+            </div>
+            <div class="flex flex-col gap-2">
+                @foreach (var item in player.Attributes)
+                {
+                    <div @key="item.Name" class="kt-attr" title="@($"{item.Name}：由{item.Source}换算")">
+                        <text class="kt-attr-name">@item.Name</text>
+                        <div class="kt-bar-track min-w-0 flex-1"><div class="kt-bar-fill-alt" style="@ViewText.WidthStyle(item.Value, 99)"></div></div>
+                        <text class="kt-attr-value">@item.Value</text>
+                        <text class="kt-text-muted w-[52px] shrink-0 text-right">@item.Source</text>
+                    </div>
+                }
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <StatCell Label="累计经验" Value="@Fmt.Num(player.TotalXp)" />
+                <StatCell Label="活跃天数" Value="@(player.ActiveDays + " 天")" />
+            </div>
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-5">
+            <div class="kt-panel">
+                <PanelHead Icon="@AppIcons.Star" Title="每日任务" Desc="每天零点更换，完成后自动获得经验">
+                    <text>@player.QuestsDone / @player.Quests.Count</text>
+                </PanelHead>
+                <div class="kt-quests-row"><QuestList Quests="@player.Quests" /></div>
+            </div>
+
+            <div class="kt-panel">
+                <PanelHead Icon="@AppIcons.Trophy" Title="成就" Desc="选择徽章查看达成条件与进度">
+                    <KtChipGroup Options="@s_filters" Value="@_filter.Value" ValueChanged="SelectFilter" />
+                </PanelHead>
+                <div class="kt-badges">
+                    @foreach (var item in Visible(player))
+                    {
+                        <Button @key="item.Item.Id" class="@BadgeClass(player, item)" title="@($"{item.Item.Name} · {item.Item.Desc}")" @onclick="() => Select(item.Item.Id)">
+                            <Icon Document="@(item.Done ? MetricIcon(item.Item.Metric) : AppIcons.Lock)" Size="32px" />
+                            <text class="kt-badge-name">@item.Item.Name</text>
+                        </Button>
+                    }
+                    @if (Visible(player).Count == 0)
+                    {
+                        <text class="kt-text-muted">@(_filter.Value == "done" ? "还没有解锁的成就，继续输入吧" : "所有成就都已解锁！")</text>
+                    }
+                </div>
+                @if (Active(player) is { } active)
+                {
+                    <div @key="active.Item.Id" class="kt-badge-detail">
+                        <div class="@("kt-badge-medal kt-tier-" + active.Item.Tier)"><Icon Document="@MetricIcon(active.Item.Metric)" Size="32px" /></div>
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                            <div class="flex items-center gap-2">
+                                <text class="kt-text-strong">@active.Item.Name</text>
+                                <div class="@KtStyles.Tag(active.Done ? KtTone.Success : KtTone.Neutral)"><text>@(active.Done ? "已解锁" : "未解锁")</text></div>
+                            </div>
+                            <text class="kt-text-muted">@active.Item.Desc</text>
+                            <div class="flex items-center gap-3">
+                                <div class="kt-bar-track min-w-0 flex-1"><div class="kt-bar-fill-gold" style="@ViewText.WidthStyle(Math.Min(active.Value, active.Item.Target), active.Item.Target)"></div></div>
+                                <text class="kt-text-strong shrink-0">@Fmt.Num(active.Value) / @Fmt.Num(active.Item.Target)</text>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="kt-panel">
+                <PanelHead Icon="@AppIcons.Hero" Title="称号之路" Desc="等级提升后解锁新的称号" />
+                <div class="kt-road">
+                    @foreach (var title in GameRules.Titles)
+                    {
+                        <div @key="title.Level" class="@RoadClass(player, title.Level, title.Name)">
+                            <div class="kt-road-node"></div>
+                            <text class="kt-road-name">@title.Name</text>
+                            <text class="kt-text-muted">Lv.@title.Level</text>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    static readonly IReadOnlyList<KtChipOption> s_filters = [new("all", "全部"), new("done", "已解锁"), new("todo", "未解锁")];
+
+    readonly State<string> _filter = new("all");
+    readonly State<string?> _selected = new((string?)null);
+
+    public PlayerState? Player { get; set; }
+
+    void SelectFilter(string value) => _filter.Value = value;
+
+    void Select(string id) => _selected.Value = id;
+
+    IReadOnlyList<AchievementState> Visible(PlayerState player) => _filter.Value switch
+    {
+        "done" => [.. player.Achievements.Where(a => a.Done)],
+        "todo" => [.. player.Achievements.Where(a => !a.Done)],
+        _ => player.Achievements,
+    };
+
+    /// <summary>未手动选择时，默认展示最接近完成的成就。</summary>
+    AchievementState? Active(PlayerState player)
+    {
+        IReadOnlyList<AchievementState> visible = Visible(player);
+        return visible.FirstOrDefault(a => a.Item.Id == _selected.Value)
+            ?? visible.Where(a => !a.Done).MaxBy(a => (double)a.Value / a.Item.Target)
+            ?? visible.FirstOrDefault();
+    }
+
+    string BadgeClass(PlayerState player, AchievementState item)
+        => "kt-badge" + (item.Done ? " is-done kt-tier-" + ViewText.Num(item.Item.Tier) : "") + (Active(player)?.Item.Id == item.Item.Id ? " is-selected" : "");
+
+    static string RoadClass(PlayerState player, int level, string name)
+        => player.Title == name ? "kt-road-step is-current" : player.Level >= level ? "kt-road-step is-done" : "kt-road-step";
+
+    static SvgDocument MetricIcon(GameMetric metric) => metric switch
+    {
+        GameMetric.Clicks => AppIcons.PointerClick,
+        GameMetric.Wheel => AppIcons.Mouse,
+        GameMetric.Meters => AppIcons.Move,
+        GameMetric.ActiveDays => AppIcons.Calendar,
+        GameMetric.Streak => AppIcons.Flame,
+        GameMetric.BestDayKeys => AppIcons.Zap,
+        GameMetric.UsedKeys => AppIcons.Target,
+        _ => AppIcons.Keyboard,
+    };
+}

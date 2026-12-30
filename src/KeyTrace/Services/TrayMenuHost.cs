@@ -9,7 +9,7 @@ namespace KeyTrace.Services;
 
 /// <summary>
 /// 自绘托盘菜单的弹出窗口宿主：在主显示器工作区靠近托盘的一角创建无边框置顶窗口显示 <see cref="TrayMenuView"/>，
-/// 失焦或执行操作后关闭；透明背景不可用时自动回退为不透明窗口。
+/// 点击菜单外部、按 Esc 或执行操作后关闭；透明背景不可用时自动回退为不透明窗口。
 /// </summary>
 public sealed class TrayMenuHost : IDisposable
 {
@@ -20,6 +20,7 @@ public sealed class TrayMenuHost : IDisposable
     readonly PlatformBackend? _platform;
 
     Window? _window;
+    MacPopupDismiss? _outsideWatch;
     long? _dismissedAt;
 
     public TrayMenuHost(TrayCallbacks callbacks, PlatformBackend? platform)
@@ -62,17 +63,20 @@ public sealed class TrayMenuHost : IDisposable
 
         // 使用 AwAUI 显示器服务定位主显示器工作区：Windows / Linux 托盘通常在右下角，macOS 菜单栏在右上角
         Rect work = QueryPrimaryWorkArea();
-        float maxX = Math.Max(work.Left + EdgeGap, work.Right - TrayMenuView.PanelWidth - EdgeGap);
-        float maxY = Math.Max(work.Top + EdgeGap, work.Bottom - TrayMenuView.PanelHeight - EdgeGap);
+        float scale = UiScale.Effective(AppServices.Prefs.UiScale, work) / 100f;
+        Size size = new(TrayMenuView.PanelWidth * scale, TrayMenuView.PanelHeight * scale);
+        float maxX = Math.Max(work.Left + EdgeGap, work.Right - size.Width - EdgeGap);
+        float maxY = Math.Max(work.Top + EdgeGap, work.Bottom - size.Height - EdgeGap);
         float panelX = maxX;
         float panelY = OperatingSystem.IsMacOS() ? Math.Min(work.Top + EdgeGap, maxY) : maxY;
 
         TrayMenuView view = new()
         {
             Transparent = true,
-            OpenRequested = () => Act(_callbacks.Open),
-            SettingsRequested = () => Act(_callbacks.OpenSettings),
-            TogglePauseRequested = () => Act(_callbacks.TogglePause),
+            ContentScale = scale,
+            OpenRequested = page => Act(() => _callbacks.OpenPage(page)),
+            TogglePauseRequested = _callbacks.TogglePause,
+            DismissRequested = () => PostToUi(CloseWindow),
             DataDirRequested = () => Act(_callbacks.OpenDataDir),
             ExitRequested = () => Act(_callbacks.Exit),
         };
@@ -80,7 +84,7 @@ public sealed class TrayMenuHost : IDisposable
         Window window = new(new WindowOptions
         {
             Title = AppConstants.AppName + " 托盘菜单",
-            Size = new Size(TrayMenuView.PanelWidth, TrayMenuView.PanelHeight),
+            Size = size,
             Resizable = false,
             StartupLocation = WindowStartupLocation.Manual,
             Position = new Point(panelX, panelY),
@@ -100,16 +104,11 @@ public sealed class TrayMenuHost : IDisposable
         // 菜单面板自带圆角，让根元素透明，避免主题给 :root 铺的底色从圆角外露出来
         window.Styles.Add(StyleSheet.Parse(":root { background-color: transparent; }", "TrayMenuHost"));
 
-        window.Deactivated += _ =>
-        {
-            if (!ReferenceEquals(_window, window)) return;
-            _dismissedAt = Environment.TickCount64;
-            // 异步关闭，避免在激活切换的消息分发过程中同步销毁窗口
-            PostToUi(() => CloseIf(window));
-        };
+        window.Deactivated += _ => Dismiss(window);
         window.Closed += _ =>
         {
             if (!ReferenceEquals(_window, window)) return;
+            StopWatching();
             _window = null;
         };
 
@@ -123,6 +122,32 @@ public sealed class TrayMenuHost : IDisposable
         ThemeManager.AttachFromWindow(window);
         if (!transparent) ApplyOpaqueClearColor(window);
         window.Activate();
+        WatchOutside(window);
+    }
+
+    /// <summary>macOS 上补充框架收不到的失焦情形；其余平台的 <see cref="Window.Deactivated"/> 已经覆盖。</summary>
+    void WatchOutside(Window window)
+    {
+        if (!OperatingSystem.IsMacOS() || window.TryGetPlatformHandle() is not { IsValid: true } handle) return;
+        _outsideWatch = MacPopupDismiss.Watch(handle.Handle, () => Dismiss(window), () => PostToUi(() =>
+        {
+            // 应用激活过程中焦点可能短暂离开又回来，以切换完成后的状态为准
+            if (ReferenceEquals(_window, window) && !window.IsActive) Dismiss(window);
+        }));
+    }
+
+    void StopWatching()
+    {
+        _outsideWatch?.Dispose();
+        _outsideWatch = null;
+    }
+
+    /// <summary>因用户转向别处而关闭；异步执行，避免在激活切换的消息分发过程中同步销毁窗口。</summary>
+    void Dismiss(Window window)
+    {
+        if (!ReferenceEquals(_window, window)) return;
+        _dismissedAt = Environment.TickCount64;
+        PostToUi(() => CloseIf(window));
     }
 
     Rect QueryPrimaryWorkArea()
@@ -159,6 +184,7 @@ public sealed class TrayMenuHost : IDisposable
 
     void CloseWindow()
     {
+        StopWatching();
         Window? window = _window;
         _window = null;
         if (window is null || window.IsClosed) return;

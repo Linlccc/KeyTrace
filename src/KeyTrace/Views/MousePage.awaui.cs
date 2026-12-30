@@ -6,7 +6,7 @@ using KeyTrace.Views.Components;
 
 namespace KeyTrace.Views;
 
-public sealed record MouseButtonBar(string Name, long Count, string ColorClass);
+public sealed record MouseButtonBar(MouseButton Button, string Name, long Count, string ColorClass);
 
 public partial class MousePage
 {
@@ -187,11 +187,11 @@ public partial class MousePage
 
     static IReadOnlyList<MouseButtonBar> ButtonBars(StatsSnapshot snap) =>
     [
-        new("左键", snap.ButtonClicks(MouseButton.Button1), "kt-fill-coral"),
-        new("右键", snap.ButtonClicks(MouseButton.Button2), "kt-fill-sea"),
-        new("中键", snap.ButtonClicks(MouseButton.Button3), "kt-fill-gold"),
-        new("侧键 1", snap.ButtonClicks(MouseButton.Button4), "kt-fill-leaf"),
-        new("侧键 2", snap.ButtonClicks(MouseButton.Button5), "kt-fill-coral-light"),
+        new(MouseButton.Button1, "左键", snap.ButtonClicks(MouseButton.Button1), "kt-fill-coral"),
+        new(MouseButton.Button2, "右键", snap.ButtonClicks(MouseButton.Button2), "kt-fill-sea"),
+        new(MouseButton.Button3, "中键", snap.ButtonClicks(MouseButton.Button3), "kt-fill-gold"),
+        new(MouseButton.Button4, "侧键 1", snap.ButtonClicks(MouseButton.Button4), "kt-fill-leaf"),
+        new(MouseButton.Button5, "侧键 2", snap.ButtonClicks(MouseButton.Button5), "kt-fill-coral-light"),
     ];
 
     static IReadOnlyList<MouseButtonBar> Segments(StatsSnapshot snap)

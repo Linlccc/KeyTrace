@@ -15,6 +15,9 @@ public sealed partial class StorageService : IStatsSource
     static readonly string[] s_eventTables = ["key_events", "mouse_events"];
     static readonly string[] s_minuteTables = ["mouse_movement", "minute_stats", "key_minute", "button_minute", "combo_minute"];
 
+    /// <summary>过期数据清理后仍保留的每日合计与用过的按键（只用于等级与成就）。</summary>
+    static readonly string[] s_archiveTables = ["day_archive", "key_archive"];
+
     readonly string _dbPath;
     readonly string _connectionString;
 
@@ -32,6 +35,8 @@ public sealed partial class StorageService : IStatsSource
     }
 
     public event Action? DataChanged;
+
+    public event Action? HistoryChanged;
 
     SqliteConnection Open()
     {
@@ -101,6 +106,16 @@ public sealed partial class StorageService : IStatsSource
                 count INTEGER NOT NULL,
                 PRIMARY KEY (minute, key_code, mods)
             ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS day_archive (
+                day TEXT PRIMARY KEY,
+                keys INTEGER NOT NULL,
+                clicks INTEGER NOT NULL,
+                wheel INTEGER NOT NULL,
+                distance REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS key_archive (
+                key_code INTEGER PRIMARY KEY
+            );
             CREATE TABLE IF NOT EXISTS meta (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -305,13 +320,22 @@ public sealed partial class StorageService : IStatsSource
     static void Increment<TKey>(Dictionary<TKey, long> counts, TKey key) where TKey : notnull
         => counts[key] = counts.GetValueOrDefault(key) + 1;
 
-    /// <summary>删除早于指定时间（Unix 毫秒 UTC）的记录并回收空间，返回删除的行数。</summary>
+    /// <summary>删除早于指定时间（Unix 毫秒 UTC）的记录并回收空间，返回删除的行数；每日合计会先归档，等级与成就不会倒退。</summary>
     public Task<int> DeleteOlderThanAsync(long cutoffUtcMs, CancellationToken ct = default) => Task.Run(() =>
     {
         using SqliteConnection conn = Open();
         int removed = 0;
         using (SqliteTransaction tx = conn.BeginTransaction())
         {
+            conn.Execute($"""
+                INSERT INTO day_archive (day, keys, clicks, wheel, distance)
+                SELECT date(minute / 1000, 'unixepoch', 'localtime') AS d, SUM(keys), SUM(clicks), SUM(wheel_up + wheel_down), SUM(distance)
+                FROM minute_stats WHERE minute < $1 AND {ActiveMinuteFilter} GROUP BY d
+                ON CONFLICT(day) DO UPDATE SET
+                    keys = keys + excluded.keys, clicks = clicks + excluded.clicks,
+                    wheel = wheel + excluded.wheel, distance = distance + excluded.distance
+                """, cutoffUtcMs);
+            conn.Execute("INSERT OR IGNORE INTO key_archive (key_code) SELECT DISTINCT key_code FROM key_minute WHERE minute < $1", cutoffUtcMs);
             foreach (string table in s_eventTables) removed += conn.Execute($"DELETE FROM {table} WHERE time < $1", cutoffUtcMs);
             foreach (string table in s_minuteTables) removed += conn.Execute($"DELETE FROM {table} WHERE minute < $1", cutoffUtcMs);
             tx.Commit();
@@ -330,11 +354,12 @@ public sealed partial class StorageService : IStatsSource
         {
             using (SqliteTransaction tx = conn.BeginTransaction())
             {
-                foreach (string table in (IEnumerable<string>)[.. s_eventTables, .. s_minuteTables]) conn.Execute($"DELETE FROM {table}");
+                foreach (string table in (IEnumerable<string>)[.. s_eventTables, .. s_minuteTables, .. s_archiveTables]) conn.Execute($"DELETE FROM {table}");
                 tx.Commit();
             }
             Compact(conn);
         }
+        HistoryChanged?.Invoke();
         DataChanged?.Invoke();
     }, ct);
 
@@ -400,6 +425,7 @@ public sealed partial class StorageService : IStatsSource
         }
         SqliteConnection.ClearAllPools();
         using (SqliteConnection conn = Open()) InitializeSchema(conn);
+        HistoryChanged?.Invoke();
         DataChanged?.Invoke();
     }, ct);
 

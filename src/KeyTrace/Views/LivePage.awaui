@@ -1,221 +1,140 @@
 @{
-    // 按键、连击与状态都保存在普通字段中，统一由修订号触发重新渲染
+    // 按键与状态都保存在普通字段中，统一由修订号触发重新渲染
     _ = _rev.Value;
 }
-<div class="flex flex-col gap-3">
-    <div class="kt-live-scores">
-        <LiveScore ToneClass="kt-live-score-sea" Icon="@AppIcons.Keyboard" Label="今日按键" Value="@Fmt.Num(Counters.Keys)" Unit="次" />
-        <LiveScore ToneClass="kt-live-score-gold" Icon="@AppIcons.PointerClick" Label="今日点击" Value="@Fmt.Num(Counters.Clicks)" Unit="次" />
-        <LiveScore ToneClass="kt-live-score-coral" Icon="@AppIcons.Mouse" Label="今日滚轮" Value="@Fmt.Num(Counters.WheelSteps)" Unit="格" />
-        <LiveScore ToneClass="kt-live-score-leaf" Icon="@AppIcons.Move" Label="指针里程" Value="@Distance.Value" Unit="@Distance.Unit" />
+<div class="kt-live">
+    <div class="kt-live-col">
+        <BattleScene Level="@(Player?.Level ?? 1)" />
+
+        <div class="kt-live-kb">
+            @KeyboardLayout.Build(UnitPx, SectionGapPx, RenderCap)
+        </div>
+
     </div>
 
-    <div class="kt-live-main">
-        <div class="kt-live-rail">
-            <div class="kt-live-card">
-                <LiveCardHead Icon="@AppIcons.Flame" Title="输入连击" Tag="COMBO" />
-                <div class="kt-live-card-body">
-                    <div class="flex items-end justify-between gap-2">
-                        <text class="@ComboClass">@ComboValueText</text>
-                        <text class="kt-live-combo-best">@BestComboText</text>
-                    </div>
-                    <div class="kt-live-pips">
-                        @foreach (var i in s_pips)
+    <div class="kt-live-side">
+        <div class="kt-live-card">
+            <LiveCardHead Icon="@AppIcons.Target" Title="当前按住" Tag="@HeldTagText" />
+            <div class="kt-live-card-body kt-live-held">
+                @if (HeldCount == 0)
+                {
+                    <text class="kt-live-empty-desc">按下键盘或鼠标按键后在这里点亮</text>
+                }
+                else
+                {
+                    <div class="kt-live-held-list">
+                        @foreach (var chip in HeldChips)
                         {
-                            <div @key="i" class="@ComboPipClass(i)"></div>
+                            <div @key="chip.Key" class="@HeldChipClass(chip)"><text>@chip.Text</text></div>
                         }
                     </div>
-                    <text class="kt-live-combo-hint truncate">@ComboHint</text>
-                </div>
+                }
             </div>
+        </div>
 
-            <div class="kt-live-card kt-live-card-grow">
-                <LiveCardHead Icon="@AppIcons.Target" Title="当前按住" Tag="@HeldTagText" />
-                <div class="kt-live-card-body">
-                    @if (HeldCount == 0)
-                    {
-                        <div class="kt-live-held-empty">
-                            <div class="kt-live-held-empty-icon">
-                                <Icon Document="@AppIcons.Keyboard" Size="16px" />
-                            </div>
-                            <text class="kt-live-empty-title">等待输入</text>
-                            <text class="kt-live-empty-desc">按下键盘或鼠标按键后在这里点亮</text>
+        <div class="kt-live-card">
+            <LiveCardHead Icon="@AppIcons.Mouse" Title="鼠标" Tag="实时按键" />
+            <div class="kt-live-mouse-stage">
+                <div class="kt-live-mouse">
+                    <div class="kt-live-mouse-body">
+                        <div class="kt-live-mouse-top">
+                            <div class="@MousePartClass(MouseButton.Button1, "kt-live-mbtn")"><text>左</text></div>
+                            <div class="@MousePartClass(MouseButton.Button2, "kt-live-mbtn")"><text>右</text></div>
                         </div>
-                    }
-                    else
-                    {
-                        <div class="kt-live-held-list">
-                            @foreach (var chip in HeldChips)
-                            {
-                                <div @key="chip.Key" class="@HeldChipClass(chip)"><text>@chip.Text</text></div>
-                            }
+                        <div class="@MousePartClass(MouseButton.Button3, "kt-live-mwheel")">
+                            <div class="kt-live-mrib"></div>
+                            <div class="kt-live-mrib"></div>
+                            <div class="kt-live-mrib"></div>
+                            <text class="kt-live-mwheel-label">中</text>
                         </div>
-                    }
-                    <div class="kt-live-card-foot">
-                        <text class="truncate">@HeldFootText</text>
+                        <div class="kt-live-mouse-palm">
+                            <text class="kt-live-mouse-palm-label">按下</text>
+                            <text class="kt-live-mouse-palm-value">@_heldButtonOrder.Count</text>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="kt-live-card">
-                <LiveCardHead Icon="@AppIcons.Activity" Title="最近输入" Tag="INPUT LOG" />
-                <div class="kt-live-card-body kt-live-log-body">
-                    @if (FeedItems.Count == 0)
-                    {
-                        <div class="kt-live-log-empty">
-                            <text class="kt-live-empty-desc">按键、点击或滚轮事件会在这里滚动显示</text>
-                        </div>
-                    }
-                    else
-                    {
-                        @foreach (var item in FeedItems)
-                        {
-                            <div @key="item.Seq" class="kt-live-log-row">
-                                <div class="@FeedDotClass(item)"></div>
-                                <text class="kt-live-log-time">@item.Time</text>
-                                <text class="kt-live-log-text truncate">@item.Text</text>
-                            </div>
-                        }
-                    }
+                    <div class="@MousePartClass(MouseButton.Button4, "kt-live-mside kt-live-mside-1")"><text>侧1</text></div>
+                    <div class="@MousePartClass(MouseButton.Button5, "kt-live-mside kt-live-mside-2")"><text>侧2</text></div>
                 </div>
             </div>
         </div>
 
-        <div class="kt-live-arena">
-            <div class="kt-live-arena-bar">
-                <div class="flex min-w-0 items-center gap-2">
-                    <div class="@("kt-live-badge kt-live-badge-" + ViewText.StatusVariant(LiveStatus))"><text>@LiveBadgeText</text></div>
-                    <text class="kt-live-arena-title truncate">实时输入舞台</text>
-                </div>
-                <div class="kt-live-status">
-                    <div class="@ViewText.StatusDot(LiveStatus)"></div>
-                    <text>@LiveStatusTitle</text>
-                </div>
-            </div>
-
-            <div class="kt-live-kb">
-                @KeyboardLayout.Build(UnitPx, SectionGapPx, RenderCap)
-            </div>
-
-            <div class="kt-live-bottom">
-                <div class="kt-live-well kt-live-mouse-well">
-                    <div class="kt-live-well-head">
-                        <text class="kt-live-well-title">鼠标</text>
+        <div class="kt-live-card kt-live-card-grow">
+            <LiveCardHead Icon="@AppIcons.Activity" Title="战斗记录" Tag="最近输入" />
+            <div class="kt-live-card-body kt-live-log-body">
+                @if (FeedItems.Count == 0)
+                {
+                    <div class="kt-live-log-empty">
+                        <text class="kt-live-empty-desc">按键、点击或滚轮事件会在这里滚动显示</text>
                     </div>
-                    <div class="kt-live-mouse-stage">
-                        <div class="kt-live-mouse">
-                            <div class="kt-live-mouse-body">
-                                <div class="kt-live-mouse-top">
-                                    <div class="@MousePartClass(MouseButton.Button1, "kt-live-mbtn")"><text>左</text></div>
-                                    <div class="@MousePartClass(MouseButton.Button2, "kt-live-mbtn")"><text>右</text></div>
-                                </div>
-                                <div class="@MousePartClass(MouseButton.Button3, "kt-live-mwheel")">
-                                    <div class="kt-live-mrib"></div>
-                                    <div class="kt-live-mrib"></div>
-                                    <div class="kt-live-mrib"></div>
-                                    <text class="kt-live-mwheel-label">中</text>
-                                </div>
-                                <div class="kt-live-mouse-palm">
-                                    <text class="kt-live-mouse-palm-label">按下</text>
-                                    <text class="kt-live-mouse-palm-value">@_heldButtonOrder.Count</text>
-                                </div>
-                            </div>
-                            <div class="@MousePartClass(MouseButton.Button4, "kt-live-mside kt-live-mside-1")"><text>侧1</text></div>
-                            <div class="@MousePartClass(MouseButton.Button5, "kt-live-mside kt-live-mside-2")"><text>侧2</text></div>
+                }
+                else
+                {
+                    @foreach (var item in FeedItems)
+                    {
+                        <div @key="item.Seq" class="kt-live-log-row">
+                            <div class="@FeedDotClass(item)"></div>
+                            <text class="kt-live-log-time">@item.Time</text>
+                            <text class="kt-live-log-text truncate">@item.Text</text>
                         </div>
-                    </div>
-                </div>
+                    }
+                }
+            </div>
+        </div>
 
-                <div class="kt-live-well kt-live-radar-well">
-                    <div class="kt-live-well-head">
-                        <div class="flex items-center gap-2">
-                            <text class="kt-live-well-title">指针雷达</text>
-                        </div>
-                        <text class="kt-live-well-info">@RadarInfoText</text>
-                    </div>
+    </div>
+
+    <div class="kt-live-bottom">
+        <div class="kt-live-card">
+            <LiveCardHead Icon="@AppIcons.Star" Title="每日任务" Tag="@($"{Player?.QuestsDone ?? 0}/3")" />
+            <div class="kt-live-card-body">
+                <QuestList Quests="@(Player?.Quests ?? [])" />
+                <Button class="kt-btn kt-btn-sm" @onclick="() => OnOpenHero?.Invoke()">
+                    <text>查看角色与成就</text>
+                    <Icon Document="@AppIcons.ChevronRight" Size="16px" />
+                </Button>
+            </div>
+        </div>
+
+        <div class="kt-live-card">
+            <LiveCardHead Icon="@AppIcons.Monitor" Title="指针小地图" Tag="@RadarInfoText" />
+            <div class="kt-live-card-body flex-1">
+                <div class="kt-live-radar-stage">
                     @if (Map is { } map)
                     {
-                        <div class="kt-live-radar-stage">
-                            <ScreenCanvas Map="@map" />
-                        </div>
+                        <ScreenCanvas Map="@map" />
                     }
                     else
                     {
-                        <div class="kt-live-radar-stage">
-                            <text class="kt-live-radar-empty">无法获取本机显示器信息</text>
-                        </div>
+                        <text class="kt-live-radar-empty">无法获取本机显示器信息</text>
                     }
-                    <div class="kt-live-radar-foot">
-                        <text class="truncate">@RadarCoordText</text>
-                        <text class="shrink-0">@RadarMetaText</text>
-                    </div>
+                </div>
+                <div class="kt-live-ptr">
+                    <LiveLine Label="屏幕" Value="@PointerScreenText" />
+                    <LiveLine Label="规格" Value="@PointerSpecText" />
+                    <LiveLine Label="区域" Value="@PointerRegionText" />
+                    <LiveLine Label="比例" Value="@PointerRatioText" />
+                    <text class="kt-text-muted">@RadarCoordText</text>
+                    <text class="kt-text-muted">@PointerNote</text>
                 </div>
             </div>
         </div>
 
-        <div class="kt-live-rail">
-            <div class="kt-live-card">
-                <LiveCardHead Icon="@AppIcons.Monitor" Title="指针位置" Tag="POINTER" />
-                <div class="kt-live-card-body">
-                    <div class="kt-live-ptr-grid">
-                        <div class="kt-live-ptr-cell">
-                            <text class="kt-live-mini-label">X 坐标</text>
-                            <text class="kt-live-ptr-value truncate">@PointerXText</text>
-                        </div>
-                        <div class="kt-live-ptr-cell">
-                            <text class="kt-live-mini-label">Y 坐标</text>
-                            <text class="kt-live-ptr-value truncate">@PointerYText</text>
-                        </div>
+        <div class="kt-live-card">
+            <LiveCardHead Icon="@AppIcons.Trophy" Title="今日装备" Tag="常用按键" />
+            <div class="kt-live-card-body">
+                <div class="kt-live-loadout-top">
+                    <div class="kt-live-cap-big">
+                        <text class="kt-live-cap-big-legend truncate">@(TopKey is { } key ? KeyCatalog.GetLegend(key.Key) : "?")</text>
                     </div>
-                    <div class="kt-live-lines">
-                        <LiveLine Label="所在屏幕" Value="@PointerScreenText" />
-                        <LiveLine Label="所在区域" Value="@PointerRegionText" />
-                        <LiveLine Label="屏内比例" Value="@PointerRatioText" />
-                        <LiveLine Label="屏幕规格" Value="@PointerSpecText" />
-                    </div>
-                    <text class="kt-live-card-note truncate">@PointerNote</text>
-                </div>
-            </div>
-
-            <div class="kt-live-card kt-live-card-grow">
-                <LiveCardHead Icon="@AppIcons.Trophy" Title="今日主力" Tag="LOADOUT" />
-                <div class="kt-live-card-body">
-                    @if (Snapshot is { } snap && snap.TopKey is { } top)
-                    {
-                        <div class="kt-live-loadout-top">
-                            <div class="kt-live-cap-big">
-                                <text class="kt-live-cap-big-legend truncate">@KeyCatalog.GetLegend(top.Key)</text>
-                            </div>
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <text class="kt-live-mini-label">按键主力</text>
-                                <text class="kt-live-loadout-name truncate">@KeyCatalog.GetKeyName(top.Key)</text>
-                                <text class="kt-live-loadout-meta truncate">@Fmt.Num(top.Count) 次 · @Fmt.Pct(top.Count, snap.KeyPresses)</text>
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="kt-live-loadout-top">
-                            <div class="kt-live-cap-big">
-                                <text class="kt-live-cap-big-legend">?</text>
-                            </div>
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <text class="kt-live-mini-label">按键主力</text>
-                                <text class="kt-live-loadout-name">暂无数据</text>
-                                <text class="kt-live-loadout-meta">等待统计加载</text>
-                            </div>
-                        </div>
-                    }
-                    <div class="kt-live-divider"></div>
-                    <LiveLine Label="鼠标主力" Value="@TopButtonText" />
-                    <LiveLine Label="活跃时长" Value="@ActiveTimeText" />
-                    <LiveLine Label="平均手速" Value="@ApmText" />
-                    <LiveLine Label="峰值时段" Value="@PeakHourText" />
-                    <LiveLine Label="连续活跃" Value="@StreakText" />
-                    <div class="kt-live-card-foot kt-live-foot-pin">
-                        <text class="truncate">@LoadoutFoot</text>
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <text class="kt-text-strong truncate">@(TopKey is { } name ? KeyCatalog.GetKeyName(name.Key) : "暂无数据")</text>
+                        <text class="kt-text-muted truncate">@(TopKey is { } top ? $"{Fmt.Num(top.Count)} 次 · {Fmt.Pct(top.Count, Snapshot!.KeyPresses)}" : "等待今天的第一次按键")</text>
                     </div>
                 </div>
+                <LiveLine Label="鼠标主力" Value="@TopButtonText" />
+                <LiveLine Label="活跃时长" Value="@ActiveTimeText" />
+                <LiveLine Label="平均手速" Value="@ApmText" />
+                <LiveLine Label="峰值时段" Value="@PeakHourText" />
             </div>
         </div>
     </div>

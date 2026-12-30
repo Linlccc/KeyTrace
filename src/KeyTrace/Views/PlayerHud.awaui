@@ -1,0 +1,66 @@
+<div class="kt-hud">
+    <Button class="kt-hud-player" title="打开角色页" @onclick="() => OnOpenHero?.Invoke()">
+        <div class="kt-portrait">
+            <Icon Document="@PixelSprites.Hero(State?.Level ?? 1)" Size="48px" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <div class="flex items-center gap-2">
+                <text class="kt-level-badge">Lv.@(State?.Level ?? 1)</text>
+                <text class="kt-hud-name truncate">@(State?.Title ?? "读取存档中")</text>
+            </div>
+            <div class="kt-xp-track">
+                <div class="kt-xp-fill" style="@ViewText.WidthStyle(State?.LevelXp ?? 0, State?.LevelNeed ?? 1)"></div>
+            </div>
+            <text class="kt-hud-xp">@XpText</text>
+        </div>
+    </Button>
+
+    <div class="kt-hud-stats">
+        @foreach (var item in Stats)
+        {
+            <div @key="item.Label" class="kt-hud-stat" title="@item.Label">
+                <div class="@("kt-hud-stat-icon " + item.Tone)"><Icon Document="@item.Icon" Size="16px" /></div>
+                <div class="flex min-w-0 flex-col">
+                    <text class="kt-hud-stat-value truncate">@item.Value</text>
+                    <text class="kt-hud-stat-label">@item.Label</text>
+                </div>
+            </div>
+        }
+    </div>
+
+    <Button class="kt-hud-quests" title="查看每日任务" @onclick="() => OnOpenHero?.Invoke()">
+        <Icon Document="@AppIcons.Star" Size="16px" />
+        <text>任务 @(State?.QuestsDone ?? 0)/3</text>
+    </Button>
+    <div class="kt-hud-clock">
+        <text class="kt-hud-time">@Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</text>
+        <text class="kt-hud-date">@(Fmt.ShortDate(Now) + " " + Fmt.Weekday(Now))</text>
+    </div>
+</div>
+
+@code {
+    sealed record HudStat(string Label, string Value, SvgDocument Icon, string Tone);
+
+    public PlayerState? State { get; set; }
+
+    public DateTime Now { get; set; }
+
+    public Action? OnOpenHero { get; set; }
+
+    string XpText => State is { } s ? $"经验 {Fmt.Num(s.LevelXp)} / {Fmt.Num(s.LevelNeed)}" : "经验 —";
+
+    IReadOnlyList<HudStat> Stats
+    {
+        get
+        {
+            TodayCounters today = State?.Today ?? default;
+            return
+            [
+                new("今日按键", Fmt.Compact(today.Keys), AppIcons.Keyboard, "kt-fill-sea-light"),
+                new("今日点击", Fmt.Compact(today.Clicks), AppIcons.PointerClick, "kt-fill-gold-light"),
+                new("今日滚轮", Fmt.Compact(today.WheelSteps), AppIcons.Mouse, "kt-fill-coral-light"),
+                new("连续活跃", (State?.Streak ?? 0) + " 天", AppIcons.Flame, "kt-fill-coral"),
+            ];
+        }
+    }
+}
